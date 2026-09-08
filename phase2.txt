@@ -1,0 +1,8 @@
+ 1. Backend-Verzeichnis backend/ mit Node.js und TypeScript anlegen.
+  2. Einfache API mit einem /health-Endpunkt erstellen.
+  3. PostgreSQL und PostGIS lokal einrichten.
+  4. Umgebungsvariablen über .env verwenden und .env ignorieren.
+  5. Datenbankmigrationen für Nutzer und Profile anlegen.
+  6. Danach Registrierung und Login implementieren.
+  7. Anschließend Profil und Sichtbarkeit anbinden.
+  8. Erst am Ende die Android-App mit dem Backend verbinden.
