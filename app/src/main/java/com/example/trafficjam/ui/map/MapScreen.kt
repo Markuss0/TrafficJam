@@ -20,14 +20,22 @@ import androidx.core.app.ActivityCompat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -36,6 +44,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.example.trafficjam.R
 import com.example.trafficjam.model.GeoPosition
+import com.example.trafficjam.model.NearbyDriver
 import com.example.trafficjam.service.simulation.DefaultNearbyDriverSimulator
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.MapsInitializer
@@ -47,7 +56,9 @@ import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
-import com.google.maps.android.compose.rememberUpdatedMarkerState
+import com.google.maps.android.compose.rememberUpdatedMarkerStfeate
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 @Composable
 fun MapScreen(modifier: Modifier = Modifier) {
@@ -60,6 +71,9 @@ fun MapScreen(modifier: Modifier = Modifier) {
     var permissionRequested by rememberSaveable { mutableStateOf(false) }
     var currentLocation by remember { mutableStateOf<Location?>(null) }
     var cameraCentered by remember { mutableStateOf(false) }
+    var selectedDriverId by rememberSaveable { mutableStateOf<String?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -128,6 +142,7 @@ fun MapScreen(modifier: Modifier = Modifier) {
             .orEmpty()
     }
     val carMarkerIcons = remember(context) { createCarMarkerIcons(context) }
+    val selectedDriver = simulatedDrivers.firstOrNull { it.id == selectedDriverId }
 
     LaunchedEffect(currentLocation, cameraCentered) {
         val location = currentLocation ?: return@LaunchedEffect
@@ -157,10 +172,19 @@ fun MapScreen(modifier: Modifier = Modifier) {
                     icon = carMarkerIcons[index % carMarkerIcons.size],
                     anchor = Offset(0.5f, 0.5f),
                     title = driver.username,
-                    snippet = "Simulierter Fahrer"
+                    snippet = "Simulierter Fahrer",
+                    onClick = {
+                        selectedDriverId = driver.id
+                        true
+                    }
                 )
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
 
         if (!hasLocationPermission) {
             val permissionPermanentlyDenied = permissionRequested && activity != null &&
@@ -208,6 +232,98 @@ fun MapScreen(modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+
+    val locationForProfile = currentLocation
+    if (selectedDriver != null && locationForProfile != null) {
+        DriverProfileBottomSheet(
+            driver = selectedDriver,
+            distanceLabel = approximateDistanceLabel(locationForProfile, selectedDriver),
+            onDismiss = { selectedDriverId = null },
+            onWave = {
+                selectedDriverId = null
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar("Du hast ${selectedDriver.username} zugewinkt.")
+                }
+            },
+            onMessageRequest = {
+                selectedDriverId = null
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar(
+                        "Nachrichtenanfrage an ${selectedDriver.username} wurde simuliert."
+                    )
+                }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DriverProfileBottomSheet(
+    driver: NearbyDriver,
+    distanceLabel: String,
+    onDismiss: () -> Unit,
+    onWave: () -> Unit,
+    onMessageRequest: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 8.dp)
+        ) {
+            Text(
+                text = driver.username,
+                style = MaterialTheme.typography.headlineSmall
+            )
+            Text(
+                text = "Ungefähr $distanceLabel entfernt",
+                modifier = Modifier.padding(top = 4.dp),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                text = "Bitte nur im Stillstand bedienen.",
+                modifier = Modifier.padding(top = 12.dp),
+                style = MaterialTheme.typography.labelMedium
+            )
+            Button(
+                onClick = onWave,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 20.dp)
+            ) {
+                Text("Winken")
+            }
+            OutlinedButton(
+                onClick = onMessageRequest,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, bottom = 24.dp)
+            ) {
+                Text("Nachrichtenanfrage")
+            }
+        }
+    }
+}
+
+private fun approximateDistanceLabel(location: Location, driver: NearbyDriver): String {
+    val result = FloatArray(1)
+    Location.distanceBetween(
+        location.latitude,
+        location.longitude,
+        driver.position.latitude,
+        driver.position.longitude,
+        result
+    )
+    val meters = result[0].coerceAtLeast(0f)
+
+    return if (meters < 1_000f) {
+        val roundedMeters = ((meters / 50f).roundToInt() * 50).coerceAtLeast(50)
+        "$roundedMeters m"
+    } else {
+        val roundedKilometers = (meters / 100f).roundToInt() / 10.0
+        "$roundedKilometers km"
     }
 }
 
