@@ -1,9 +1,57 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type { AddressInfo } from "node:net";
+import type { AuthOperations, RegisterInput } from "./auth/types.js";
 import { createApp } from "./app.js";
 
-const server = createApp();
+let receivedRegistration: RegisterInput | undefined;
+const auth: AuthOperations = {
+  async register(input) {
+    receivedRegistration = input;
+    return {
+      user: {
+        id: "user-1",
+        email: input.email,
+        username: input.username,
+        visibilityEnabled: true
+      },
+      accessToken: "test-token",
+      expiresAt: "2030-01-01T00:00:00.000Z"
+    };
+  },
+  async login(input) {
+    return {
+      user: {
+        id: "user-1",
+        email: input.email,
+        username: "TestDriver",
+        visibilityEnabled: true
+      },
+      accessToken: "test-token",
+      expiresAt: "2030-01-01T00:00:00.000Z"
+    };
+  },
+  async getProfile() {
+    return {
+      id: "user-1",
+      email: "driver@example.com",
+      username: "TestDriver",
+      visibilityEnabled: true
+    };
+  },
+  async updateProfile(_token, input) {
+    return {
+      id: "user-1",
+      email: "driver@example.com",
+      username: input.username ?? "TestDriver",
+      visibilityEnabled: input.visibilityEnabled ?? true
+    };
+  },
+  async logout() {
+    return;
+  }
+};
+const server = createApp({ auth });
 let baseUrl = "";
 
 before(async () => {
@@ -30,4 +78,71 @@ test("unknown routes return 404", async () => {
 
   assert.equal(response.status, 404);
   assert.deepEqual(await response.json(), { error: "Not found" });
+});
+
+test("POST /auth/register validates and forwards registration data", async () => {
+  const response = await fetch(`${baseUrl}/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      email: " Driver@Example.com ",
+      username: " TestDriver ",
+      password: "a secure password"
+    })
+  });
+
+  assert.equal(response.status, 201);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.deepEqual(receivedRegistration, {
+    email: "driver@example.com",
+    username: "TestDriver",
+    password: "a secure password"
+  });
+  const body = await response.json() as { accessToken: string };
+  assert.equal(body.accessToken, "test-token");
+});
+
+test("POST /auth/register rejects short passwords", async () => {
+  const response = await fetch(`${baseUrl}/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      email: "driver@example.com",
+      username: "TestDriver",
+      password: "too-short"
+    })
+  });
+
+  assert.equal(response.status, 400);
+});
+
+test("GET /me requires a bearer token", async () => {
+  const response = await fetch(`${baseUrl}/me`);
+
+  assert.equal(response.status, 401);
+});
+
+test("PATCH /me updates visibility for an authenticated user", async () => {
+  const response = await fetch(`${baseUrl}/me`, {
+    method: "PATCH",
+    headers: {
+      authorization: `Bearer ${"a".repeat(43)}`,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({ visibilityEnabled: false })
+  });
+
+  assert.equal(response.status, 200);
+  const body = await response.json() as { user: { visibilityEnabled: boolean } };
+  assert.equal(body.user.visibilityEnabled, false);
+});
+
+test("POST /auth/logout returns no content", async () => {
+  const response = await fetch(`${baseUrl}/auth/logout`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${"a".repeat(43)}` }
+  });
+
+  assert.equal(response.status, 204);
+  assert.equal(await response.text(), "");
 });

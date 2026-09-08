@@ -1,0 +1,193 @@
+import { createHash, randomBytes } from "node:crypto";
+import { DatabaseError, type Pool, type PoolClient } from "pg";
+import { hashPassword, verifyPassword } from "./password.js";
+import {
+  type AuthOperations,
+  type AuthResult,
+  type LoginInput,
+  type RegisterInput,
+  type AuthenticatedUser,
+  type UpdateProfileInput,
+  InvalidCredentialsError,
+  ProfileConflictError,
+  RegistrationConflictError,
+  UnauthorizedError
+} from "./types.js";
+
+const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1_000;
+const DUMMY_PASSWORD_HASH = `scrypt$v1$16384$8$1$${"00".repeat(16)}$${"00".repeat(64)}`;
+
+interface UserRow {
+  id: string;
+  email: string;
+  password_hash: string;
+  username: string;
+  visibility_enabled: boolean;
+}
+
+export class AuthService implements AuthOperations {
+  constructor(private readonly pool: Pool) {}
+
+  async register(input: RegisterInput): Promise<AuthResult> {
+    const email = normalizeEmail(input.email);
+    const username = input.username.trim();
+    const passwordHash = await hashPassword(input.password);
+    const client = await this.pool.connect();
+
+    try {
+      await client.query("BEGIN");
+      const userResult = await client.query<{ id: string; email: string }>(
+        `INSERT INTO users (email, password_hash)
+         VALUES ($1, $2)
+         RETURNING id, email`,
+        [email, passwordHash]
+      );
+      const user = userResult.rows[0];
+      if (!user) throw new Error("User insert returned no row");
+
+      const profileResult = await client.query<{ username: string; visibility_enabled: boolean }>(
+        `INSERT INTO profiles (user_id, username)
+         VALUES ($1, $2)
+         RETURNING username, visibility_enabled`,
+        [user.id, username]
+      );
+      const profile = profileResult.rows[0];
+      if (!profile) throw new Error("Profile insert returned no row");
+
+      const session = await createSession(client, user.id);
+      await client.query("COMMIT");
+
+      return {
+        user: {
+          id: user.id,
+          email: user.email,
+          username: profile.username,
+          visibilityEnabled: profile.visibility_enabled
+        },
+        ...session
+      };
+    } catch (error) {
+      await client.query("ROLLBACK");
+      if (error instanceof DatabaseError && error.code === "23505") {
+        throw new RegistrationConflictError("Email or username already in use");
+      }
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async login(input: LoginInput): Promise<AuthResult> {
+    const result = await this.pool.query<UserRow>(
+      `SELECT u.id, u.email, u.password_hash, p.username, p.visibility_enabled
+       FROM users u
+       JOIN profiles p ON p.user_id = u.id
+       WHERE lower(u.email) = lower($1)`,
+      [normalizeEmail(input.email)]
+    );
+    const user = result.rows[0];
+    const passwordMatches = await verifyPassword(
+      input.password,
+      user?.password_hash ?? DUMMY_PASSWORD_HASH
+    );
+
+    if (!user || !passwordMatches) {
+      throw new InvalidCredentialsError("Invalid email or password");
+    }
+
+    const session = await createSession(this.pool, user.id);
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        visibilityEnabled: user.visibility_enabled
+      },
+      ...session
+    };
+  }
+
+  async getProfile(accessToken: string): Promise<AuthenticatedUser> {
+    return this.findActiveUser(accessToken);
+  }
+
+  async updateProfile(accessToken: string, input: UpdateProfileInput): Promise<AuthenticatedUser> {
+    const user = await this.findActiveUser(accessToken);
+
+    try {
+      const result = await this.pool.query<UserRow>(
+        `UPDATE profiles p
+         SET username = COALESCE($2, p.username),
+             visibility_enabled = COALESCE($3, p.visibility_enabled),
+             updated_at = now()
+         FROM users u
+         WHERE p.user_id = $1 AND u.id = p.user_id
+         RETURNING u.id, u.email, '' AS password_hash, p.username, p.visibility_enabled`,
+        [user.id, input.username ?? null, input.visibilityEnabled ?? null]
+      );
+      const updated = result.rows[0];
+      if (!updated) throw new UnauthorizedError("Invalid or expired access token");
+      return toAuthenticatedUser(updated);
+    } catch (error) {
+      if (error instanceof DatabaseError && error.code === "23505") {
+        throw new ProfileConflictError("Username already in use");
+      }
+      throw error;
+    }
+  }
+
+  async logout(accessToken: string): Promise<void> {
+    await this.pool.query(
+      `UPDATE auth_sessions
+       SET revoked_at = now()
+       WHERE token_hash = $1 AND revoked_at IS NULL`,
+      [hashAccessToken(accessToken)]
+    );
+  }
+
+  private async findActiveUser(accessToken: string): Promise<AuthenticatedUser> {
+    const result = await this.pool.query<UserRow>(
+      `SELECT u.id, u.email, u.password_hash, p.username, p.visibility_enabled
+       FROM auth_sessions s
+       JOIN users u ON u.id = s.user_id
+       JOIN profiles p ON p.user_id = u.id
+       WHERE s.token_hash = $1
+         AND s.revoked_at IS NULL
+         AND s.expires_at > now()`,
+      [hashAccessToken(accessToken)]
+    );
+    const user = result.rows[0];
+    if (!user) throw new UnauthorizedError("Invalid or expired access token");
+    return toAuthenticatedUser(user);
+  }
+}
+
+async function createSession(client: Pick<PoolClient, "query">, userId: string): Promise<Pick<AuthResult, "accessToken" | "expiresAt">> {
+  const accessToken = randomBytes(32).toString("base64url");
+  const tokenHash = hashAccessToken(accessToken);
+  const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
+
+  await client.query(
+    "INSERT INTO auth_sessions (user_id, token_hash, expires_at) VALUES ($1, $2, $3)",
+    [userId, tokenHash, expiresAt]
+  );
+
+  return { accessToken, expiresAt: expiresAt.toISOString() };
+}
+
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+function hashAccessToken(accessToken: string): string {
+  return createHash("sha256").update(accessToken).digest("hex");
+}
+
+function toAuthenticatedUser(user: UserRow): AuthenticatedUser {
+  return {
+    id: user.id,
+    email: user.email,
+    username: user.username,
+    visibilityEnabled: user.visibility_enabled
+  };
+}

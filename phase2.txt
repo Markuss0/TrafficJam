@@ -4,5 +4,16 @@
   4. Umgebungsvariablen über .env verwenden und .env ignorieren.
   5. Datenbankmigrationen für Nutzer und Profile anlegen.
   6. Danach Registrierung und Login implementieren.
+  
+  
+  > Token-Prüfung sowie geschützte Profil- und Sichtbarkeitsendpunkte implementieren
+   1. Zugriffstoken bei geschützten Endpunkten prüfen.
+  2. GET /me für das eigene Profil implementieren.
+  3. PATCH /me für Benutzername und Sichtbarkeit implementieren.
+  4. POST /auth/logout zum Widerrufen der Session ergänzen.
+  5. Danach Registrierung und Login in der Android-App anbinden.
+  6. Rate-Limiting vor Tests mit externen Nutzern ergänzen.
+  7. E-Mail-Bestätigung und Passwort-Zurücksetzen später hinzufügen.
+  
   7. Anschließend Profil und Sichtbarkeit anbinden.
-  8. Erst am Ende die Android-App mit dem Backend verbinden.
+  8. Erst am Ende die Android-App mit dem Backend verbinden.p

@@ -1,18 +1,207 @@
-import { createServer, type Server } from "node:http";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import {
+  type AuthOperations,
+  type LoginInput,
+  type RegisterInput,
+  type UpdateProfileInput,
+  InvalidCredentialsError,
+  ProfileConflictError,
+  RegistrationConflictError,
+  UnauthorizedError
+} from "./auth/types.js";
 
-const jsonHeaders = {
-  "content-type": "application/json; charset=utf-8"
-};
+const MAX_BODY_BYTES = 16 * 1024;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function createApp(): Server {
-  return createServer((request, response) => {
-    if (request.method === "GET" && request.url === "/health") {
-      response.writeHead(200, jsonHeaders);
-      response.end(JSON.stringify({ status: "ok" }));
-      return;
+export interface AppDependencies {
+  auth?: AuthOperations;
+}
+
+class RequestError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+export function createApp(dependencies: AppDependencies = {}): Server {
+  return createServer(async (request, response) => {
+    try {
+      await routeRequest(request, response, dependencies);
+    } catch (error) {
+      if (error instanceof RequestError) {
+        sendJson(response, error.status, { error: error.message });
+      } else if (error instanceof RegistrationConflictError) {
+        sendJson(response, 409, { error: "Email or username already in use" });
+      } else if (error instanceof InvalidCredentialsError) {
+        sendJson(response, 401, { error: "Invalid email or password" });
+      } else if (error instanceof UnauthorizedError) {
+        sendJson(response, 401, { error: "Invalid or expired access token" });
+      } else if (error instanceof ProfileConflictError) {
+        sendJson(response, 409, { error: "Username already in use" });
+      } else {
+        console.error(error);
+        sendJson(response, 500, { error: "Internal server error" });
+      }
     }
-
-    response.writeHead(404, jsonHeaders);
-    response.end(JSON.stringify({ error: "Not found" }));
   });
+}
+
+async function routeRequest(
+  request: IncomingMessage,
+  response: ServerResponse,
+  dependencies: AppDependencies
+): Promise<void> {
+  if (request.method === "GET" && request.url === "/health") {
+    sendJson(response, 200, { status: "ok" });
+    return;
+  }
+
+  if (request.method === "POST" && request.url === "/auth/register") {
+    const input = validateRegisterInput(await readJsonBody(request));
+    sendJson(response, 201, await requireAuthService(dependencies).register(input), true);
+    return;
+  }
+
+  if (request.method === "POST" && request.url === "/auth/login") {
+    const input = validateLoginInput(await readJsonBody(request));
+    sendJson(response, 200, await requireAuthService(dependencies).login(input), true);
+    return;
+  }
+
+  if (request.method === "GET" && request.url === "/me") {
+    const token = requireAccessToken(request);
+    sendJson(response, 200, { user: await requireAuthService(dependencies).getProfile(token) }, true);
+    return;
+  }
+
+  if (request.method === "PATCH" && request.url === "/me") {
+    const token = requireAccessToken(request);
+    const input = validateUpdateProfileInput(await readJsonBody(request));
+    sendJson(
+      response,
+      200,
+      { user: await requireAuthService(dependencies).updateProfile(token, input) },
+      true
+    );
+    return;
+  }
+
+  if (request.method === "POST" && request.url === "/auth/logout") {
+    const token = requireAccessToken(request);
+    await requireAuthService(dependencies).logout(token);
+    response.writeHead(204, { "cache-control": "no-store" });
+    response.end();
+    return;
+  }
+
+  sendJson(response, 404, { error: "Not found" });
+}
+
+function requireAuthService(dependencies: AppDependencies): AuthOperations {
+  if (!dependencies.auth) throw new RequestError(503, "Authentication service unavailable");
+  return dependencies.auth;
+}
+
+async function readJsonBody(request: IncomingMessage): Promise<unknown> {
+  let body = "";
+  for await (const chunk of request) {
+    body += chunk.toString();
+    if (Buffer.byteLength(body, "utf8") > MAX_BODY_BYTES) {
+      throw new RequestError(413, "Request body too large");
+    }
+  }
+
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new RequestError(400, "Request body must be valid JSON");
+  }
+}
+
+function validateRegisterInput(value: unknown): RegisterInput {
+  const body = requireObject(value);
+  const email = requireEmail(body.email);
+  const username = requireString(body.username, "username").trim();
+  const password = requirePassword(body.password);
+
+  if (username.length < 3 || username.length > 30) {
+    throw new RequestError(400, "Username must contain between 3 and 30 characters");
+  }
+  return { email, username, password };
+}
+
+function validateLoginInput(value: unknown): LoginInput {
+  const body = requireObject(value);
+  return {
+    email: requireEmail(body.email),
+    password: requireString(body.password, "password")
+  };
+}
+
+function validateUpdateProfileInput(value: unknown): UpdateProfileInput {
+  const body = requireObject(value);
+  const input: UpdateProfileInput = {};
+
+  if (body.username !== undefined) {
+    const username = requireString(body.username, "username").trim();
+    if (username.length < 3 || username.length > 30) {
+      throw new RequestError(400, "Username must contain between 3 and 30 characters");
+    }
+    input.username = username;
+  }
+
+  if (body.visibilityEnabled !== undefined) {
+    if (typeof body.visibilityEnabled !== "boolean") {
+      throw new RequestError(400, "visibilityEnabled must be a boolean");
+    }
+    input.visibilityEnabled = body.visibilityEnabled;
+  }
+
+  if (input.username === undefined && input.visibilityEnabled === undefined) {
+    throw new RequestError(400, "At least one profile field must be provided");
+  }
+  return input;
+}
+
+function requireAccessToken(request: IncomingMessage): string {
+  const authorization = request.headers.authorization;
+  const match = authorization?.match(/^Bearer ([A-Za-z0-9_-]{40,128})$/);
+  if (!match?.[1]) throw new UnauthorizedError("Missing or invalid authorization header");
+  return match[1];
+}
+
+function requireObject(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new RequestError(400, "Request body must be a JSON object");
+  }
+  return value as Record<string, unknown>;
+}
+
+function requireString(value: unknown, field: string): string {
+  if (typeof value !== "string" || !value) throw new RequestError(400, `${field} is required`);
+  return value;
+}
+
+function requireEmail(value: unknown): string {
+  const email = requireString(value, "email").trim().toLowerCase();
+  if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
+    throw new RequestError(400, "Email address is invalid");
+  }
+  return email;
+}
+
+function requirePassword(value: unknown): string {
+  const password = requireString(value, "password");
+  if (password.length < 12 || password.length > 128) {
+    throw new RequestError(400, "Password must contain between 12 and 128 characters");
+  }
+  return password;
+}
+
+function sendJson(response: ServerResponse, status: number, body: unknown, sensitive = false): void {
+  response.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    ...(sensitive ? { "cache-control": "no-store" } : {})
+  });
+  response.end(JSON.stringify(body));
 }

@@ -10,7 +10,8 @@
   "scripts": {
     "build": "tsc",
     "migrate:up": "npm run build && node --env-file=.env dist/db/migrate.js",
-    "start": "node dist/index.js",
+    "smoke:auth": "npm run build && node --env-file=.env dist/auth/smoke.js",
+    "start": "node --env-file=.env dist/index.js",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test dist/**/*.test.js"
   },
