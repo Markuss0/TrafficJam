@@ -2,6 +2,9 @@ package com.example.trafficjam.ui.map
 
 import android.Manifest
 import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
@@ -24,18 +27,27 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import com.example.trafficjam.R
+import com.example.trafficjam.model.GeoPosition
+import com.example.trafficjam.service.simulation.DefaultNearbyDriverSimulator
 import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.MapsInitializer
+import com.google.android.gms.maps.model.BitmapDescriptor
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
+import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
+import com.google.maps.android.compose.rememberUpdatedMarkerState
 
 @Composable
 fun MapScreen(modifier: Modifier = Modifier) {
@@ -109,6 +121,14 @@ fun MapScreen(modifier: Modifier = Modifier) {
     }
 
     val cameraPositionState = rememberCameraPositionState()
+    val simulatedDrivers = remember(currentLocation?.latitude, currentLocation?.longitude) {
+        currentLocation
+            ?.let { location -> GeoPosition(location.latitude, location.longitude) }
+            ?.let(DefaultNearbyDriverSimulator()::createNearbyDrivers)
+            .orEmpty()
+    }
+    val carMarkerIcons = remember(context) { createCarMarkerIcons(context) }
+
     LaunchedEffect(currentLocation, cameraCentered) {
         val location = currentLocation ?: return@LaunchedEffect
         if (!cameraCentered) {
@@ -128,7 +148,19 @@ fun MapScreen(modifier: Modifier = Modifier) {
             cameraPositionState = cameraPositionState,
             properties = MapProperties(isMyLocationEnabled = hasLocationPermission),
             uiSettings = MapUiSettings(myLocationButtonEnabled = hasLocationPermission)
-        )
+        ) {
+            simulatedDrivers.forEachIndexed { index, driver ->
+                Marker(
+                    state = rememberUpdatedMarkerState(
+                        position = LatLng(driver.position.latitude, driver.position.longitude)
+                    ),
+                    icon = carMarkerIcons[index % carMarkerIcons.size],
+                    anchor = Offset(0.5f, 0.5f),
+                    title = driver.username,
+                    snippet = "Simulierter Fahrer"
+                )
+            }
+        }
 
         if (!hasLocationPermission) {
             val permissionPermanentlyDenied = permissionRequested && activity != null &&
@@ -189,4 +221,41 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
+}
+
+private fun createCarMarkerIcons(context: Context): List<BitmapDescriptor> {
+    MapsInitializer.initialize(context.applicationContext)
+    val source = BitmapFactory.decodeResource(context.resources, R.drawable.nearby_driver_car)
+    val markerSize = (56 * context.resources.displayMetrics.density).toInt()
+    val scaled = Bitmap.createScaledBitmap(source, markerSize, markerSize, true)
+    if (scaled !== source) source.recycle()
+
+    val bodyHues = listOf(195f, 5f, 115f, 285f, 40f)
+    return bodyHues.map { hue ->
+        BitmapDescriptorFactory.fromBitmap(scaled.recolorBlueBody(hue))
+    }.also {
+        scaled.recycle()
+    }
+}
+
+private fun Bitmap.recolorBlueBody(targetHue: Float): Bitmap {
+    val colored = copy(Bitmap.Config.ARGB_8888, true)
+    val pixels = IntArray(width * height)
+    colored.getPixels(pixels, 0, width, 0, 0, width, height)
+    val hsv = FloatArray(3)
+
+    pixels.indices.forEach { index ->
+        val pixel = pixels[index]
+        if (Color.alpha(pixel) == 0) return@forEach
+
+        Color.colorToHSV(pixel, hsv)
+        val isBlueBody = hsv[0] in 175f..235f && hsv[1] > 0.35f
+        if (isBlueBody) {
+            hsv[0] = targetHue
+            pixels[index] = Color.HSVToColor(Color.alpha(pixel), hsv)
+        }
+    }
+
+    colored.setPixels(pixels, 0, width, 0, 0, width, height)
+    return colored
 }
