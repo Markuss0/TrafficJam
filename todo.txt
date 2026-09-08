@@ -1,0 +1,57 @@
+TRAFFIC JAM – KARTENSTRATEGIE
+Stand: 8. September 2026
+
+EMPFEHLUNG
+
+Für Phase 1 wird Google Maps SDK for Android zusammen mit Maps Compose empfohlen.
+Die normale mobile Kartenanzeige ohne Map-ID wird derzeit als kostenloser Maps-SDK-SKU
+mit unbegrenztem Kontingent geführt. Ein aktiviertes Google-Cloud-Abrechnungskonto und
+ein eingeschränkter API-Key sind trotzdem erforderlich.
+
+KOSTEN BEGRENZEN
+
+- In Phase 1 keine Map-ID verwenden.
+- Places, Routes, Street View und Geocoding nicht aktivieren, solange sie nicht benötigt werden.
+- In Google Cloud Quoten und Budgetwarnungen einrichten.
+- API-Key auf Android-App, Paketname und SHA-1-Zertifikat beschränken.
+- API-Key niemals direkt in Kotlin-Code oder Git speichern.
+
+WECHSELSTRATEGIE
+
+- Eigene Datenmodelle wie GeoPosition verwenden, nicht Google LatLng.
+- Google-spezifischen Code auf die Karten-UI und deren Implementierung begrenzen.
+- Standort-, Fahrer- und Simulationslogik unabhängig vom Kartenanbieter halten.
+- Vor Phase 3 und vor einem öffentlichen Test Preise und Nutzungsbedingungen erneut prüfen.
+
+ALTERNATIVE MAPLIBRE / OPENSTREETMAP
+
+MapLibre ist Open Source und kann OpenStreetMap-basierte Kartendaten darstellen. Die
+öffentlichen OpenStreetMap-Kachelserver sind jedoch kein kostenloser Produktionsdienst:
+Sie haben keine Verfügbarkeitsgarantie, verbieten bestimmte Massennutzungen und können
+Apps bei zu hoher oder ungeeigneter Nutzung sperren. Eine produktive MapLibre-Lösung
+benötigt deshalb normalerweise einen geeigneten Tile-Anbieter oder eigene Infrastruktur,
+was ebenfalls Kosten verursachen kann.
+
+FAZIT
+
+Phase 1 mit Google Maps ohne Map-ID umsetzen. Die Integration sauber isolieren und nur
+wechseln, wenn später ein konkreter technischer, rechtlicher oder wirtschaftlicher Grund
+entsteht. Wahrscheinliche frühe Produktionskosten liegen eher bei Backend, Datenbank,
+Fotos, Backups und Monitoring als bei der normalen mobilen Kartenanzeige.
+
+OFFIZIELLE QUELLEN
+
+Google Maps SDK – Nutzung und Abrechnung:
+https://developers.google.com/maps/documentation/android-sdk/usage-and-billing
+
+Google Maps Platform – Preisliste:
+https://developers.google.com/maps/billing-and-pricing/pricing
+
+OpenStreetMap – Tile Usage Policy:
+https://operations.osmfoundation.org/policies/tiles/
+
+MapLibre Native für Android:
+https://maplibre.org/maplibre-native/android/api/
+
+Hinweis: Preise und Nutzungsbedingungen können sich ändern und müssen vor einer
+Veröffentlichung erneut geprüft werden.
