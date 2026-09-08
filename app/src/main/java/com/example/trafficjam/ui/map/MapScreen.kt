@@ -56,7 +56,7 @@ import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
-import com.google.maps.android.compose.rememberUpdatedMarkerStfeate
+import com.google.maps.android.compose.rememberUpdatedMarkerState
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -175,6 +175,13 @@ fun MapScreen(modifier: Modifier = Modifier) {
                     snippet = "Simulierter Fahrer",
                     onClick = {
                         selectedDriverId = driver.id
+                        coroutineScope.launch {
+                            cameraPositionState.animate(
+                                CameraUpdateFactory.newLatLng(
+                                    LatLng(driver.position.latitude, driver.position.longitude)
+                                )
+                            )
+                        }
                         true
                     }
                 )
