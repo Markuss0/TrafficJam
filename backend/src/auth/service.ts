@@ -69,7 +69,10 @@ export class AuthService implements AuthOperations {
     } catch (error) {
       await client.query("ROLLBACK");
       if (error instanceof DatabaseError && error.code === "23505") {
-        throw new RegistrationConflictError("Email or username already in use");
+        const field = error.constraint === "users_email_case_insensitive_unique"
+          ? "email"
+          : "username";
+        throw new RegistrationConflictError(field);
       }
       throw error;
     } finally {

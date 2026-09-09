@@ -35,7 +35,13 @@ export interface AuthOperations {
   logout(accessToken: string): Promise<void>;
 }
 
-export class RegistrationConflictError extends Error {}
+export type RegistrationConflictField = "email" | "username";
+
+export class RegistrationConflictError extends Error {
+  constructor(readonly field: RegistrationConflictField) {
+    super(`${field} already in use`);
+  }
+}
 export class InvalidCredentialsError extends Error {}
 export class UnauthorizedError extends Error {}
 export class ProfileConflictError extends Error {}

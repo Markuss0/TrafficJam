@@ -31,7 +31,10 @@ export function createApp(dependencies: AppDependencies = {}): Server {
       if (error instanceof RequestError) {
         sendJson(response, error.status, { error: error.message });
       } else if (error instanceof RegistrationConflictError) {
-        sendJson(response, 409, { error: "Email or username already in use" });
+        sendJson(response, 409, {
+          error: error.field === "email" ? "Email already in use" : "Username already in use",
+          field: error.field
+        });
       } else if (error instanceof InvalidCredentialsError) {
         sendJson(response, 401, { error: "Invalid email or password" });
       } else if (error instanceof UnauthorizedError) {
@@ -192,8 +195,8 @@ function requireEmail(value: unknown): string {
 
 function requirePassword(value: unknown): string {
   const password = requireString(value, "password");
-  if (password.length < 12 || password.length > 128) {
-    throw new RequestError(400, "Password must contain between 12 and 128 characters");
+  if (password.length < 8 || password.length > 128) {
+    throw new RequestError(400, "Password must contain between 8 and 128 characters");
   }
   return password;
 }

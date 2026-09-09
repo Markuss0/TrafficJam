@@ -33,6 +33,30 @@ try {
   createdUserId = auth.user.id;
   const authorization = { authorization: `Bearer ${auth.accessToken}` };
 
+  const duplicateEmail = await fetch(`${baseUrl}/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      email: `smoke-${suffix}@example.invalid`,
+      username: `other_${suffix}`,
+      password
+    })
+  });
+  assert.equal(duplicateEmail.status, 409);
+  assert.equal((await duplicateEmail.json() as { field: string }).field, "email");
+
+  const duplicateUsername = await fetch(`${baseUrl}/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      email: `other-${suffix}@example.invalid`,
+      username: `smoke_${suffix}`,
+      password
+    })
+  });
+  assert.equal(duplicateUsername.status, 409);
+  assert.equal((await duplicateUsername.json() as { field: string }).field, "username");
+
   const profile = await fetch(`${baseUrl}/me`, { headers: authorization });
   assert.equal(profile.status, 200);
 

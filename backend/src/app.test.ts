@@ -1,12 +1,18 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import type { AddressInfo } from "node:net";
-import type { AuthOperations, RegisterInput } from "./auth/types.js";
+import {
+  RegistrationConflictError,
+  type AuthOperations,
+  type RegisterInput
+} from "./auth/types.js";
 import { createApp } from "./app.js";
 
 let receivedRegistration: RegisterInput | undefined;
+let registrationConflict: "email" | "username" | undefined;
 const auth: AuthOperations = {
   async register(input) {
+    if (registrationConflict) throw new RegistrationConflictError(registrationConflict);
     receivedRegistration = input;
     return {
       user: {
@@ -109,12 +115,34 @@ test("POST /auth/register rejects short passwords", async () => {
     body: JSON.stringify({
       email: "driver@example.com",
       username: "TestDriver",
-      password: "too-short"
+      password: "short7!"
     })
   });
 
   assert.equal(response.status, 400);
 });
+
+for (const field of ["email", "username"] as const) {
+  test(`POST /auth/register identifies a conflicting ${field}`, async () => {
+    registrationConflict = field;
+    try {
+      const response = await fetch(`${baseUrl}/auth/register`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          email: "driver@example.com",
+          username: "TestDriver",
+          password: "secure12"
+        })
+      });
+
+      assert.equal(response.status, 409);
+      assert.equal((await response.json() as { field: string }).field, field);
+    } finally {
+      registrationConflict = undefined;
+    }
+  });
+}
 
 test("GET /me requires a bearer token", async () => {
   const response = await fetch(`${baseUrl}/me`);
