@@ -1,0 +1,19 @@
+  Vorbereitung:
+
+  1. Beide Smartphones und der PC müssen im selben Netzwerk sein.
+  2. Backend-Fenster geöffnet lassen.
+  3. Auf beiden Geräten die aktuelle App-Version installieren.
+  4. Auf jedem Gerät einen eigenen Account registrieren.
+
+  Teste anschließend auf beiden Geräten:
+
+  - Registrierung mit unterschiedlichen E-Mails und Benutzernamen
+  - Login und automatisches Wiederanmelden nach App-Neustart
+  - Profil öffnen
+  - Profilbild hochladen, App neu öffnen und Bild kontrollieren
+  - Sichtbarkeit ein- und ausschalten
+  - Radius zwischen 250 m, 500 m und 1 km ändern
+  - App neu öffnen und prüfen, ob Radius und Sichtbarkeit erhalten bleiben
+  - auf einem Gerät abmelden, während das andere angemeldet bleibt
+  - doppelte E-Mail und doppelten Benutzernamen ausprobieren
+  - falsches Passwort testen
