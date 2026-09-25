@@ -216,7 +216,8 @@ export class AuthService implements AuthOperations {
          updated_at = now()`,
       [
         user.id, input.longitude, input.latitude, input.accuracyMeters,
-        input.speedMetersPerSecond ?? null, input.bearingDegrees ?? null,
+        input.speedMetersPerSecond ?? null,
+        input.accuracyMeters <= 25 ? input.bearingDegrees ?? null : null,
         input.motionState, input.measuredAt
       ]
     );
@@ -243,9 +244,18 @@ export class AuthService implements AuthOperations {
     }>(
       `SELECT p.user_id AS id,
               p.username,
-              ST_Y(ST_SnapToGrid(l.position::geometry, 0.0005))::float8 AS latitude,
-              ST_X(ST_SnapToGrid(l.position::geometry, 0.0005))::float8 AS longitude,
-              (round(ST_Distance(own.position, l.position) / 50.0) * 50)::int
+              ST_Y(ST_SnapToGrid(
+                l.position::geometry,
+                CASE WHEN l.accuracy_meters > 50 THEN 0.0015 ELSE 0.0005 END
+              ))::float8 AS latitude,
+              ST_X(ST_SnapToGrid(
+                l.position::geometry,
+                CASE WHEN l.accuracy_meters > 50 THEN 0.0015 ELSE 0.0005 END
+              ))::float8 AS longitude,
+              (round(
+                ST_Distance(own.position, l.position) /
+                CASE WHEN l.accuracy_meters > 50 THEN 100.0 ELSE 50.0 END
+              ) * CASE WHEN l.accuracy_meters > 50 THEN 100 ELSE 50 END)::int
                 AS approximate_distance_meters,
               l.bearing_degrees::float8 AS bearing_degrees,
               l.motion_state,
@@ -255,6 +265,7 @@ export class AuthService implements AuthOperations {
        JOIN current_driver_locations l ON l.user_id <> own.user_id
        JOIN profiles p ON p.user_id = l.user_id
        WHERE own.user_id = $1
+         AND own.updated_at >= now() - interval '90 seconds'
          AND p.visibility_enabled = true
          AND l.updated_at >= now() - interval '90 seconds'
          AND ST_DWithin(own.position, l.position, own_profile.nearby_radius_meters)

@@ -2,6 +2,7 @@ package com.example.trafficjam.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,9 @@ fun HomeScreen(
     visibilityEnabled: Boolean = false,
     onLocationUpload: (suspend (DriverLocationRequest) -> Unit)? = null,
     onNearbyDriversLoad: (suspend () -> List<NearbyDriver>)? = null,
+    drivingModeActive: Boolean = false,
+    onStartDriving: (() -> Unit)? = null,
+    onStopDriving: (() -> Unit)? = null,
     onOpenProfile: (() -> Unit)? = null,
     onLogout: (() -> Unit)? = null
 ) {
@@ -34,8 +38,11 @@ fun HomeScreen(
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             MapScreen(
                 visibilityEnabled = visibilityEnabled,
-                onLocationUpload = onLocationUpload,
+                onLocationUpload = if (drivingModeActive) null else onLocationUpload,
                 onNearbyDriversLoad = onNearbyDriversLoad,
+                drivingModeActive = drivingModeActive,
+                onStartDriving = onStartDriving,
+                onStopDriving = onStopDriving,
                 modifier = Modifier.fillMaxSize()
             )
             if (onOpenProfile != null || onLogout != null) {
@@ -45,24 +52,26 @@ fun HomeScreen(
                     shadowElevation = 6.dp,
                     modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
                 ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.padding(8.dp)
                     ) {
-                        if (onOpenProfile != null) {
-                            FilledTonalButton(
-                                onClick = onOpenProfile,
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Text("Mein Profil")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (onOpenProfile != null) {
+                                FilledTonalButton(
+                                    onClick = onOpenProfile,
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text("Mein Profil")
+                                }
                             }
-                        }
-                        if (onLogout != null) {
-                            OutlinedButton(
-                                onClick = onLogout,
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Text("Abmelden")
+                            if (onLogout != null) {
+                                OutlinedButton(
+                                    onClick = onLogout,
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text("Abmelden")
+                                }
                             }
                         }
                     }

@@ -1,0 +1,14 @@
+  Für einen sauberen Abschluss fehlen noch:
+
+  1. Entscheidung über Hintergrundbetrieb
+     Momentan sendet die App nur zuverlässig, solange sie sichtbar ist. Wenn Traffic Jam bei Navigation oder ausgeschaltetem Display weiterarbeiten
+     soll, benötigen wir einen bewusst gestarteten Android-Foreground-Service mit dauerhafter Benachrichtigung.
+
+  2. Bereinigung alter Standortdatensätze
+     Alte Einträge werden korrekt ausgeblendet, bleiben aber in PostgreSQL gespeichert. Ein regelmäßiger Löschvorgang wäre aus Datenschutzgründen
+     sinnvoll.
+
+  3. Abschließende Tests
+     App schließen, Internet verlieren, Sicwennhtbarkeit ausschalten, Genauigkeit über 100 m und Ablauf der 90 Sekunden prüfen.
+
+

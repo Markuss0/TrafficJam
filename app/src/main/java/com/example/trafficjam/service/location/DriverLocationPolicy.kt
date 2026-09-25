@@ -44,7 +44,10 @@ class DriverLocationPolicy {
             DriverMotionState.DRIVING -> updateDrivingState(sample, speed)
         }
         previousAccepted = sample
-        val stableBearing = if (motionState == DriverMotionState.DRIVING) {
+        val stableBearing = if (
+            motionState == DriverMotionState.DRIVING &&
+            sample.accuracyMeters <= MAX_BEARING_ACCURACY_METERS
+        ) {
             bearingEstimator.add(sample)
         } else {
             bearingEstimator.reset()
@@ -88,7 +91,8 @@ class DriverLocationPolicy {
     }
 
     companion object {
-        const val MAX_ACCURACY_METERS = 50f
+        const val MAX_ACCURACY_METERS = 100f
+        const val MAX_BEARING_ACCURACY_METERS = 25f
         const val START_DRIVING_METERS_PER_SECOND = 2.0
     }
 }

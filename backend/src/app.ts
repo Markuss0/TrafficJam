@@ -291,8 +291,8 @@ function validateDriverLocationInput(value: unknown): DriverLocationInput {
   const accuracyMeters = requireFiniteNumber(body.accuracyMeters, "accuracyMeters");
   if (latitude < -90 || latitude > 90) throw new RequestError(400, "latitude is invalid");
   if (longitude < -180 || longitude > 180) throw new RequestError(400, "longitude is invalid");
-  if (accuracyMeters < 0 || accuracyMeters > 50) {
-    throw new RequestError(400, "accuracyMeters must be between 0 and 50");
+  if (accuracyMeters < 0 || accuracyMeters > 100) {
+    throw new RequestError(400, "accuracyMeters must be between 0 and 100");
   }
   const speed = body.speedMetersPerSecond === undefined
     ? undefined : requireFiniteNumber(body.speedMetersPerSecond, "speedMetersPerSecond");

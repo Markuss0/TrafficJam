@@ -33,7 +33,7 @@ class DriverLocationPolicyTest {
     }
 
     @Test fun `rejects inaccurate and suppresses hidden updates`() {
-        val inaccurate = DriverLocationPolicy().evaluate(sample(0, accuracy = 60f), true, true)
+        val inaccurate = DriverLocationPolicy().evaluate(sample(0, accuracy = 101f), true, true)
         assertFalse(inaccurate.accepted)
         assertFalse(inaccurate.shouldUpload)
         assertFalse(DriverLocationPolicy().evaluate(sample(0), false, true).shouldUpload)
@@ -64,6 +64,35 @@ class DriverLocationPolicyTest {
         policy.evaluate(movingSample(0, 16.37, accuracy = 20f), true, true)
         val decision = policy.evaluate(movingSample(5_000, 16.37005, accuracy = 20f), true, true)
 
+        assertNull(decision.stabilizedBearingDegrees)
+    }
+
+    @Test fun `accepts coarse position but disables its bearing`() {
+        val policy = DriverLocationPolicy()
+        val first = movingSample(0, 16.37)
+        val second = movingSample(5_000, 16.3702)
+        policy.evaluate(first, true, true)
+        assertTrue(policy.evaluate(second, true, true).stabilizedBearingDegrees != null)
+
+        val coarse = policy.evaluate(
+            movingSample(10_000, 16.3704, accuracy = 35f),
+            true,
+            true
+        )
+
+        assertTrue(coarse.accepted)
+        assertNull(coarse.stabilizedBearingDegrees)
+    }
+
+    @Test fun `accepts position up to one hundred meters without bearing`() {
+        val decision = DriverLocationPolicy().evaluate(
+            movingSample(0, 16.37, accuracy = 80f),
+            true,
+            true
+        )
+
+        assertTrue(decision.accepted)
+        assertTrue(decision.shouldUpload)
         assertNull(decision.stabilizedBearingDegrees)
     }
 

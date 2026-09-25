@@ -116,14 +116,15 @@ try {
 
   const updateOtherLocation = async (
     bearingDegrees: number | undefined,
-    motionState: "stationary" | "driving" = "driving"
+    motionState: "stationary" | "driving" = "driving",
+    accuracyMeters = 8
   ) => fetch(`${baseUrl}/me/location`, {
     method: "PUT",
     headers: { ...otherAuthorization, "content-type": "application/json" },
     body: JSON.stringify({
       latitude: 48.2082,
       longitude: 16.3750,
-      accuracyMeters: 8,
+      accuracyMeters,
       speedMetersPerSecond: 12,
       ...(bearingDegrees === undefined ? {} : { bearingDegrees }),
       motionState,
@@ -146,6 +147,11 @@ try {
   assert.equal(uncertainDirection.status, 200);
   assert.equal((await uncertainDirection.json() as { drivers: unknown[] }).drivers.length, 1);
 
+  assert.equal((await updateOtherLocation(270, "driving", 80)).status, 204);
+  const coarseDirection = await fetch(`${baseUrl}/nearby-drivers`, { headers: authorization });
+  assert.equal(coarseDirection.status, 200);
+  assert.equal((await coarseDirection.json() as { drivers: unknown[] }).drivers.length, 1);
+
   assert.equal((await updateOtherLocation(95)).status, 204);
   const sameDirection = await fetch(`${baseUrl}/nearby-drivers`, { headers: authorization });
   assert.equal(sameDirection.status, 200);
@@ -155,6 +161,14 @@ try {
   assert.equal(nearbyDrivers.length, 1);
   assert.equal(nearbyDrivers[0]?.id, createdOtherUserId);
   assert.ok((nearbyDrivers[0]?.approximateDistanceMeters ?? 0) > 0);
+
+  await pool.query(
+    "UPDATE current_driver_locations SET updated_at = now() - interval '2 minutes' WHERE user_id = $1",
+    [createdUserId]
+  );
+  const staleRequester = await fetch(`${baseUrl}/nearby-drivers`, { headers: authorization });
+  assert.equal(staleRequester.status, 200);
+  assert.equal((await staleRequester.json() as { drivers: unknown[] }).drivers.length, 0);
 
   const profile = await fetch(`${baseUrl}/me`, { headers: authorization });
   assert.equal(profile.status, 200);

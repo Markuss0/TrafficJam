@@ -14,15 +14,20 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.net.Uri
 import android.provider.Settings
+import android.os.Build
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +36,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -43,12 +49,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.example.trafficjam.R
+import com.example.trafficjam.BuildConfig
 import com.example.trafficjam.model.GeoPosition
 import com.example.trafficjam.model.NearbyDriver
 import com.example.trafficjam.model.location.DriverLocationRequest
 import com.example.trafficjam.service.location.DriverLocationPolicy
 import com.example.trafficjam.service.location.DriverLocationSample
 import com.example.trafficjam.service.location.DriverMotionState
+import com.example.trafficjam.service.location.DebugLocationSimulator
+import com.example.trafficjam.service.location.SimulatedPosition
 import com.example.trafficjam.service.simulation.DefaultNearbyDriverSimulator
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.MapsInitializer
@@ -72,7 +81,10 @@ fun MapScreen(
     modifier: Modifier = Modifier,
     visibilityEnabled: Boolean = false,
     onLocationUpload: (suspend (DriverLocationRequest) -> Unit)? = null,
-    onNearbyDriversLoad: (suspend () -> List<NearbyDriver>)? = null
+    onNearbyDriversLoad: (suspend () -> List<NearbyDriver>)? = null,
+    drivingModeActive: Boolean = false,
+    onStartDriving: (() -> Unit)? = null,
+    onStopDriving: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val activity = context.findActivity()
@@ -89,13 +101,25 @@ fun MapScreen(
     var uploadErrorShown by remember { mutableStateOf(false) }
     var nearbyDrivers by remember { mutableStateOf<List<NearbyDriver>>(emptyList()) }
     var nearbyErrorShown by remember { mutableStateOf(false) }
+    var nearbyConnectionLost by remember { mutableStateOf(false) }
+    var lastNearbySuccessAtMillis by remember { mutableStateOf<Long?>(null) }
+    var nearbyPausedForAccuracy by remember { mutableStateOf(false) }
+    var debugModeEnabled by rememberSaveable { mutableStateOf(false) }
+    var debugRunning by rememberSaveable { mutableStateOf(false) }
+    var debugStartLatitude by rememberSaveable { mutableStateOf<Double?>(null) }
+    var debugStartLongitude by rememberSaveable { mutableStateOf<Double?>(null) }
+    var debugBearing by rememberSaveable { mutableFloatStateOf(90f) }
+    var debugSpeed by rememberSaveable { mutableFloatStateOf(8.33f) }
+    var debugAccuracy by rememberSaveable { mutableFloatStateOf(5f) }
     val locationPolicy = remember { DriverLocationPolicy() }
     val latestVisibilityEnabled by rememberUpdatedState(visibilityEnabled)
     val latestAppVisible by rememberUpdatedState(isAppVisible)
     val latestUploadCallback by rememberUpdatedState(onLocationUpload)
     val latestNearbyCallback by rememberUpdatedState(onNearbyDriversLoad)
+    val latestDebugModeEnabled by rememberUpdatedState(debugModeEnabled)
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+    val accuracyUnusable = (currentLocation?.accuracy ?: 0f) > 100f
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -103,6 +127,11 @@ fun MapScreen(
         permissionRequested = true
         hasLocationPermission = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) onStartDriving?.invoke()
     }
 
     LaunchedEffect(Unit) {
@@ -136,6 +165,7 @@ fun MapScreen(
 
         val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         val listener = LocationListener { location ->
+            if (latestDebugModeEnabled) return@LocationListener
             currentLocation = location
             val callback = latestUploadCallback
             val sample = DriverLocationSample(
@@ -200,6 +230,95 @@ fun MapScreen(
         onDispose { locationManager.removeUpdates(listener) }
     }
 
+    LaunchedEffect(accuracyUnusable) {
+        if (!accuracyUnusable) {
+            nearbyPausedForAccuracy = false
+            return@LaunchedEffect
+        }
+        delay(NEARBY_STALE_AFTER_MILLIS)
+        nearbyPausedForAccuracy = true
+        nearbyDrivers = emptyList()
+        selectedDriverId = null
+    }
+
+    LaunchedEffect(drivingModeActive) {
+        if (drivingModeActive) {
+            debugRunning = false
+            debugModeEnabled = false
+        }
+    }
+
+    LaunchedEffect(
+        debugRunning,
+        debugStartLatitude,
+        debugStartLongitude,
+        debugBearing,
+        debugSpeed,
+        debugAccuracy
+    ) {
+        val latitude = debugStartLatitude ?: return@LaunchedEffect
+        val longitude = debugStartLongitude ?: return@LaunchedEffect
+        if (!debugRunning || !BuildConfig.DEBUG) return@LaunchedEffect
+        val simulator = DebugLocationSimulator(
+            start = SimulatedPosition(latitude, longitude),
+            bearingDegrees = debugBearing,
+            speedMetersPerSecond = debugSpeed
+        )
+        val startedAt = System.currentTimeMillis()
+        while (isActive) {
+            val now = System.currentTimeMillis()
+            val position = simulator.positionAfter(now - startedAt)
+            val location = Location("trafficjam-debug").apply {
+                this.latitude = position.latitude
+                this.longitude = position.longitude
+                accuracy = debugAccuracy
+                speed = debugSpeed
+                bearing = debugBearing
+                time = now
+            }
+            currentLocation = location
+            val sample = DriverLocationSample(
+                latitude = position.latitude,
+                longitude = position.longitude,
+                timestampMillis = now,
+                accuracyMeters = debugAccuracy,
+                speedMetersPerSecond = debugSpeed,
+                bearingDegrees = debugBearing
+            )
+            val decision = locationPolicy.evaluate(
+                sample = sample,
+                appVisible = latestAppVisible,
+                visibilityEnabled = latestVisibilityEnabled
+            )
+            val callback = latestUploadCallback
+            if (decision.shouldUpload && callback != null && !uploadInProgress) {
+                uploadInProgress = true
+                try {
+                    callback(
+                        DriverLocationRequest(
+                            latitude = sample.latitude,
+                            longitude = sample.longitude,
+                            accuracyMeters = sample.accuracyMeters,
+                            speedMetersPerSecond = sample.speedMetersPerSecond,
+                            bearingDegrees = decision.stabilizedBearingDegrees,
+                            motionState = if (decision.motionState == DriverMotionState.DRIVING) "driving" else "stationary",
+                            measuredAt = Instant.ofEpochMilli(now).toString()
+                        )
+                    )
+                    uploadErrorShown = false
+                } catch (_: Exception) {
+                    if (!uploadErrorShown) {
+                        uploadErrorShown = true
+                        snackbarHostState.showSnackbar("Teststandort konnte nicht gesendet werden.")
+                    }
+                } finally {
+                    uploadInProgress = false
+                }
+            }
+            delay(5_000L)
+        }
+    }
+
     val cameraPositionState = rememberCameraPositionState()
     val simulatedDrivers = remember(currentLocation?.latitude, currentLocation?.longitude) {
         currentLocation
@@ -211,16 +330,32 @@ fun MapScreen(
     val carMarkerIcons = remember(context) { createCarMarkerIcons(context) }
     val selectedDriver = displayedDrivers.firstOrNull { it.id == selectedDriverId }
 
-    LaunchedEffect(isAppVisible, visibilityEnabled, onNearbyDriversLoad) {
-        if (!isAppVisible || !visibilityEnabled || onNearbyDriversLoad == null) {
+    LaunchedEffect(isAppVisible, visibilityEnabled, onNearbyDriversLoad, nearbyPausedForAccuracy) {
+        if (!isAppVisible || !visibilityEnabled || onNearbyDriversLoad == null || nearbyPausedForAccuracy) {
             if (!visibilityEnabled) nearbyDrivers = emptyList()
+            if (nearbyPausedForAccuracy) {
+                nearbyDrivers = emptyList()
+                selectedDriverId = null
+            }
+            nearbyConnectionLost = false
+            lastNearbySuccessAtMillis = null
             return@LaunchedEffect
         }
         while (isActive) {
             try {
                 nearbyDrivers = latestNearbyCallback?.invoke().orEmpty()
+                lastNearbySuccessAtMillis = SystemClock.elapsedRealtime()
+                nearbyConnectionLost = false
                 nearbyErrorShown = false
             } catch (_: Exception) {
+                nearbyConnectionLost = true
+                val lastSuccess = lastNearbySuccessAtMillis
+                if (lastSuccess == null ||
+                    SystemClock.elapsedRealtime() - lastSuccess >= NEARBY_STALE_AFTER_MILLIS
+                ) {
+                    nearbyDrivers = emptyList()
+                    selectedDriverId = null
+                }
                 if (!nearbyErrorShown) {
                     nearbyErrorShown = true
                     snackbarHostState.showSnackbar("Fahrer in der Nähe konnten nicht geladen werden.")
@@ -247,9 +382,30 @@ fun MapScreen(
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,
-            properties = MapProperties(isMyLocationEnabled = hasLocationPermission),
-            uiSettings = MapUiSettings(myLocationButtonEnabled = hasLocationPermission)
+            properties = MapProperties(isMyLocationEnabled = hasLocationPermission && !debugModeEnabled),
+            uiSettings = MapUiSettings(myLocationButtonEnabled = hasLocationPermission && !debugModeEnabled),
+            onMapClick = { position ->
+                if (BuildConfig.DEBUG && debugModeEnabled && !debugRunning) {
+                    debugStartLatitude = position.latitude
+                    debugStartLongitude = position.longitude
+                    currentLocation = Location("trafficjam-debug-start").apply {
+                        latitude = position.latitude
+                        longitude = position.longitude
+                        accuracy = 5f
+                        time = System.currentTimeMillis()
+                    }
+                }
+            }
         ) {
+            if (BuildConfig.DEBUG && debugModeEnabled) {
+                currentLocation?.let { location ->
+                    Marker(
+                        state = rememberUpdatedMarkerState(LatLng(location.latitude, location.longitude)),
+                        title = "Mein Teststandort",
+                        icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)
+                    )
+                }
+            }
             displayedDrivers.forEachIndexed { index, driver ->
                 Marker(
                     state = rememberUpdatedMarkerState(
@@ -279,6 +435,103 @@ fun MapScreen(
             modifier = Modifier.align(Alignment.BottomCenter)
         )
 
+        if (hasLocationPermission && (currentLocation?.accuracy ?: 0f) > 50f) {
+            Card(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 12.dp, end = 12.dp, top = 104.dp)
+            ) {
+                Text(
+                    text = if ((currentLocation?.accuracy ?: 0f) > 100f) {
+                        "Standort zu ungenau – Nearby wird vorübergehend pausiert."
+                    } else {
+                        "Standort derzeit ungenau – Fahrer werden nur grob angezeigt."
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+
+        if (nearbyConnectionLost) {
+            Card(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(
+                        start = 12.dp,
+                        end = 12.dp,
+                        top = if ((currentLocation?.accuracy ?: 0f) > 50f) 164.dp else 104.dp
+                    )
+            ) {
+                Text(
+                    text = "Keine Verbindung – angezeigte Fahrer können veraltet sein.",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+
+        if (onStartDriving != null && onStopDriving != null || BuildConfig.DEBUG) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)
+            ) {
+                if (onStartDriving != null && onStopDriving != null) {
+                    FilledTonalButton(
+                        onClick = {
+                            if (drivingModeActive) {
+                                onStopDriving()
+                            } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                                ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.POST_NOTIFICATIONS
+                                ) == PackageManager.PERMISSION_GRANTED
+                            ) {
+                                onStartDriving()
+                            } else {
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        },
+                        enabled = drivingModeActive || (visibilityEnabled && hasLocationPermission)
+                    ) {
+                        Text(if (drivingModeActive) "Fahrt beenden" else "Fahrt starten")
+                    }
+                }
+                if (BuildConfig.DEBUG) {
+                    DebugLocationControls(
+                        enabled = debugModeEnabled,
+                        running = debugRunning,
+                        hasStart = debugStartLatitude != null && debugStartLongitude != null,
+                        bearing = debugBearing,
+                        speed = debugSpeed,
+                        accuracy = debugAccuracy,
+                        onToggleEnabled = {
+                            debugModeEnabled = !debugModeEnabled
+                            debugRunning = false
+                            if (debugModeEnabled && debugStartLatitude == null) {
+                                currentLocation?.let {
+                                    debugStartLatitude = it.latitude
+                                    debugStartLongitude = it.longitude
+                                }
+                            }
+                        },
+                        onBearingChanged = { debugBearing = it },
+                        onSpeedChanged = { debugSpeed = it },
+                        onAccuracyChanged = { debugAccuracy = it },
+                        onToggleRunning = {
+                            if (debugRunning) {
+                                currentLocation?.let { lastPosition ->
+                                    debugStartLatitude = lastPosition.latitude
+                                    debugStartLongitude = lastPosition.longitude
+                                }
+                            }
+                            debugRunning = !debugRunning
+                        }
+                    )
+                }
+            }
+        }
+
         if (!hasLocationPermission) {
             val permissionPermanentlyDenied = permissionRequested && activity != null &&
                 !ActivityCompat.shouldShowRequestPermissionRationale(
@@ -290,7 +543,13 @@ fun MapScreen(
                     Manifest.permission.ACCESS_COARSE_LOCATION
                 )
 
-            Card(modifier = Modifier.padding(16.dp)) {
+            Card(
+                modifier = Modifier.padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 104.dp
+                )
+            ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         if (permissionPermanentlyDenied) {
@@ -349,6 +608,67 @@ fun MapScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun DebugLocationControls(
+    enabled: Boolean,
+    running: Boolean,
+    hasStart: Boolean,
+    bearing: Float,
+    speed: Float,
+    accuracy: Float,
+    onToggleEnabled: () -> Unit,
+    onBearingChanged: (Float) -> Unit,
+    onSpeedChanged: (Float) -> Unit,
+    onAccuracyChanged: (Float) -> Unit,
+    onToggleRunning: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(modifier = modifier, shape = MaterialTheme.shapes.medium, tonalElevation = 8.dp) {
+        Column(modifier = Modifier.padding(10.dp)) {
+            OutlinedButton(onClick = onToggleEnabled) {
+                Text(if (enabled) "GPS-Test schließen" else "GPS-Test")
+            }
+            if (enabled) {
+                Text(
+                    if (hasStart) "Startpunkt gesetzt – zum Ändern Karte antippen"
+                    else "Startpunkt auf der Karte antippen",
+                    style = MaterialTheme.typography.labelSmall
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf("N" to 0f, "O" to 90f, "S" to 180f, "W" to 270f).forEach { (label, value) ->
+                        OutlinedButton(
+                            onClick = { onBearingChanged(value) },
+                            enabled = !running
+                        ) { Text(if (bearing == value) "[$label]" else label) }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    OutlinedButton(onClick = { onSpeedChanged(0f) }, enabled = !running) {
+                        Text(if (speed == 0f) "[Stillstand]" else "Stillstand")
+                    }
+                    OutlinedButton(onClick = { onSpeedChanged(8.33f) }, enabled = !running) {
+                        Text(if (speed > 0f) "[30 km/h]" else "30 km/h")
+                    }
+                }
+                Text("GPS-Genauigkeit", style = MaterialTheme.typography.labelSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(5f to "5 m", 80f to "80 m", 120f to "120 m").forEach { (value, label) ->
+                        OutlinedButton(
+                            onClick = { onAccuracyChanged(value) },
+                            enabled = !running
+                        ) {
+                            Text(if (accuracy == value) "[$label]" else label)
+                        }
+                    }
+                }
+                Button(onClick = onToggleRunning, enabled = hasStart) {
+                    Text(if (running) "Simulation stoppen" else "Simulation starten")
+                }
+            }
+        }
     }
 }
 
@@ -475,3 +795,5 @@ private fun Bitmap.recolorBlueBody(targetHue: Float): Bitmap {
     colored.setPixels(pixels, 0, width, 0, 0, width, height)
     return colored
 }
+
+private const val NEARBY_STALE_AFTER_MILLIS = 90_000L

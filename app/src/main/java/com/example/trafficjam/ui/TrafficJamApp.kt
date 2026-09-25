@@ -9,6 +9,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -20,9 +21,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import com.example.trafficjam.model.auth.UserProfile
 import com.example.trafficjam.service.auth.AuthRepository
 import com.example.trafficjam.service.auth.NotAuthenticatedException
+import com.example.trafficjam.service.location.DrivingModeController
 import com.example.trafficjam.ui.auth.AuthScreen
 import com.example.trafficjam.ui.home.HomeScreen
 import com.example.trafficjam.ui.profile.ProfileScreen
@@ -41,6 +44,8 @@ private sealed interface AuthGateState {
 @Composable
 fun TrafficJamApp(authRepository: AuthRepository) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val drivingModeActive by DrivingModeController.active.collectAsState()
     var retryKey by rememberSaveable { mutableIntStateOf(0) }
     var loginNotice by rememberSaveable { mutableStateOf<String?>(null) }
     val authState by produceState<AuthGateState>(
@@ -98,6 +103,7 @@ fun TrafficJamApp(authRepository: AuthRepository) {
                     authRepository = authRepository,
                     onProfileUpdated = { updatedProfile ->
                         if (profile.visibilityEnabled && !updatedProfile.visibilityEnabled) {
+                            DrivingModeController.stop(context)
                             scope.launch { runCatching { authRepository.deleteLocation() } }
                         }
                         profile = updatedProfile
@@ -109,8 +115,17 @@ fun TrafficJamApp(authRepository: AuthRepository) {
                     visibilityEnabled = profile.visibilityEnabled,
                     onLocationUpload = authRepository::updateLocation,
                     onNearbyDriversLoad = authRepository::getNearbyDrivers,
+                    drivingModeActive = drivingModeActive,
+                    onStartDriving = { DrivingModeController.start(context) },
+                    onStopDriving = { DrivingModeController.stop(context) },
                     onOpenProfile = { showProfile = true },
-                    onLogout = { scope.launch { authRepository.logout() } }
+                    onLogout = {
+                        DrivingModeController.stop(context)
+                        scope.launch {
+                            runCatching { authRepository.deleteLocation() }
+                            authRepository.logout()
+                        }
+                    }
                 )
             }
         }
