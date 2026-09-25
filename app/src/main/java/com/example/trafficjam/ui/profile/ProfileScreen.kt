@@ -8,6 +8,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -91,7 +94,10 @@ fun ProfileScreen(
     }
 
     Column(
-        modifier = modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 32.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         TextButton(onClick = onBack) {
@@ -157,6 +163,41 @@ fun ProfileScreen(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("E-Mail-Adresse", style = MaterialTheme.typography.labelMedium)
             Text(profile.email, style = MaterialTheme.typography.bodyLarge)
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Nearby-Radius", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "In diesem Umkreis werden später aktive Fahrer gesucht.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(250 to "250 m", 500 to "500 m", 1000 to "1 km").forEach { (radius, label) ->
+                    FilterChip(
+                        selected = profile.nearbyRadiusMeters == radius,
+                        enabled = !isSaving,
+                        onClick = {
+                            if (profile.nearbyRadiusMeters != radius) {
+                                scope.launch {
+                                    isSaving = true
+                                    errorMessage = null
+                                    try {
+                                        val updated = authRepository.updateProfile(
+                                            UpdateProfileRequest(nearbyRadiusMeters = radius)
+                                        )
+                                        onProfileUpdated(updated.user)
+                                    } catch (_: Exception) {
+                                        errorMessage = "Der Nearby-Radius konnte nicht gespeichert werden."
+                                    } finally {
+                                        isSaving = false
+                                    }
+                                }
+                            }
+                        },
+                        label = { Text(label) }
+                    )
+                }
+            }
         }
 
         Row(
