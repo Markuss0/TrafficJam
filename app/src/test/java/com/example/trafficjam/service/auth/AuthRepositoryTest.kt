@@ -1,0 +1,67 @@
+package com.example.trafficjam.service.auth
+
+import com.example.trafficjam.model.auth.AuthResponse
+import com.example.trafficjam.model.auth.LoginRequest
+import com.example.trafficjam.model.auth.ProfileResponse
+import com.example.trafficjam.model.auth.RegisterRequest
+import com.example.trafficjam.model.auth.StoredSession
+import com.example.trafficjam.model.auth.UpdateProfileRequest
+import com.example.trafficjam.model.auth.UserProfile
+import com.example.trafficjam.service.api.AuthRemoteDataSource
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class AuthRepositoryTest {
+    private val response = AuthResponse(
+        user = UserProfile("user-1", "driver@example.com", "Driver", true),
+        accessToken = "token-123",
+        expiresAt = "2030-01-01T00:00:00.000Z"
+    )
+
+    @Test
+    fun loginStoresReturnedSession() = runBlocking {
+        val store = FakeSessionStore()
+        val repository = AuthRepository(FakeRemote(response), store)
+
+        repository.login(LoginRequest("driver@example.com", "secure password"))
+
+        assertEquals(StoredSession("token-123", response.expiresAt), store.getSession())
+    }
+
+    @Test
+    fun logoutRevokesRemoteTokenAndClearsLocalSession() = runBlocking {
+        val store = FakeSessionStore(StoredSession("token-123", response.expiresAt))
+        val remote = FakeRemote(response)
+        val repository = AuthRepository(remote, store)
+
+        repository.logout()
+
+        assertEquals("token-123", remote.loggedOutToken)
+        assertNull(store.getSession())
+    }
+}
+
+private class FakeSessionStore(initial: StoredSession? = null) : SessionStore {
+    private val state = MutableStateFlow(initial)
+    override val session: Flow<StoredSession?> = state
+    override suspend fun getSession(): StoredSession? = state.value
+    override suspend fun saveSession(session: StoredSession) { state.value = session }
+    override suspend fun clearSession() { state.value = null }
+}
+
+private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSource {
+    var loggedOutToken: String? = null
+    override suspend fun register(request: RegisterRequest): AuthResponse = response
+    override suspend fun login(request: LoginRequest): AuthResponse = response
+    override suspend fun getProfile(accessToken: String): ProfileResponse = ProfileResponse(response.user)
+    override suspend fun updateProfile(accessToken: String, request: UpdateProfileRequest): ProfileResponse =
+        ProfileResponse(response.user)
+    override suspend fun getProfileImage(accessToken: String): ByteArray? = null
+    override suspend fun updateProfileImage(accessToken: String, image: ByteArray) = Unit
+    override suspend fun deleteProfileImage(accessToken: String) = Unit
+    override suspend fun logout(accessToken: String) { loggedOutToken = accessToken }
+}

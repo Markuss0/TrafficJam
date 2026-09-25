@@ -14,6 +14,7 @@ export interface AuthenticatedUser {
   email: string;
   username: string;
   visibilityEnabled: boolean;
+  nearbyRadiusMeters: 250 | 500 | 1000;
 }
 
 export interface AuthResult {
@@ -25,6 +26,12 @@ export interface AuthResult {
 export interface UpdateProfileInput {
   username?: string;
   visibilityEnabled?: boolean;
+  nearbyRadiusMeters?: 250 | 500 | 1000;
+}
+
+export interface ProfileImage {
+  data: Buffer;
+  mimeType: string;
 }
 
 export interface AuthOperations {
@@ -32,6 +39,9 @@ export interface AuthOperations {
   login(input: LoginInput): Promise<AuthResult>;
   getProfile(accessToken: string): Promise<AuthenticatedUser>;
   updateProfile(accessToken: string, input: UpdateProfileInput): Promise<AuthenticatedUser>;
+  getProfileImage(accessToken: string): Promise<ProfileImage | null>;
+  updateProfileImage(accessToken: string, image: ProfileImage): Promise<void>;
+  deleteProfileImage(accessToken: string): Promise<void>;
   logout(accessToken: string): Promise<void>;
 }
 

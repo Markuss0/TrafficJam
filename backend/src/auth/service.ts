@@ -8,6 +8,7 @@ import {
   type RegisterInput,
   type AuthenticatedUser,
   type UpdateProfileInput,
+  type ProfileImage,
   InvalidCredentialsError,
   ProfileConflictError,
   RegistrationConflictError,
@@ -23,6 +24,7 @@ interface UserRow {
   password_hash: string;
   username: string;
   visibility_enabled: boolean;
+  nearby_radius_meters: 250 | 500 | 1000;
 }
 
 export class AuthService implements AuthOperations {
@@ -45,10 +47,14 @@ export class AuthService implements AuthOperations {
       const user = userResult.rows[0];
       if (!user) throw new Error("User insert returned no row");
 
-      const profileResult = await client.query<{ username: string; visibility_enabled: boolean }>(
+      const profileResult = await client.query<{
+        username: string;
+        visibility_enabled: boolean;
+        nearby_radius_meters: 250 | 500 | 1000;
+      }>(
         `INSERT INTO profiles (user_id, username)
          VALUES ($1, $2)
-         RETURNING username, visibility_enabled`,
+         RETURNING username, visibility_enabled, nearby_radius_meters`,
         [user.id, username]
       );
       const profile = profileResult.rows[0];
@@ -62,7 +68,8 @@ export class AuthService implements AuthOperations {
           id: user.id,
           email: user.email,
           username: profile.username,
-          visibilityEnabled: profile.visibility_enabled
+          visibilityEnabled: profile.visibility_enabled,
+          nearbyRadiusMeters: profile.nearby_radius_meters
         },
         ...session
       };
@@ -82,7 +89,8 @@ export class AuthService implements AuthOperations {
 
   async login(input: LoginInput): Promise<AuthResult> {
     const result = await this.pool.query<UserRow>(
-      `SELECT u.id, u.email, u.password_hash, p.username, p.visibility_enabled
+      `SELECT u.id, u.email, u.password_hash, p.username, p.visibility_enabled,
+              p.nearby_radius_meters
        FROM users u
        JOIN profiles p ON p.user_id = u.id
        WHERE lower(u.email) = lower($1)`,
@@ -104,7 +112,8 @@ export class AuthService implements AuthOperations {
         id: user.id,
         email: user.email,
         username: user.username,
-        visibilityEnabled: user.visibility_enabled
+        visibilityEnabled: user.visibility_enabled,
+        nearbyRadiusMeters: user.nearby_radius_meters
       },
       ...session
     };
@@ -122,11 +131,13 @@ export class AuthService implements AuthOperations {
         `UPDATE profiles p
          SET username = COALESCE($2, p.username),
              visibility_enabled = COALESCE($3, p.visibility_enabled),
+             nearby_radius_meters = COALESCE($4, p.nearby_radius_meters),
              updated_at = now()
          FROM users u
          WHERE p.user_id = $1 AND u.id = p.user_id
-         RETURNING u.id, u.email, '' AS password_hash, p.username, p.visibility_enabled`,
-        [user.id, input.username ?? null, input.visibilityEnabled ?? null]
+         RETURNING u.id, u.email, '' AS password_hash, p.username, p.visibility_enabled,
+                   p.nearby_radius_meters`,
+        [user.id, input.username ?? null, input.visibilityEnabled ?? null, input.nearbyRadiusMeters ?? null]
       );
       const updated = result.rows[0];
       if (!updated) throw new UnauthorizedError("Invalid or expired access token");
@@ -148,9 +159,42 @@ export class AuthService implements AuthOperations {
     );
   }
 
+  async getProfileImage(accessToken: string): Promise<ProfileImage | null> {
+    const user = await this.findActiveUser(accessToken);
+    const result = await this.pool.query<{ profile_image: Buffer; profile_image_mime_type: string }>(
+      `SELECT profile_image, profile_image_mime_type
+       FROM profiles
+       WHERE user_id = $1 AND profile_image IS NOT NULL`,
+      [user.id]
+    );
+    const image = result.rows[0];
+    return image ? { data: image.profile_image, mimeType: image.profile_image_mime_type } : null;
+  }
+
+  async updateProfileImage(accessToken: string, image: ProfileImage): Promise<void> {
+    const user = await this.findActiveUser(accessToken);
+    await this.pool.query(
+      `UPDATE profiles
+       SET profile_image = $2, profile_image_mime_type = $3, updated_at = now()
+       WHERE user_id = $1`,
+      [user.id, image.data, image.mimeType]
+    );
+  }
+
+  async deleteProfileImage(accessToken: string): Promise<void> {
+    const user = await this.findActiveUser(accessToken);
+    await this.pool.query(
+      `UPDATE profiles
+       SET profile_image = NULL, profile_image_mime_type = NULL, updated_at = now()
+       WHERE user_id = $1`,
+      [user.id]
+    );
+  }
+
   private async findActiveUser(accessToken: string): Promise<AuthenticatedUser> {
     const result = await this.pool.query<UserRow>(
-      `SELECT u.id, u.email, u.password_hash, p.username, p.visibility_enabled
+      `SELECT u.id, u.email, u.password_hash, p.username, p.visibility_enabled,
+              p.nearby_radius_meters
        FROM auth_sessions s
        JOIN users u ON u.id = s.user_id
        JOIN profiles p ON p.user_id = u.id
@@ -191,6 +235,7 @@ function toAuthenticatedUser(user: UserRow): AuthenticatedUser {
     id: user.id,
     email: user.email,
     username: user.username,
-    visibilityEnabled: user.visibility_enabled
+    visibilityEnabled: user.visibility_enabled,
+    nearbyRadiusMeters: user.nearby_radius_meters
   };
 }

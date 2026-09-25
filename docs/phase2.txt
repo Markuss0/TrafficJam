@@ -1,0 +1,4 @@
+PHASE 2 – NOCH OFFEN (GEMÄSS ROADMAP-PDF)
+
+1. Radius als Produktoption vorsehen, zum Beispiel 250 m, 500 m oder 1 km.
+2. Meilenstein praktisch mit zwei echten Accounts und zwei Geräten bestätigen.

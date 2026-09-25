@@ -1,0 +1,6 @@
+  1. Radius im Profil-Datenmodell und in PostgreSQL speichern.
+  2. Erlaubte Werte auf 250, 500 und 1000 Meter begrenzen.
+  3. GET /me und PATCH /me erweitern.
+  4. Auswahl in der Android-Profilansicht ergänzen.
+  5. Danach über die Umsetzung des optionalen Profilbilds entscheiden.
+  6. Abschließend zwei echte Accounts auf zwei Geräten testen.

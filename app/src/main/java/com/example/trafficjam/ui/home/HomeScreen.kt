@@ -1,12 +1,16 @@
 package com.example.trafficjam.ui.home
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -25,15 +29,31 @@ fun HomeScreen(
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             MapScreen(modifier = Modifier.fillMaxSize())
             if (onOpenProfile != null || onLogout != null) {
-                Row(modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
-                    if (onOpenProfile != null) {
-                        TextButton(onClick = onOpenProfile) {
-                            Text("Profil")
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    tonalElevation = 6.dp,
+                    shadowElevation = 6.dp,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(8.dp)
+                    ) {
+                        if (onOpenProfile != null) {
+                            FilledTonalButton(
+                                onClick = onOpenProfile,
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text("Mein Profil")
+                            }
                         }
-                    }
-                    if (onLogout != null) {
-                        TextButton(onClick = onLogout) {
-                            Text("Abmelden")
+                        if (onLogout != null) {
+                            OutlinedButton(
+                                onClick = onLogout,
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text("Abmelden")
+                            }
                         }
                     }
                 }

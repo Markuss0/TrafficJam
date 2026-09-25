@@ -12,6 +12,8 @@ import {
 import { AuthRateLimiter, RateLimitExceededError } from "./rate-limit.js";
 
 const MAX_BODY_BYTES = 16 * 1024;
+const MAX_PROFILE_IMAGE_BYTES = 2 * 1024 * 1024;
+const PROFILE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export interface AppDependencies {
@@ -99,6 +101,44 @@ async function routeRequest(
     return;
   }
 
+  if (request.method === "GET" && request.url === "/me/profile-image") {
+    const token = requireAccessToken(request);
+    const image = await requireAuthService(dependencies).getProfileImage(token);
+    if (!image) {
+      sendJson(response, 404, { error: "Profile image not found" });
+      return;
+    }
+    response.writeHead(200, {
+      "content-type": image.mimeType,
+      "content-length": image.data.length,
+      "cache-control": "private, no-store"
+    });
+    response.end(image.data);
+    return;
+  }
+
+  if (request.method === "PUT" && request.url === "/me/profile-image") {
+    const token = requireAccessToken(request);
+    const mimeType = request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase();
+    if (!mimeType || !PROFILE_IMAGE_TYPES.has(mimeType)) {
+      throw new RequestError(415, "Profile image must be JPEG, PNG or WebP");
+    }
+    const data = await readBinaryBody(request, MAX_PROFILE_IMAGE_BYTES);
+    if (data.length === 0) throw new RequestError(400, "Profile image must not be empty");
+    await requireAuthService(dependencies).updateProfileImage(token, { data, mimeType });
+    response.writeHead(204, { "cache-control": "no-store" });
+    response.end();
+    return;
+  }
+
+  if (request.method === "DELETE" && request.url === "/me/profile-image") {
+    const token = requireAccessToken(request);
+    await requireAuthService(dependencies).deleteProfileImage(token);
+    response.writeHead(204, { "cache-control": "no-store" });
+    response.end();
+    return;
+  }
+
   if (request.method === "PATCH" && request.url === "/me") {
     const token = requireAccessToken(request);
     const input = validateUpdateProfileInput(await readJsonBody(request));
@@ -148,6 +188,18 @@ async function readJsonBody(request: IncomingMessage): Promise<unknown> {
   }
 }
 
+async function readBinaryBody(request: IncomingMessage, maximumBytes: number): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of request) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += buffer.length;
+    if (size > maximumBytes) throw new RequestError(413, "Profile image is too large");
+    chunks.push(buffer);
+  }
+  return Buffer.concat(chunks);
+}
+
 function validateRegisterInput(value: unknown): RegisterInput {
   const body = requireObject(value);
   const email = requireEmail(body.email);
@@ -187,7 +239,17 @@ function validateUpdateProfileInput(value: unknown): UpdateProfileInput {
     input.visibilityEnabled = body.visibilityEnabled;
   }
 
-  if (input.username === undefined && input.visibilityEnabled === undefined) {
+  if (body.nearbyRadiusMeters !== undefined) {
+    if (body.nearbyRadiusMeters !== 250 &&
+        body.nearbyRadiusMeters !== 500 &&
+        body.nearbyRadiusMeters !== 1000) {
+      throw new RequestError(400, "nearbyRadiusMeters must be 250, 500 or 1000");
+    }
+    input.nearbyRadiusMeters = body.nearbyRadiusMeters;
+  }
+
+  if (input.username === undefined && input.visibilityEnabled === undefined &&
+      input.nearbyRadiusMeters === undefined) {
     throw new RequestError(400, "At least one profile field must be provided");
   }
   return input;

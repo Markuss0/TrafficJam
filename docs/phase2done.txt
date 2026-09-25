@@ -1,0 +1,43 @@
+PHASE 2 – ERLEDIGT
+
+Backend und Datenbank
+
+1. Backend-Verzeichnis backend/ mit Node.js und TypeScript angelegt.
+2. API mit GET /health erstellt.
+3. PostgreSQL und PostGIS lokal eingerichtet.
+4. Umgebungsvariablen über .env eingerichtet und .env von Git ausgeschlossen.
+5. Datenbankmigrationen für Nutzer, Profile und Auth-Sitzungen angelegt.
+6. Registrierung und Login implementiert.
+
+Authentifizierung und Profil-API
+
+1. Zugriffstoken werden bei geschützten Endpunkten geprüft.
+2. GET /me für das eigene Profil implementiert.
+3. PATCH /me für Benutzername und Sichtbarkeit implementiert.
+4. POST /auth/logout zum Widerrufen einer Sitzung implementiert.
+5. Registrierung und Login an die Android-App angebunden.
+
+Android-App
+
+1. API-Client für Registrierung, Login, Profil und Logout implementiert.
+2. Zugriffstoken lokal verschlüsselt gespeichert.
+3. Registrierungs- und Login-Oberfläche implementiert.
+4. Serverseitige Sitzungsprüfung beim App-Start implementiert.
+5. Profilansicht mit Sichtbarkeitsschalter implementiert.
+6. Optionales Profilbild mit System-Fotopicker, Upload und Entfernen implementiert.
+7. Profilbilder werden verkleinert und ohne EXIF-Metadaten hochgeladen.
+8. Aussagekräftige Fehler- und Ladezustände implementiert.
+9. Navigation zwischen Anmeldung, Karte und Profil implementiert.
+10. Android-App mit dem Backend verbunden.
+
+Schutz vor Missbrauch
+
+1. In-Memory-Rate-Limiting für Registrierung und Login implementiert.
+2. HTTP 429 und Retry-After implementiert.
+3. Wartezeit bei Rate-Limits in der Android-App dargestellt.
+
+Prüfung
+
+1. Backend-Unit- und API-Tests vorhanden.
+2. Authentifizierungs-Smoke-Test mit PostgreSQL vorhanden.
+3. Android-Unit-Tests und erfolgreicher Debug-Build vorhanden.

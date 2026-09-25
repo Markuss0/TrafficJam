@@ -1,6 +1,0 @@
-PHASE 2 – NOCH OFFEN
-
-1. E-Mail-Bestätigung implementieren.
-2. Passwort-Zurücksetzen implementieren.
-
-Hinweis: Diese beiden Funktionen waren im ursprünglichen Plan ausdrücklich für später vorgesehen.

@@ -57,17 +57,39 @@ try {
   assert.equal(duplicateUsername.status, 409);
   assert.equal((await duplicateUsername.json() as { field: string }).field, "username");
 
+  const imageBytes = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+  const imageUpload = await fetch(`${baseUrl}/me/profile-image`, {
+    method: "PUT",
+    headers: { ...authorization, "content-type": "image/jpeg" },
+    body: imageBytes
+  });
+  assert.equal(imageUpload.status, 204);
+
+  const storedImage = await fetch(`${baseUrl}/me/profile-image`, { headers: authorization });
+  assert.equal(storedImage.status, 200);
+  assert.equal(storedImage.headers.get("content-type"), "image/jpeg");
+  assert.deepEqual(Buffer.from(await storedImage.arrayBuffer()), imageBytes);
+
+  const imageDelete = await fetch(`${baseUrl}/me/profile-image`, {
+    method: "DELETE",
+    headers: authorization
+  });
+  assert.equal(imageDelete.status, 204);
+
   const profile = await fetch(`${baseUrl}/me`, { headers: authorization });
   assert.equal(profile.status, 200);
 
   const update = await fetch(`${baseUrl}/me`, {
     method: "PATCH",
     headers: { ...authorization, "content-type": "application/json" },
-    body: JSON.stringify({ visibilityEnabled: false })
+    body: JSON.stringify({ visibilityEnabled: false, nearbyRadiusMeters: 1000 })
   });
   assert.equal(update.status, 200);
-  const updated = await update.json() as { user: { visibilityEnabled: boolean } };
+  const updated = await update.json() as {
+    user: { visibilityEnabled: boolean; nearbyRadiusMeters: number };
+  };
   assert.equal(updated.user.visibilityEnabled, false);
+  assert.equal(updated.user.nearbyRadiusMeters, 1000);
 
   const logout = await fetch(`${baseUrl}/auth/logout`, {
     method: "POST",

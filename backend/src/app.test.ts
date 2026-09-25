@@ -19,7 +19,8 @@ const auth: AuthOperations = {
         id: "user-1",
         email: input.email,
         username: input.username,
-        visibilityEnabled: true
+        visibilityEnabled: true,
+        nearbyRadiusMeters: 500
       },
       accessToken: "test-token",
       expiresAt: "2030-01-01T00:00:00.000Z"
@@ -31,7 +32,8 @@ const auth: AuthOperations = {
         id: "user-1",
         email: input.email,
         username: "TestDriver",
-        visibilityEnabled: true
+        visibilityEnabled: true,
+        nearbyRadiusMeters: 500
       },
       accessToken: "test-token",
       expiresAt: "2030-01-01T00:00:00.000Z"
@@ -42,7 +44,8 @@ const auth: AuthOperations = {
       id: "user-1",
       email: "driver@example.com",
       username: "TestDriver",
-      visibilityEnabled: true
+      visibilityEnabled: true,
+      nearbyRadiusMeters: 500
     };
   },
   async updateProfile(_token, input) {
@@ -50,8 +53,18 @@ const auth: AuthOperations = {
       id: "user-1",
       email: "driver@example.com",
       username: input.username ?? "TestDriver",
-      visibilityEnabled: input.visibilityEnabled ?? true
+      visibilityEnabled: input.visibilityEnabled ?? true,
+      nearbyRadiusMeters: input.nearbyRadiusMeters ?? 500
     };
+  },
+  async getProfileImage() {
+    return null;
+  },
+  async updateProfileImage() {
+    return;
+  },
+  async deleteProfileImage() {
+    return;
   },
   async logout() {
     return;

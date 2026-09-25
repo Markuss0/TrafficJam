@@ -1,0 +1,73 @@
+package com.example.trafficjam.service.auth
+
+import com.example.trafficjam.model.auth.AuthResponse
+import com.example.trafficjam.model.auth.LoginRequest
+import com.example.trafficjam.model.auth.ProfileResponse
+import com.example.trafficjam.model.auth.RegisterRequest
+import com.example.trafficjam.model.auth.StoredSession
+import com.example.trafficjam.model.auth.UpdateProfileRequest
+import com.example.trafficjam.service.api.AuthRemoteDataSource
+import kotlinx.coroutines.flow.Flow
+import retrofit2.HttpException
+
+class NotAuthenticatedException : IllegalStateException("No local authentication session")
+
+class AuthRepository(
+    private val remote: AuthRemoteDataSource,
+    private val sessionStore: SessionStore
+) {
+    val session: Flow<StoredSession?> = sessionStore.session
+
+    suspend fun register(request: RegisterRequest): AuthResponse {
+        val response = remote.register(request)
+        saveSession(response)
+        return response
+    }
+
+    suspend fun login(request: LoginRequest): AuthResponse {
+        val response = remote.login(request)
+        saveSession(response)
+        return response
+    }
+
+    suspend fun getProfile(): ProfileResponse = withStoredToken(remote::getProfile)
+
+    suspend fun updateProfile(request: UpdateProfileRequest): ProfileResponse =
+        withStoredToken { token -> remote.updateProfile(token, request) }
+
+    suspend fun getProfileImage(): ByteArray? = withStoredToken(remote::getProfileImage)
+
+    suspend fun updateProfileImage(image: ByteArray) =
+        withStoredToken { token -> remote.updateProfileImage(token, image) }
+
+    suspend fun deleteProfileImage() = withStoredToken(remote::deleteProfileImage)
+
+    suspend fun logout() {
+        val accessToken = sessionStore.getSession()?.accessToken
+        try {
+            if (accessToken != null) remote.logout(accessToken)
+        } finally {
+            sessionStore.clearSession()
+        }
+    }
+
+    private suspend fun saveSession(response: AuthResponse) {
+        sessionStore.saveSession(
+            StoredSession(
+                accessToken = response.accessToken,
+                expiresAt = response.expiresAt
+            )
+        )
+    }
+
+    private suspend fun <T> withStoredToken(block: suspend (String) -> T): T {
+        val accessToken = sessionStore.getSession()?.accessToken
+            ?: throw NotAuthenticatedException()
+        return try {
+            block(accessToken)
+        } catch (error: HttpException) {
+            if (error.code() == 401) sessionStore.clearSession()
+            throw error
+        }
+    }
+}
