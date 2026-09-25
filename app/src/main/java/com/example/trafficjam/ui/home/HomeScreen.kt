@@ -17,17 +17,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.trafficjam.ui.map.MapScreen
+import com.example.trafficjam.model.location.DriverLocationRequest
+import com.example.trafficjam.model.NearbyDriver
 import com.example.trafficjam.ui.theme.TrafficJamTheme
 
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
+    visibilityEnabled: Boolean = false,
+    onLocationUpload: (suspend (DriverLocationRequest) -> Unit)? = null,
+    onNearbyDriversLoad: (suspend () -> List<NearbyDriver>)? = null,
     onOpenProfile: (() -> Unit)? = null,
     onLogout: (() -> Unit)? = null
 ) {
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            MapScreen(modifier = Modifier.fillMaxSize())
+            MapScreen(
+                visibilityEnabled = visibilityEnabled,
+                onLocationUpload = onLocationUpload,
+                onNearbyDriversLoad = onNearbyDriversLoad,
+                modifier = Modifier.fillMaxSize()
+            )
             if (onOpenProfile != null || onLogout != null) {
                 Surface(
                     shape = RoundedCornerShape(18.dp),

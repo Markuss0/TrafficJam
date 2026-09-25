@@ -66,6 +66,24 @@ const auth: AuthOperations = {
   async deleteProfileImage() {
     return;
   },
+  async updateLocation() {
+    return;
+  },
+  async deleteLocation() {
+    return;
+  },
+  async getNearbyDrivers() {
+    return [{
+      id: "user-2",
+      username: "NearbyDriver",
+      latitude: 48.208,
+      longitude: 16.374,
+      approximateDistanceMeters: 100,
+      bearingDegrees: 90,
+      motionState: "driving",
+      updatedAt: "2030-01-01T00:00:00.000Z"
+    }];
+  },
   async logout() {
     return;
   }
@@ -203,6 +221,17 @@ test("PATCH /me updates visibility for an authenticated user", async () => {
   assert.equal(response.status, 200);
   const body = await response.json() as { user: { visibilityEnabled: boolean } };
   assert.equal(body.user.visibilityEnabled, false);
+});
+
+test("GET /nearby-drivers returns only the service result", async () => {
+  const response = await fetch(`${baseUrl}/nearby-drivers`, {
+    headers: { authorization: `Bearer ${"a".repeat(43)}` }
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const body = await response.json() as { drivers: Array<{ username: string }> };
+  assert.deepEqual(body.drivers.map((driver) => driver.username), ["NearbyDriver"]);
 });
 
 test("POST /auth/logout returns no content", async () => {

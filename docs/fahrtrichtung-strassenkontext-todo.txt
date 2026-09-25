@@ -1,0 +1,32 @@
+Traffic Jam – Fahrtrichtung und Straßenkontext
+
+Erledigt
+
+1. Fahrtrichtung aus mehreren GPS-Punkten stabilisieren.
+2. Richtungsdifferenz serverseitig berechnen und Gegenverkehr ausblenden.
+3. Bei Stillstand oder ungenauer Richtung keinen harten Richtungsfilter anwenden.
+
+Als Nächstes testen
+
+1. Den aktuellen Radius- und Richtungsfilter mit mehreren Geräten testen.
+2. Typische Situationen prüfen: Gegenverkehr, Ampel, Kurve und langsame Fahrt.
+3. Beobachtete Fehler dokumentieren, besonders bei Parallelstraßen, Brücken und Kreuzungen.
+
+Aufgeschoben: Map Matching und Straßenkontext
+
+Diese Punkte erst umsetzen, wenn die Praxistests zeigen, dass Radius und
+Richtungsfilter nicht zuverlässig genug sind:
+
+1. Map-Matching-Lösung und passende Straßendaten auswählen.
+2. GPS-Positionen Straßenabschnitten und Fahrtrichtungen zuordnen.
+3. Fahrer auf derselben oder einer anschließenden Straße priorisieren.
+4. Fahrer auf Parallelstraßen, Gegenfahrbahnen, Brücken und Kreuzungen ausblenden.
+5. Den vollständigen Straßenkontext erneut mit mehreren Geräten testen.
+
+Vor der Umsetzung
+
+- Google Roads API, Mapbox sowie selbst betriebene OpenStreetMap-Lösungen wie
+  Valhalla oder OSRM vergleichen.
+- Kosten, Datenschutz, API-Limits und Betriebsaufwand dokumentieren.
+- Bei einem externen Dienst einen separaten, ausschließlich im Backend gespeicherten
+  API-Key verwenden; keinen Roads-API-Key in der Android-App hinterlegen.

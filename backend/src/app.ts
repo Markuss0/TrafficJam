@@ -4,6 +4,7 @@ import {
   type LoginInput,
   type RegisterInput,
   type UpdateProfileInput,
+  type DriverLocationInput,
   InvalidCredentialsError,
   ProfileConflictError,
   RegistrationConflictError,
@@ -151,6 +152,34 @@ async function routeRequest(
     return;
   }
 
+  if (request.method === "PUT" && request.url === "/me/location") {
+    const token = requireAccessToken(request);
+    const input = validateDriverLocationInput(await readJsonBody(request));
+    await requireAuthService(dependencies).updateLocation(token, input);
+    response.writeHead(204, { "cache-control": "no-store" });
+    response.end();
+    return;
+  }
+
+  if (request.method === "DELETE" && request.url === "/me/location") {
+    const token = requireAccessToken(request);
+    await requireAuthService(dependencies).deleteLocation(token);
+    response.writeHead(204, { "cache-control": "no-store" });
+    response.end();
+    return;
+  }
+
+  if (request.method === "GET" && request.url === "/nearby-drivers") {
+    const token = requireAccessToken(request);
+    sendJson(
+      response,
+      200,
+      { drivers: await requireAuthService(dependencies).getNearbyDrivers(token) },
+      true
+    );
+    return;
+  }
+
   if (request.method === "POST" && request.url === "/auth/logout") {
     const token = requireAccessToken(request);
     await requireAuthService(dependencies).logout(token);
@@ -253,6 +282,46 @@ function validateUpdateProfileInput(value: unknown): UpdateProfileInput {
     throw new RequestError(400, "At least one profile field must be provided");
   }
   return input;
+}
+
+function validateDriverLocationInput(value: unknown): DriverLocationInput {
+  const body = requireObject(value);
+  const latitude = requireFiniteNumber(body.latitude, "latitude");
+  const longitude = requireFiniteNumber(body.longitude, "longitude");
+  const accuracyMeters = requireFiniteNumber(body.accuracyMeters, "accuracyMeters");
+  if (latitude < -90 || latitude > 90) throw new RequestError(400, "latitude is invalid");
+  if (longitude < -180 || longitude > 180) throw new RequestError(400, "longitude is invalid");
+  if (accuracyMeters < 0 || accuracyMeters > 50) {
+    throw new RequestError(400, "accuracyMeters must be between 0 and 50");
+  }
+  const speed = body.speedMetersPerSecond === undefined
+    ? undefined : requireFiniteNumber(body.speedMetersPerSecond, "speedMetersPerSecond");
+  const bearing = body.bearingDegrees === undefined
+    ? undefined : requireFiniteNumber(body.bearingDegrees, "bearingDegrees");
+  if (speed !== undefined && speed < 0) throw new RequestError(400, "speedMetersPerSecond is invalid");
+  if (bearing !== undefined && (bearing < 0 || bearing >= 360)) {
+    throw new RequestError(400, "bearingDegrees is invalid");
+  }
+  if (body.motionState !== "stationary" && body.motionState !== "driving") {
+    throw new RequestError(400, "motionState is invalid");
+  }
+  if (typeof body.measuredAt !== "string" || !Number.isFinite(Date.parse(body.measuredAt))) {
+    throw new RequestError(400, "measuredAt is invalid");
+  }
+  return {
+    latitude, longitude, accuracyMeters,
+    ...(speed === undefined ? {} : { speedMetersPerSecond: speed }),
+    ...(bearing === undefined ? {} : { bearingDegrees: bearing }),
+    motionState: body.motionState,
+    measuredAt: body.measuredAt
+  };
+}
+
+function requireFiniteNumber(value: unknown, field: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new RequestError(400, `${field} must be a finite number`);
+  }
+  return value;
 }
 
 function requireAccessToken(request: IncomingMessage): string {

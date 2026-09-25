@@ -1,0 +1,169 @@
+package com.example.trafficjam.service.location
+
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+enum class DriverMotionState { STATIONARY, DRIVING }
+
+data class DriverLocationSample(
+    val latitude: Double,
+    val longitude: Double,
+    val timestampMillis: Long,
+    val accuracyMeters: Float,
+    val speedMetersPerSecond: Float? = null,
+    val bearingDegrees: Float? = null
+)
+
+data class DriverLocationDecision(
+    val accepted: Boolean,
+    val motionState: DriverMotionState,
+    val shouldUpload: Boolean,
+    val stabilizedBearingDegrees: Float? = null
+)
+
+class DriverLocationPolicy {
+    private var motionState = DriverMotionState.STATIONARY
+    private var previousAccepted: DriverLocationSample? = null
+    private var lastUploaded: DriverLocationSample? = null
+    private var lowSpeedSinceMillis: Long? = null
+    private val bearingEstimator = StableBearingEstimator()
+
+    fun evaluate(sample: DriverLocationSample, appVisible: Boolean, visibilityEnabled: Boolean): DriverLocationDecision {
+        if (sample.accuracyMeters > MAX_ACCURACY_METERS || sample.accuracyMeters < 0f) {
+            return DriverLocationDecision(false, motionState, false)
+        }
+        val previousState = motionState
+        val speed = reliableSpeed(sample, previousAccepted)
+        motionState = when (motionState) {
+            DriverMotionState.STATIONARY -> if (speed >= START_DRIVING_METERS_PER_SECOND) {
+                DriverMotionState.DRIVING
+            } else DriverMotionState.STATIONARY
+            DriverMotionState.DRIVING -> updateDrivingState(sample, speed)
+        }
+        previousAccepted = sample
+        val stableBearing = if (motionState == DriverMotionState.DRIVING) {
+            bearingEstimator.add(sample)
+        } else {
+            bearingEstimator.reset()
+            null
+        }
+        val uploadSample = sample.copy(bearingDegrees = stableBearing)
+        if (!appVisible || !visibilityEnabled) {
+            return DriverLocationDecision(true, motionState, false, stableBearing)
+        }
+
+        val upload = lastUploaded?.let { previousUpload ->
+            val elapsed = sample.timestampMillis - previousUpload.timestampMillis
+            val moved = distanceMeters(previousUpload, sample)
+            val directionChanged = bearingDifference(previousUpload.bearingDegrees, stableBearing) >= 20f
+            previousState != motionState || when (motionState) {
+                DriverMotionState.DRIVING -> elapsed >= 10_000L || moved >= 25.0 || directionChanged
+                DriverMotionState.STATIONARY -> elapsed >= 60_000L
+            }
+        } ?: true
+        if (upload) lastUploaded = uploadSample
+        return DriverLocationDecision(true, motionState, upload, stableBearing)
+    }
+
+    private fun updateDrivingState(sample: DriverLocationSample, speed: Double): DriverMotionState {
+        if (speed >= 1.0) {
+            lowSpeedSinceMillis = null
+            return DriverMotionState.DRIVING
+        }
+        val since = lowSpeedSinceMillis ?: sample.timestampMillis.also { lowSpeedSinceMillis = it }
+        return if (sample.timestampMillis - since >= 30_000L) {
+            lowSpeedSinceMillis = null
+            DriverMotionState.STATIONARY
+        } else DriverMotionState.DRIVING
+    }
+
+    private fun reliableSpeed(current: DriverLocationSample, previous: DriverLocationSample?): Double {
+        current.speedMetersPerSecond?.takeIf { it >= 0f }?.let { return it.toDouble() }
+        if (previous == null) return 0.0
+        val seconds = (current.timestampMillis - previous.timestampMillis) / 1_000.0
+        return if (seconds > 0) distanceMeters(previous, current) / seconds else 0.0
+    }
+
+    companion object {
+        const val MAX_ACCURACY_METERS = 50f
+        const val START_DRIVING_METERS_PER_SECOND = 2.0
+    }
+}
+
+internal class StableBearingEstimator(
+    private val maximumSamples: Int = 5,
+    private val maximumAgeMillis: Long = 30_000L
+) {
+    private val samples = ArrayDeque<DriverLocationSample>()
+    private var lastStableBearing: Float? = null
+
+    fun add(sample: DriverLocationSample): Float? {
+        samples.addLast(sample)
+        while (samples.size > maximumSamples ||
+            sample.timestampMillis - samples.first().timestampMillis > maximumAgeMillis
+        ) {
+            samples.removeFirst()
+        }
+
+        var x = 0.0
+        var y = 0.0
+        var totalWeight = 0.0
+        samples.zipWithNext().forEach { (first, second) ->
+            val distance = distanceMeters(first, second)
+            val minimumReliableMovement = max(
+                MINIMUM_MOVEMENT_METERS,
+                (first.accuracyMeters + second.accuracyMeters) / 2.0
+            )
+            if (distance >= minimumReliableMovement) {
+                val radians = Math.toRadians(initialBearingDegrees(first, second))
+                x += sin(radians) * distance
+                y += cos(radians) * distance
+                totalWeight += distance
+            }
+        }
+
+        if (totalWeight > 0.0) {
+            lastStableBearing = ((Math.toDegrees(atan2(x, y)) + 360.0) % 360.0).toFloat()
+        }
+        return lastStableBearing
+    }
+
+    fun reset() {
+        samples.clear()
+        lastStableBearing = null
+    }
+
+    companion object {
+        private const val MINIMUM_MOVEMENT_METERS = 8.0
+    }
+}
+
+private fun distanceMeters(first: DriverLocationSample, second: DriverLocationSample): Double {
+    val radius = 6_371_000.0
+    val latitudeDelta = Math.toRadians(second.latitude - first.latitude)
+    val longitudeDelta = Math.toRadians(second.longitude - first.longitude)
+    val firstLatitude = Math.toRadians(first.latitude)
+    val secondLatitude = Math.toRadians(second.latitude)
+    val a = sin(latitudeDelta / 2) * sin(latitudeDelta / 2) +
+        cos(firstLatitude) * cos(secondLatitude) * sin(longitudeDelta / 2) * sin(longitudeDelta / 2)
+    return radius * 2 * atan2(sqrt(a), sqrt(1 - a))
+}
+
+private fun bearingDifference(first: Float?, second: Float?): Float {
+    if (first == null || second == null) return 0f
+    val difference = kotlin.math.abs(first - second) % 360f
+    return minOf(difference, 360f - difference)
+}
+
+private fun initialBearingDegrees(first: DriverLocationSample, second: DriverLocationSample): Double {
+    val firstLatitude = Math.toRadians(first.latitude)
+    val secondLatitude = Math.toRadians(second.latitude)
+    val longitudeDelta = Math.toRadians(second.longitude - first.longitude)
+    val x = sin(longitudeDelta) * cos(secondLatitude)
+    val y = cos(firstLatitude) * sin(secondLatitude) -
+        sin(firstLatitude) * cos(secondLatitude) * cos(longitudeDelta)
+    return (Math.toDegrees(atan2(x, y)) + 360.0) % 360.0
+}

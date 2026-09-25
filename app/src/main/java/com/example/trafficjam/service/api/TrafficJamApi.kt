@@ -5,6 +5,8 @@ import com.example.trafficjam.model.auth.LoginRequest
 import com.example.trafficjam.model.auth.ProfileResponse
 import com.example.trafficjam.model.auth.RegisterRequest
 import com.example.trafficjam.model.auth.UpdateProfileRequest
+import com.example.trafficjam.model.location.DriverLocationRequest
+import com.example.trafficjam.model.location.NearbyDriversResponse
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
@@ -43,6 +45,18 @@ internal interface TrafficJamApi {
 
     @DELETE("me/profile-image")
     suspend fun deleteProfileImage(@Header("Authorization") authorization: String)
+
+    @PUT("me/location")
+    suspend fun updateLocation(
+        @Header("Authorization") authorization: String,
+        @Body request: DriverLocationRequest
+    )
+
+    @DELETE("me/location")
+    suspend fun deleteLocation(@Header("Authorization") authorization: String)
+
+    @GET("nearby-drivers")
+    suspend fun getNearbyDrivers(@Header("Authorization") authorization: String): NearbyDriversResponse
 
     @POST("auth/logout")
     suspend fun logout(@Header("Authorization") authorization: String)

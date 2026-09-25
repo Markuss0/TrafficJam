@@ -8,6 +8,7 @@ import { AuthService } from "./service.js";
 const pool = createDatabasePool();
 const server = createApp({ auth: new AuthService(pool) });
 let createdUserId: string | undefined;
+let createdOtherUserId: string | undefined;
 
 try {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -76,6 +77,85 @@ try {
   });
   assert.equal(imageDelete.status, 204);
 
+  const locationUpdate = await fetch(`${baseUrl}/me/location`, {
+    method: "PUT",
+    headers: { ...authorization, "content-type": "application/json" },
+    body: JSON.stringify({
+      latitude: 48.2082,
+      longitude: 16.3738,
+      accuracyMeters: 8,
+      speedMetersPerSecond: 12,
+      bearingDegrees: 90,
+      motionState: "driving",
+      measuredAt: new Date().toISOString()
+    })
+  });
+  assert.equal(locationUpdate.status, 204);
+  const storedLocation = await pool.query<{ count: string }>(
+    "SELECT count(*)::text AS count FROM current_driver_locations WHERE user_id = $1",
+    [createdUserId]
+  );
+  assert.equal(storedLocation.rows[0]?.count, "1");
+
+  const otherRegistration = await fetch(`${baseUrl}/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      email: `nearby-${suffix}@example.invalid`,
+      username: `nearby_${suffix}`,
+      password
+    })
+  });
+  assert.equal(otherRegistration.status, 201);
+  const otherAuth = await otherRegistration.json() as {
+    user: { id: string };
+    accessToken: string;
+  };
+  createdOtherUserId = otherAuth.user.id;
+  const otherAuthorization = { authorization: `Bearer ${otherAuth.accessToken}` };
+
+  const updateOtherLocation = async (
+    bearingDegrees: number | undefined,
+    motionState: "stationary" | "driving" = "driving"
+  ) => fetch(`${baseUrl}/me/location`, {
+    method: "PUT",
+    headers: { ...otherAuthorization, "content-type": "application/json" },
+    body: JSON.stringify({
+      latitude: 48.2082,
+      longitude: 16.3750,
+      accuracyMeters: 8,
+      speedMetersPerSecond: 12,
+      ...(bearingDegrees === undefined ? {} : { bearingDegrees }),
+      motionState,
+      measuredAt: new Date().toISOString()
+    })
+  });
+
+  assert.equal((await updateOtherLocation(270)).status, 204);
+  const opposingTraffic = await fetch(`${baseUrl}/nearby-drivers`, { headers: authorization });
+  assert.equal(opposingTraffic.status, 200);
+  assert.equal((await opposingTraffic.json() as { drivers: unknown[] }).drivers.length, 0);
+
+  assert.equal((await updateOtherLocation(270, "stationary")).status, 204);
+  const stationaryTraffic = await fetch(`${baseUrl}/nearby-drivers`, { headers: authorization });
+  assert.equal(stationaryTraffic.status, 200);
+  assert.equal((await stationaryTraffic.json() as { drivers: unknown[] }).drivers.length, 1);
+
+  assert.equal((await updateOtherLocation(undefined)).status, 204);
+  const uncertainDirection = await fetch(`${baseUrl}/nearby-drivers`, { headers: authorization });
+  assert.equal(uncertainDirection.status, 200);
+  assert.equal((await uncertainDirection.json() as { drivers: unknown[] }).drivers.length, 1);
+
+  assert.equal((await updateOtherLocation(95)).status, 204);
+  const sameDirection = await fetch(`${baseUrl}/nearby-drivers`, { headers: authorization });
+  assert.equal(sameDirection.status, 200);
+  const nearbyDrivers = (await sameDirection.json() as {
+    drivers: Array<{ id: string; approximateDistanceMeters: number }>;
+  }).drivers;
+  assert.equal(nearbyDrivers.length, 1);
+  assert.equal(nearbyDrivers[0]?.id, createdOtherUserId);
+  assert.ok((nearbyDrivers[0]?.approximateDistanceMeters ?? 0) > 0);
+
   const profile = await fetch(`${baseUrl}/me`, { headers: authorization });
   assert.equal(profile.status, 200);
 
@@ -101,6 +181,9 @@ try {
   assert.equal(rejectedProfile.status, 401);
   console.log("Authentication smoke test passed");
 } finally {
+  if (createdOtherUserId) {
+    await pool.query("DELETE FROM users WHERE id = $1", [createdOtherUserId]);
+  }
   if (createdUserId) {
     await pool.query("DELETE FROM users WHERE id = $1", [createdUserId]);
   }

@@ -5,6 +5,8 @@ import com.example.trafficjam.model.auth.LoginRequest
 import com.example.trafficjam.model.auth.ProfileResponse
 import com.example.trafficjam.model.auth.RegisterRequest
 import com.example.trafficjam.model.auth.UpdateProfileRequest
+import com.example.trafficjam.model.location.DriverLocationRequest
+import com.example.trafficjam.model.NearbyDriver
 import okhttp3.OkHttpClient
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -20,6 +22,9 @@ interface AuthRemoteDataSource {
     suspend fun getProfileImage(accessToken: String): ByteArray?
     suspend fun updateProfileImage(accessToken: String, image: ByteArray)
     suspend fun deleteProfileImage(accessToken: String)
+    suspend fun updateLocation(accessToken: String, request: DriverLocationRequest)
+    suspend fun deleteLocation(accessToken: String)
+    suspend fun getNearbyDrivers(accessToken: String): List<NearbyDriver>
     suspend fun logout(accessToken: String)
 }
 
@@ -55,6 +60,17 @@ class AuthApiClient private constructor(
     override suspend fun deleteProfileImage(accessToken: String) {
         api.deleteProfileImage(authorizationHeader(accessToken))
     }
+
+    override suspend fun updateLocation(accessToken: String, request: DriverLocationRequest) {
+        api.updateLocation(authorizationHeader(accessToken), request)
+    }
+
+    override suspend fun deleteLocation(accessToken: String) {
+        api.deleteLocation(authorizationHeader(accessToken))
+    }
+
+    override suspend fun getNearbyDrivers(accessToken: String): List<NearbyDriver> =
+        api.getNearbyDrivers(authorizationHeader(accessToken)).drivers.map { it.toNearbyDriver() }
 
     override suspend fun logout(accessToken: String) {
         api.logout(authorizationHeader(accessToken))

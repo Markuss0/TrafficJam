@@ -45,6 +45,10 @@ import androidx.lifecycle.LifecycleOwner
 import com.example.trafficjam.R
 import com.example.trafficjam.model.GeoPosition
 import com.example.trafficjam.model.NearbyDriver
+import com.example.trafficjam.model.location.DriverLocationRequest
+import com.example.trafficjam.service.location.DriverLocationPolicy
+import com.example.trafficjam.service.location.DriverLocationSample
+import com.example.trafficjam.service.location.DriverMotionState
 import com.example.trafficjam.service.simulation.DefaultNearbyDriverSimulator
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.MapsInitializer
@@ -58,10 +62,18 @@ import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import java.time.Instant
 import kotlin.math.roundToInt
 
 @Composable
-fun MapScreen(modifier: Modifier = Modifier) {
+fun MapScreen(
+    modifier: Modifier = Modifier,
+    visibilityEnabled: Boolean = false,
+    onLocationUpload: (suspend (DriverLocationRequest) -> Unit)? = null,
+    onNearbyDriversLoad: (suspend () -> List<NearbyDriver>)? = null
+) {
     val context = LocalContext.current
     val activity = context.findActivity()
     val lifecycleOwner = activity as? LifecycleOwner
@@ -72,6 +84,16 @@ fun MapScreen(modifier: Modifier = Modifier) {
     var currentLocation by remember { mutableStateOf<Location?>(null) }
     var cameraCentered by remember { mutableStateOf(false) }
     var selectedDriverId by rememberSaveable { mutableStateOf<String?>(null) }
+    var isAppVisible by remember { mutableStateOf(lifecycleOwner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == true) }
+    var uploadInProgress by remember { mutableStateOf(false) }
+    var uploadErrorShown by remember { mutableStateOf(false) }
+    var nearbyDrivers by remember { mutableStateOf<List<NearbyDriver>>(emptyList()) }
+    var nearbyErrorShown by remember { mutableStateOf(false) }
+    val locationPolicy = remember { DriverLocationPolicy() }
+    val latestVisibilityEnabled by rememberUpdatedState(visibilityEnabled)
+    val latestAppVisible by rememberUpdatedState(isAppVisible)
+    val latestUploadCallback by rememberUpdatedState(onLocationUpload)
+    val latestNearbyCallback by rememberUpdatedState(onNearbyDriversLoad)
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
@@ -100,6 +122,8 @@ fun MapScreen(modifier: Modifier = Modifier) {
             if (event == Lifecycle.Event.ON_RESUME) {
                 hasLocationPermission = context.hasLocationPermission()
             }
+            if (event == Lifecycle.Event.ON_START) isAppVisible = true
+            if (event == Lifecycle.Event.ON_STOP) isAppVisible = false
         }
         lifecycleOwner?.lifecycle?.addObserver(observer)
         onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
@@ -111,7 +135,49 @@ fun MapScreen(modifier: Modifier = Modifier) {
         }
 
         val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val listener = LocationListener { location -> currentLocation = location }
+        val listener = LocationListener { location ->
+            currentLocation = location
+            val callback = latestUploadCallback
+            val sample = DriverLocationSample(
+                latitude = location.latitude,
+                longitude = location.longitude,
+                timestampMillis = location.time.takeIf { it > 0 } ?: System.currentTimeMillis(),
+                accuracyMeters = location.accuracy,
+                speedMetersPerSecond = location.speed.takeIf { location.hasSpeed() },
+                bearingDegrees = location.bearing.takeIf { location.hasBearing() }
+            )
+            val decision = locationPolicy.evaluate(
+                sample = sample,
+                appVisible = latestAppVisible,
+                visibilityEnabled = latestVisibilityEnabled
+            )
+            if (decision.shouldUpload && callback != null && !uploadInProgress) {
+                uploadInProgress = true
+                coroutineScope.launch {
+                    try {
+                        callback(
+                            DriverLocationRequest(
+                                latitude = sample.latitude,
+                                longitude = sample.longitude,
+                                accuracyMeters = sample.accuracyMeters,
+                                speedMetersPerSecond = sample.speedMetersPerSecond,
+                                bearingDegrees = decision.stabilizedBearingDegrees,
+                                motionState = if (decision.motionState == DriverMotionState.DRIVING) "driving" else "stationary",
+                                measuredAt = Instant.ofEpochMilli(sample.timestampMillis).toString()
+                            )
+                        )
+                        uploadErrorShown = false
+                    } catch (_: Exception) {
+                        if (!uploadErrorShown) {
+                            uploadErrorShown = true
+                            snackbarHostState.showSnackbar("Standort konnte nicht an den Server gesendet werden.")
+                        }
+                    } finally {
+                        uploadInProgress = false
+                    }
+                }
+            }
+        }
         val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
 
         try {
@@ -125,7 +191,7 @@ fun MapScreen(modifier: Modifier = Modifier) {
                             currentLocation = lastLocation
                         }
                     }
-                    locationManager.requestLocationUpdates(provider, 1_000L, 2f, listener)
+                    locationManager.requestLocationUpdates(provider, 5_000L, 10f, listener)
                 }
         } catch (_: SecurityException) {
             hasLocationPermission = false
@@ -141,8 +207,28 @@ fun MapScreen(modifier: Modifier = Modifier) {
             ?.let(DefaultNearbyDriverSimulator()::createNearbyDrivers)
             .orEmpty()
     }
+    val displayedDrivers = if (onNearbyDriversLoad == null) simulatedDrivers else nearbyDrivers
     val carMarkerIcons = remember(context) { createCarMarkerIcons(context) }
-    val selectedDriver = simulatedDrivers.firstOrNull { it.id == selectedDriverId }
+    val selectedDriver = displayedDrivers.firstOrNull { it.id == selectedDriverId }
+
+    LaunchedEffect(isAppVisible, visibilityEnabled, onNearbyDriversLoad) {
+        if (!isAppVisible || !visibilityEnabled || onNearbyDriversLoad == null) {
+            if (!visibilityEnabled) nearbyDrivers = emptyList()
+            return@LaunchedEffect
+        }
+        while (isActive) {
+            try {
+                nearbyDrivers = latestNearbyCallback?.invoke().orEmpty()
+                nearbyErrorShown = false
+            } catch (_: Exception) {
+                if (!nearbyErrorShown) {
+                    nearbyErrorShown = true
+                    snackbarHostState.showSnackbar("Fahrer in der Nähe konnten nicht geladen werden.")
+                }
+            }
+            delay(10_000L)
+        }
+    }
 
     LaunchedEffect(currentLocation, cameraCentered) {
         val location = currentLocation ?: return@LaunchedEffect
@@ -164,7 +250,7 @@ fun MapScreen(modifier: Modifier = Modifier) {
             properties = MapProperties(isMyLocationEnabled = hasLocationPermission),
             uiSettings = MapUiSettings(myLocationButtonEnabled = hasLocationPermission)
         ) {
-            simulatedDrivers.forEachIndexed { index, driver ->
+            displayedDrivers.forEachIndexed { index, driver ->
                 Marker(
                     state = rememberUpdatedMarkerState(
                         position = LatLng(driver.position.latitude, driver.position.longitude)
@@ -172,7 +258,7 @@ fun MapScreen(modifier: Modifier = Modifier) {
                     icon = carMarkerIcons[index % carMarkerIcons.size],
                     anchor = Offset(0.5f, 0.5f),
                     title = driver.username,
-                    snippet = "Simulierter Fahrer",
+                    snippet = if (onNearbyDriversLoad == null) "Simulierter Fahrer" else "Aktiver Fahrer",
                     onClick = {
                         selectedDriverId = driver.id
                         coroutineScope.launch {
@@ -245,7 +331,8 @@ fun MapScreen(modifier: Modifier = Modifier) {
     if (selectedDriver != null && locationForProfile != null) {
         DriverProfileBottomSheet(
             driver = selectedDriver,
-            distanceLabel = approximateDistanceLabel(locationForProfile, selectedDriver),
+            distanceLabel = selectedDriver.approximateDistanceMeters?.let(::distanceLabel)
+                ?: approximateDistanceLabel(locationForProfile, selectedDriver),
             onDismiss = { selectedDriverId = null },
             onWave = {
                 selectedDriverId = null
@@ -332,6 +419,12 @@ private fun approximateDistanceLabel(location: Location, driver: NearbyDriver): 
         val roundedKilometers = (meters / 100f).roundToInt() / 10.0
         "$roundedKilometers km"
     }
+}
+
+private fun distanceLabel(meters: Int): String = if (meters < 1_000) {
+    "$meters m"
+} else {
+    "${(meters / 100.0).roundToInt() / 10.0} km"
 }
 
 private fun Context.hasLocationPermission(): Boolean =

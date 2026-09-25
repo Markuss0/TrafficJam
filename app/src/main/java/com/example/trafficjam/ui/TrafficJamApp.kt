@@ -96,11 +96,19 @@ fun TrafficJamApp(authRepository: AuthRepository) {
                 ProfileScreen(
                     profile = profile,
                     authRepository = authRepository,
-                    onProfileUpdated = { profile = it },
+                    onProfileUpdated = { updatedProfile ->
+                        if (profile.visibilityEnabled && !updatedProfile.visibilityEnabled) {
+                            scope.launch { runCatching { authRepository.deleteLocation() } }
+                        }
+                        profile = updatedProfile
+                    },
                     onBack = { showProfile = false }
                 )
             } else {
                 HomeScreen(
+                    visibilityEnabled = profile.visibilityEnabled,
+                    onLocationUpload = authRepository::updateLocation,
+                    onNearbyDriversLoad = authRepository::getNearbyDrivers,
                     onOpenProfile = { showProfile = true },
                     onLogout = { scope.launch { authRepository.logout() } }
                 )

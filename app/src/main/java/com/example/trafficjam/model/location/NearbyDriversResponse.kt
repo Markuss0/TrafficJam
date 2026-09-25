@@ -1,0 +1,26 @@
+package com.example.trafficjam.model.location
+
+import com.example.trafficjam.model.GeoPosition
+import com.example.trafficjam.model.NearbyDriver
+
+data class NearbyDriversResponse(
+    val drivers: List<NearbyDriverDto>
+)
+
+data class NearbyDriverDto(
+    val id: String,
+    val username: String,
+    val latitude: Double,
+    val longitude: Double,
+    val approximateDistanceMeters: Int,
+    val bearingDegrees: Double?,
+    val motionState: String,
+    val updatedAt: String
+) {
+    fun toNearbyDriver(): NearbyDriver = NearbyDriver(
+        id = id,
+        username = username,
+        position = GeoPosition(latitude, longitude),
+        approximateDistanceMeters = approximateDistanceMeters
+    )
+}

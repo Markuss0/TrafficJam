@@ -34,6 +34,27 @@ export interface ProfileImage {
   mimeType: string;
 }
 
+export interface DriverLocationInput {
+  latitude: number;
+  longitude: number;
+  accuracyMeters: number;
+  speedMetersPerSecond?: number;
+  bearingDegrees?: number;
+  motionState: "stationary" | "driving";
+  measuredAt: string;
+}
+
+export interface NearbyDriver {
+  id: string;
+  username: string;
+  latitude: number;
+  longitude: number;
+  approximateDistanceMeters: number;
+  bearingDegrees: number | null;
+  motionState: "stationary" | "driving";
+  updatedAt: string;
+}
+
 export interface AuthOperations {
   register(input: RegisterInput): Promise<AuthResult>;
   login(input: LoginInput): Promise<AuthResult>;
@@ -42,6 +63,9 @@ export interface AuthOperations {
   getProfileImage(accessToken: string): Promise<ProfileImage | null>;
   updateProfileImage(accessToken: string, image: ProfileImage): Promise<void>;
   deleteProfileImage(accessToken: string): Promise<void>;
+  updateLocation(accessToken: string, input: DriverLocationInput): Promise<void>;
+  deleteLocation(accessToken: string): Promise<void>;
+  getNearbyDrivers(accessToken: string): Promise<NearbyDriver[]>;
   logout(accessToken: string): Promise<void>;
 }
 

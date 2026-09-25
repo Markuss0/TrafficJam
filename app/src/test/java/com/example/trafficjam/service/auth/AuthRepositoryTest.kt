@@ -7,6 +7,7 @@ import com.example.trafficjam.model.auth.RegisterRequest
 import com.example.trafficjam.model.auth.StoredSession
 import com.example.trafficjam.model.auth.UpdateProfileRequest
 import com.example.trafficjam.model.auth.UserProfile
+import com.example.trafficjam.model.location.DriverLocationRequest
 import com.example.trafficjam.service.api.AuthRemoteDataSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,5 +64,8 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
     override suspend fun getProfileImage(accessToken: String): ByteArray? = null
     override suspend fun updateProfileImage(accessToken: String, image: ByteArray) = Unit
     override suspend fun deleteProfileImage(accessToken: String) = Unit
+    override suspend fun updateLocation(accessToken: String, request: DriverLocationRequest) = Unit
+    override suspend fun deleteLocation(accessToken: String) = Unit
+    override suspend fun getNearbyDrivers(accessToken: String) = emptyList<com.example.trafficjam.model.NearbyDriver>()
     override suspend fun logout(accessToken: String) { loggedOutToken = accessToken }
 }

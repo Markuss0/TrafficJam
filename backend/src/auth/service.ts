@@ -9,6 +9,8 @@ import {
   type AuthenticatedUser,
   type UpdateProfileInput,
   type ProfileImage,
+  type DriverLocationInput,
+  type NearbyDriver,
   InvalidCredentialsError,
   ProfileConflictError,
   RegistrationConflictError,
@@ -189,6 +191,98 @@ export class AuthService implements AuthOperations {
        WHERE user_id = $1`,
       [user.id]
     );
+  }
+
+  async updateLocation(accessToken: string, input: DriverLocationInput): Promise<void> {
+    const user = await this.findActiveUser(accessToken);
+    if (!user.visibilityEnabled) {
+      await this.pool.query("DELETE FROM current_driver_locations WHERE user_id = $1", [user.id]);
+      return;
+    }
+    await this.pool.query(
+      `INSERT INTO current_driver_locations (
+         user_id, position, accuracy_meters, speed_meters_per_second,
+         bearing_degrees, motion_state, measured_at, updated_at
+       ) VALUES (
+         $1, ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography, $4, $5, $6, $7, $8, now()
+       )
+       ON CONFLICT (user_id) DO UPDATE SET
+         position = EXCLUDED.position,
+         accuracy_meters = EXCLUDED.accuracy_meters,
+         speed_meters_per_second = EXCLUDED.speed_meters_per_second,
+         bearing_degrees = EXCLUDED.bearing_degrees,
+         motion_state = EXCLUDED.motion_state,
+         measured_at = EXCLUDED.measured_at,
+         updated_at = now()`,
+      [
+        user.id, input.longitude, input.latitude, input.accuracyMeters,
+        input.speedMetersPerSecond ?? null, input.bearingDegrees ?? null,
+        input.motionState, input.measuredAt
+      ]
+    );
+  }
+
+  async deleteLocation(accessToken: string): Promise<void> {
+    const user = await this.findActiveUser(accessToken);
+    await this.pool.query("DELETE FROM current_driver_locations WHERE user_id = $1", [user.id]);
+  }
+
+  async getNearbyDrivers(accessToken: string): Promise<NearbyDriver[]> {
+    const user = await this.findActiveUser(accessToken);
+    if (!user.visibilityEnabled) return [];
+
+    const result = await this.pool.query<{
+      id: string;
+      username: string;
+      latitude: number;
+      longitude: number;
+      approximate_distance_meters: number;
+      bearing_degrees: number | null;
+      motion_state: "stationary" | "driving";
+      updated_at: Date;
+    }>(
+      `SELECT p.user_id AS id,
+              p.username,
+              ST_Y(ST_SnapToGrid(l.position::geometry, 0.0005))::float8 AS latitude,
+              ST_X(ST_SnapToGrid(l.position::geometry, 0.0005))::float8 AS longitude,
+              (round(ST_Distance(own.position, l.position) / 50.0) * 50)::int
+                AS approximate_distance_meters,
+              l.bearing_degrees::float8 AS bearing_degrees,
+              l.motion_state,
+              l.updated_at
+       FROM current_driver_locations own
+       JOIN profiles own_profile ON own_profile.user_id = own.user_id
+       JOIN current_driver_locations l ON l.user_id <> own.user_id
+       JOIN profiles p ON p.user_id = l.user_id
+       WHERE own.user_id = $1
+         AND p.visibility_enabled = true
+         AND l.updated_at >= now() - interval '90 seconds'
+         AND ST_DWithin(own.position, l.position, own_profile.nearby_radius_meters)
+         AND (
+           own.motion_state <> 'driving'
+           OR l.motion_state <> 'driving'
+           OR own.bearing_degrees IS NULL
+           OR l.bearing_degrees IS NULL
+           OR LEAST(
+             abs(own.bearing_degrees - l.bearing_degrees),
+             360 - abs(own.bearing_degrees - l.bearing_degrees)
+           ) < 120
+         )
+       ORDER BY ST_Distance(own.position, l.position)
+       LIMIT 100`,
+      [user.id]
+    );
+
+    return result.rows.map((row) => ({
+      id: row.id,
+      username: row.username,
+      latitude: row.latitude,
+      longitude: row.longitude,
+      approximateDistanceMeters: Math.max(50, row.approximate_distance_meters),
+      bearingDegrees: row.bearing_degrees,
+      motionState: row.motion_state,
+      updatedAt: row.updated_at.toISOString()
+    }));
   }
 
   private async findActiveUser(accessToken: string): Promise<AuthenticatedUser> {
