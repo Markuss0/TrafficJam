@@ -144,6 +144,33 @@ for (const field of ["email", "username"] as const) {
   });
 }
 
+test("auth rate limit responds with 429 and Retry-After", async () => {
+  for (let attempt = 0; attempt < 7; attempt++) {
+    const response = await fetch(`${baseUrl}/auth/register`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        email: `driver${attempt}@example.com`,
+        username: `Driver${attempt}`,
+        password: "secure12"
+      })
+    });
+    assert.equal(response.status, 201);
+  }
+
+  const blocked = await fetch(`${baseUrl}/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      email: "blocked@example.com",
+      username: "BlockedDriver",
+      password: "secure12"
+    })
+  });
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get("retry-after")) > 0);
+});
+
 test("GET /me requires a bearer token", async () => {
   const response = await fetch(`${baseUrl}/me`);
 

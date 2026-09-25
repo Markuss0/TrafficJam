@@ -9,12 +9,14 @@ import {
   RegistrationConflictError,
   UnauthorizedError
 } from "./auth/types.js";
+import { AuthRateLimiter, RateLimitExceededError } from "./rate-limit.js";
 
 const MAX_BODY_BYTES = 16 * 1024;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export interface AppDependencies {
   auth?: AuthOperations;
+  rateLimiter?: AuthRateLimiter;
 }
 
 class RequestError extends Error {
@@ -24,12 +26,22 @@ class RequestError extends Error {
 }
 
 export function createApp(dependencies: AppDependencies = {}): Server {
+  const appDependencies = {
+    ...dependencies,
+    rateLimiter: dependencies.rateLimiter ?? new AuthRateLimiter()
+  };
   return createServer(async (request, response) => {
     try {
-      await routeRequest(request, response, dependencies);
+      await routeRequest(request, response, appDependencies);
     } catch (error) {
       if (error instanceof RequestError) {
         sendJson(response, error.status, { error: error.message });
+      } else if (error instanceof RateLimitExceededError) {
+        response.setHeader("retry-after", error.retryAfterSeconds.toString());
+        sendJson(response, 429, {
+          error: "Too many requests",
+          retryAfterSeconds: error.retryAfterSeconds
+        });
       } else if (error instanceof RegistrationConflictError) {
         sendJson(response, 409, {
           error: error.field === "email" ? "Email already in use" : "Username already in use",
@@ -61,13 +73,23 @@ async function routeRequest(
 
   if (request.method === "POST" && request.url === "/auth/register") {
     const input = validateRegisterInput(await readJsonBody(request));
+    dependencies.rateLimiter?.checkRegistration(clientIdentifier(request));
     sendJson(response, 201, await requireAuthService(dependencies).register(input), true);
     return;
   }
 
   if (request.method === "POST" && request.url === "/auth/login") {
     const input = validateLoginInput(await readJsonBody(request));
-    sendJson(response, 200, await requireAuthService(dependencies).login(input), true);
+    const rateLimiter = dependencies.rateLimiter;
+    rateLimiter?.checkLogin(clientIdentifier(request), input.email);
+    try {
+      const result = await requireAuthService(dependencies).login(input);
+      rateLimiter?.resetLoginFailures(input.email);
+      sendJson(response, 200, result, true);
+    } catch (error) {
+      if (error instanceof InvalidCredentialsError) rateLimiter?.recordLoginFailure(input.email);
+      throw error;
+    }
     return;
   }
 
@@ -98,6 +120,11 @@ async function routeRequest(
   }
 
   sendJson(response, 404, { error: "Not found" });
+}
+
+function clientIdentifier(request: IncomingMessage): string {
+  const address = request.socket.remoteAddress ?? "unknown";
+  return address.startsWith("::ffff:") ? address.slice(7) : address;
 }
 
 function requireAuthService(dependencies: AppDependencies): AuthOperations {
