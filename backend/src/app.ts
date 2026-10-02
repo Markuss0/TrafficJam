@@ -8,7 +8,9 @@ import {
   InvalidCredentialsError,
   ProfileConflictError,
   RegistrationConflictError,
-  UnauthorizedError
+  UnauthorizedError,
+  PendingMessageRequestError,
+  DriverNotAvailableError
 } from "./auth/types.js";
 import { AuthRateLimiter, RateLimitExceededError } from "./rate-limit.js";
 
@@ -56,6 +58,10 @@ export function createApp(dependencies: AppDependencies = {}): Server {
         sendJson(response, 401, { error: "Invalid or expired access token" });
       } else if (error instanceof ProfileConflictError) {
         sendJson(response, 409, { error: "Username already in use" });
+      } else if (error instanceof PendingMessageRequestError) {
+        sendJson(response, 409, { error: "A pending message request already exists" });
+      } else if (error instanceof DriverNotAvailableError) {
+        sendJson(response, 409, { error: "Driver is no longer available nearby" });
       } else {
         console.error(error);
         sendJson(response, 500, { error: "Internal server error" });
@@ -175,6 +181,18 @@ async function routeRequest(
       response,
       200,
       { drivers: await requireAuthService(dependencies).getNearbyDrivers(token) },
+      true
+    );
+    return;
+  }
+
+  if (request.method === "POST" && request.url === "/message-requests") {
+    const token = requireAccessToken(request);
+    const recipientUserId = validateMessageRequestInput(await readJsonBody(request));
+    sendJson(
+      response,
+      201,
+      { request: await requireAuthService(dependencies).sendMessageRequest(token, recipientUserId) },
       true
     );
     return;
@@ -315,6 +333,15 @@ function validateDriverLocationInput(value: unknown): DriverLocationInput {
     motionState: body.motionState,
     measuredAt: body.measuredAt
   };
+}
+
+function validateMessageRequestInput(value: unknown): string {
+  const body = requireObject(value);
+  const recipientUserId = requireString(body.recipientUserId, "recipientUserId");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(recipientUserId)) {
+    throw new RequestError(400, "recipientUserId must be a valid UUID");
+  }
+  return recipientUserId;
 }
 
 function requireFiniteNumber(value: unknown, field: string): number {

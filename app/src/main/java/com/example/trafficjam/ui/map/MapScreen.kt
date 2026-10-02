@@ -82,6 +82,7 @@ fun MapScreen(
     visibilityEnabled: Boolean = false,
     onLocationUpload: (suspend (DriverLocationRequest) -> Unit)? = null,
     onNearbyDriversLoad: (suspend () -> List<NearbyDriver>)? = null,
+    onMessageRequestSend: (suspend (String) -> Unit)? = null,
     drivingModeActive: Boolean = false,
     onStartDriving: (() -> Unit)? = null,
     onStopDriving: (() -> Unit)? = null
@@ -99,6 +100,7 @@ fun MapScreen(
     var isAppVisible by remember { mutableStateOf(lifecycleOwner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == true) }
     var uploadInProgress by remember { mutableStateOf(false) }
     var uploadErrorShown by remember { mutableStateOf(false) }
+    var messageRequestInProgress by remember { mutableStateOf(false) }
     var nearbyDrivers by remember { mutableStateOf<List<NearbyDriver>>(emptyList()) }
     var nearbyErrorShown by remember { mutableStateOf(false) }
     var nearbyConnectionLost by remember { mutableStateOf(false) }
@@ -600,13 +602,26 @@ fun MapScreen(
                 }
             },
             onMessageRequest = {
-                selectedDriverId = null
+                val callback = onMessageRequestSend ?: return@DriverProfileBottomSheet
+                if (messageRequestInProgress) return@DriverProfileBottomSheet
+                messageRequestInProgress = true
                 coroutineScope.launch {
-                    snackbarHostState.showSnackbar(
-                        "Nachrichtenanfrage an ${selectedDriver.username} wurde simuliert."
-                    )
+                    try {
+                        callback(selectedDriver.id)
+                        selectedDriverId = null
+                        snackbarHostState.showSnackbar(
+                            "Nachrichtenanfrage an ${selectedDriver.username} wurde gesendet."
+                        )
+                    } catch (_: Exception) {
+                        snackbarHostState.showSnackbar(
+                            "Nachrichtenanfrage konnte nicht gesendet werden. Möglicherweise besteht bereits eine Anfrage."
+                        )
+                    } finally {
+                        messageRequestInProgress = false
+                    }
                 }
-            }
+            },
+            messageRequestInProgress = messageRequestInProgress
         )
     }
 }
@@ -679,7 +694,8 @@ private fun DriverProfileBottomSheet(
     distanceLabel: String,
     onDismiss: () -> Unit,
     onWave: () -> Unit,
-    onMessageRequest: () -> Unit
+    onMessageRequest: () -> Unit,
+    messageRequestInProgress: Boolean
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -711,11 +727,12 @@ private fun DriverProfileBottomSheet(
             }
             OutlinedButton(
                 onClick = onMessageRequest,
+                enabled = !messageRequestInProgress,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp, bottom = 24.dp)
             ) {
-                Text("Nachrichtenanfrage")
+                Text(if (messageRequestInProgress) "Wird gesendet …" else "Nachrichtenanfrage")
             }
         }
     }

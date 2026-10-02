@@ -7,6 +7,8 @@ import com.example.trafficjam.model.auth.RegisterRequest
 import com.example.trafficjam.model.auth.UpdateProfileRequest
 import com.example.trafficjam.model.location.DriverLocationRequest
 import com.example.trafficjam.model.location.NearbyDriversResponse
+import com.example.trafficjam.model.message.MessageRequestResponse
+import com.example.trafficjam.model.message.SendMessageRequest
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
@@ -57,6 +59,12 @@ internal interface TrafficJamApi {
 
     @GET("nearby-drivers")
     suspend fun getNearbyDrivers(@Header("Authorization") authorization: String): NearbyDriversResponse
+
+    @POST("message-requests")
+    suspend fun sendMessageRequest(
+        @Header("Authorization") authorization: String,
+        @Body request: SendMessageRequest
+    ): MessageRequestResponse
 
     @POST("auth/logout")
     suspend fun logout(@Header("Authorization") authorization: String)

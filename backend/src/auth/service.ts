@@ -11,11 +11,15 @@ import {
   type ProfileImage,
   type DriverLocationInput,
   type NearbyDriver,
+  type MessageRequest,
   InvalidCredentialsError,
   ProfileConflictError,
+  PendingMessageRequestError,
+  DriverNotAvailableError,
   RegistrationConflictError,
   UnauthorizedError
 } from "./types.js";
+import type { RealtimeEventBus } from "../realtime/events.js";
 
 const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1_000;
 const DUMMY_PASSWORD_HASH = `scrypt$v1$16384$8$1$${"00".repeat(16)}$${"00".repeat(64)}`;
@@ -30,7 +34,10 @@ interface UserRow {
 }
 
 export class AuthService implements AuthOperations {
-  constructor(private readonly pool: Pool) {}
+  constructor(
+    private readonly pool: Pool,
+    private readonly realtimeEvents?: RealtimeEventBus
+  ) {}
 
   async register(input: RegisterInput): Promise<AuthResult> {
     const email = normalizeEmail(input.email);
@@ -294,6 +301,67 @@ export class AuthService implements AuthOperations {
       motionState: row.motion_state,
       updatedAt: row.updated_at.toISOString()
     }));
+  }
+
+  async sendMessageRequest(accessToken: string, recipientUserId: string): Promise<MessageRequest> {
+    const user = await this.findActiveUser(accessToken);
+    if (user.id === recipientUserId) throw new DriverNotAvailableError("Cannot request yourself");
+    try {
+      const result = await this.pool.query<{
+        id: string;
+        recipient_user_id: string;
+        status: "pending";
+        created_at: Date;
+      }>(
+        `INSERT INTO message_requests (sender_user_id, recipient_user_id)
+         SELECT $1, target.user_id
+         FROM current_driver_locations own
+         JOIN profiles own_profile ON own_profile.user_id = own.user_id
+         JOIN current_driver_locations target ON target.user_id = $2
+         JOIN profiles target_profile ON target_profile.user_id = target.user_id
+         WHERE own.user_id = $1
+           AND own.updated_at >= now() - interval '90 seconds'
+           AND target.updated_at >= now() - interval '90 seconds'
+           AND target_profile.visibility_enabled = true
+           AND ST_DWithin(own.position, target.position, own_profile.nearby_radius_meters)
+           AND (
+             own.motion_state <> 'driving'
+             OR target.motion_state <> 'driving'
+             OR own.bearing_degrees IS NULL
+             OR target.bearing_degrees IS NULL
+             OR LEAST(
+               abs(own.bearing_degrees - target.bearing_degrees),
+               360 - abs(own.bearing_degrees - target.bearing_degrees)
+             ) < 120
+           )
+         RETURNING id, recipient_user_id, status, created_at`,
+        [user.id, recipientUserId]
+      );
+      const request = result.rows[0];
+      if (!request) throw new DriverNotAvailableError("Driver is no longer nearby");
+      const createdRequest: MessageRequest = {
+        id: request.id,
+        recipientUserId: request.recipient_user_id,
+        status: request.status,
+        createdAt: request.created_at.toISOString()
+      };
+      this.realtimeEvents?.publishMessageRequestCreated({
+        recipientUserId,
+        request: {
+          id: createdRequest.id,
+          senderUserId: user.id,
+          senderUsername: user.username,
+          status: createdRequest.status,
+          createdAt: createdRequest.createdAt
+        }
+      });
+      return createdRequest;
+    } catch (error) {
+      if (error instanceof DatabaseError && error.code === "23505") {
+        throw new PendingMessageRequestError("Pending request already exists");
+      }
+      throw error;
+    }
   }
 
   private async findActiveUser(accessToken: string): Promise<AuthenticatedUser> {

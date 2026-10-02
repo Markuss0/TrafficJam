@@ -162,6 +162,25 @@ try {
   assert.equal(nearbyDrivers[0]?.id, createdOtherUserId);
   assert.ok((nearbyDrivers[0]?.approximateDistanceMeters ?? 0) > 0);
 
+  const messageRequest = await fetch(`${baseUrl}/message-requests`, {
+    method: "POST",
+    headers: { ...authorization, "content-type": "application/json" },
+    body: JSON.stringify({ recipientUserId: createdOtherUserId })
+  });
+  assert.equal(messageRequest.status, 201);
+  const storedRequest = await messageRequest.json() as {
+    request: { recipientUserId: string; status: string };
+  };
+  assert.equal(storedRequest.request.recipientUserId, createdOtherUserId);
+  assert.equal(storedRequest.request.status, "pending");
+
+  const duplicateRequest = await fetch(`${baseUrl}/message-requests`, {
+    method: "POST",
+    headers: { ...authorization, "content-type": "application/json" },
+    body: JSON.stringify({ recipientUserId: createdOtherUserId })
+  });
+  assert.equal(duplicateRequest.status, 409);
+
   await pool.query(
     "UPDATE current_driver_locations SET updated_at = now() - interval '2 minutes' WHERE user_id = $1",
     [createdUserId]

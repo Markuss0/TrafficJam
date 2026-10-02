@@ -67,5 +67,12 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
     override suspend fun updateLocation(accessToken: String, request: DriverLocationRequest) = Unit
     override suspend fun deleteLocation(accessToken: String) = Unit
     override suspend fun getNearbyDrivers(accessToken: String) = emptyList<com.example.trafficjam.model.NearbyDriver>()
+    override suspend fun sendMessageRequest(accessToken: String, recipientUserId: String) =
+        com.example.trafficjam.model.message.MessageRequestDto(
+            id = "request-1",
+            recipientUserId = recipientUserId,
+            status = "pending",
+            createdAt = "2030-01-01T00:00:00.000Z"
+        )
     override suspend fun logout(accessToken: String) { loggedOutToken = accessToken }
 }

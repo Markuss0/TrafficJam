@@ -84,6 +84,14 @@ const auth: AuthOperations = {
       updatedAt: "2030-01-01T00:00:00.000Z"
     }];
   },
+  async sendMessageRequest(_token, recipientUserId) {
+    return {
+      id: "11111111-1111-4111-8111-111111111111",
+      recipientUserId,
+      status: "pending",
+      createdAt: "2030-01-01T00:00:00.000Z"
+    };
+  },
   async logout() {
     return;
   }
@@ -232,6 +240,37 @@ test("GET /nearby-drivers returns only the service result", async () => {
   assert.equal(response.headers.get("cache-control"), "no-store");
   const body = await response.json() as { drivers: Array<{ username: string }> };
   assert.deepEqual(body.drivers.map((driver) => driver.username), ["NearbyDriver"]);
+});
+
+test("POST /message-requests creates an authenticated request", async () => {
+  const recipientUserId = "22222222-2222-4222-8222-222222222222";
+  const response = await fetch(`${baseUrl}/message-requests`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${"a".repeat(43)}`,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({ recipientUserId })
+  });
+
+  assert.equal(response.status, 201);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const body = await response.json() as { request: { recipientUserId: string; status: string } };
+  assert.equal(body.request.recipientUserId, recipientUserId);
+  assert.equal(body.request.status, "pending");
+});
+
+test("POST /message-requests rejects an invalid recipient id", async () => {
+  const response = await fetch(`${baseUrl}/message-requests`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${"a".repeat(43)}`,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({ recipientUserId: "not-a-uuid" })
+  });
+
+  assert.equal(response.status, 400);
 });
 
 test("POST /auth/logout returns no content", async () => {

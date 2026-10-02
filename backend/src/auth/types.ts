@@ -55,6 +55,13 @@ export interface NearbyDriver {
   updatedAt: string;
 }
 
+export interface MessageRequest {
+  id: string;
+  recipientUserId: string;
+  status: "pending";
+  createdAt: string;
+}
+
 export interface AuthOperations {
   register(input: RegisterInput): Promise<AuthResult>;
   login(input: LoginInput): Promise<AuthResult>;
@@ -66,6 +73,7 @@ export interface AuthOperations {
   updateLocation(accessToken: string, input: DriverLocationInput): Promise<void>;
   deleteLocation(accessToken: string): Promise<void>;
   getNearbyDrivers(accessToken: string): Promise<NearbyDriver[]>;
+  sendMessageRequest(accessToken: string, recipientUserId: string): Promise<MessageRequest>;
   logout(accessToken: string): Promise<void>;
 }
 
@@ -79,3 +87,5 @@ export class RegistrationConflictError extends Error {
 export class InvalidCredentialsError extends Error {}
 export class UnauthorizedError extends Error {}
 export class ProfileConflictError extends Error {}
+export class PendingMessageRequestError extends Error {}
+export class DriverNotAvailableError extends Error {}

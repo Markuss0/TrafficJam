@@ -3,10 +3,15 @@ import { AuthService } from "./auth/service.js";
 import { loadServerConfig } from "./config.js";
 import { createDatabasePool } from "./db/pool.js";
 import { LocationCleanupJob } from "./db/location-cleanup.js";
+import { RealtimeEventBus } from "./realtime/events.js";
+import { TrafficJamSocketServer } from "./realtime/socket-server.js";
 
 const config = loadServerConfig();
 const pool = createDatabasePool();
-const server = createApp({ auth: new AuthService(pool) });
+const realtimeEvents = new RealtimeEventBus();
+const authService = new AuthService(pool, realtimeEvents);
+const server = createApp({ auth: authService });
+const socketServer = new TrafficJamSocketServer(server, authService, realtimeEvents);
 const locationCleanup = new LocationCleanupJob(pool);
 
 locationCleanup.start();
@@ -18,6 +23,7 @@ server.listen(config.port, config.host, () => {
 function shutDown(signal: string): void {
   console.log(`${signal} received, shutting down`);
   locationCleanup.stop();
+  socketServer.stop();
   server.close(async (error) => {
     if (error) {
       console.error(error);

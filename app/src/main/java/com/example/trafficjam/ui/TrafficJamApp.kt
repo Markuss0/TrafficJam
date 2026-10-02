@@ -9,6 +9,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -22,10 +24,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.trafficjam.model.auth.UserProfile
 import com.example.trafficjam.service.auth.AuthRepository
 import com.example.trafficjam.service.auth.NotAuthenticatedException
 import com.example.trafficjam.service.location.DrivingModeController
+import com.example.trafficjam.service.realtime.IncomingMessageRequest
+import com.example.trafficjam.service.realtime.TrafficJamRealtimeClient
 import com.example.trafficjam.ui.auth.AuthScreen
 import com.example.trafficjam.ui.home.HomeScreen
 import com.example.trafficjam.ui.profile.ProfileScreen
@@ -42,7 +49,10 @@ private sealed interface AuthGateState {
 }
 
 @Composable
-fun TrafficJamApp(authRepository: AuthRepository) {
+fun TrafficJamApp(
+    authRepository: AuthRepository,
+    realtimeClient: TrafficJamRealtimeClient
+) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val drivingModeActive by DrivingModeController.active.collectAsState()
@@ -93,9 +103,39 @@ fun TrafficJamApp(authRepository: AuthRepository) {
             noticeMessage = (authState as AuthGateState.LoggedOut).message
         )
         is AuthGateState.LoggedIn -> {
+            val lifecycleOwner = LocalLifecycleOwner.current
+            val loggedInProfile = (authState as AuthGateState.LoggedIn).profile
             var showProfile by rememberSaveable { mutableStateOf(false) }
-            var profile by remember((authState as AuthGateState.LoggedIn).profile.id) {
-                mutableStateOf((authState as AuthGateState.LoggedIn).profile)
+            var profile by remember(loggedInProfile.id) {
+                mutableStateOf(loggedInProfile)
+            }
+            var incomingRequest by remember { mutableStateOf<IncomingMessageRequest?>(null) }
+
+            LaunchedEffect(realtimeClient, loggedInProfile.id) {
+                realtimeClient.incomingMessageRequests.collect { incomingRequest = it }
+            }
+            DisposableEffect(lifecycleOwner, realtimeClient, loggedInProfile.id) {
+                var connectJob: kotlinx.coroutines.Job? = null
+                fun connect() {
+                    connectJob?.cancel()
+                    connectJob = scope.launch {
+                        authRepository.getStoredAccessToken()?.let(realtimeClient::connect)
+                    }
+                }
+                val observer = LifecycleEventObserver { _, event ->
+                    when (event) {
+                        Lifecycle.Event.ON_START -> connect()
+                        Lifecycle.Event.ON_STOP -> realtimeClient.disconnect()
+                        else -> Unit
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) connect()
+                onDispose {
+                    connectJob?.cancel()
+                    lifecycleOwner.lifecycle.removeObserver(observer)
+                    realtimeClient.disconnect()
+                }
             }
             if (showProfile) {
                 ProfileScreen(
@@ -112,9 +152,13 @@ fun TrafficJamApp(authRepository: AuthRepository) {
                 )
             } else {
                 HomeScreen(
+                    incomingMessageRequest = incomingRequest,
                     visibilityEnabled = profile.visibilityEnabled,
                     onLocationUpload = authRepository::updateLocation,
                     onNearbyDriversLoad = authRepository::getNearbyDrivers,
+                    onMessageRequestSend = { recipientUserId ->
+                        authRepository.sendMessageRequest(recipientUserId)
+                    },
                     drivingModeActive = drivingModeActive,
                     onStartDriving = { DrivingModeController.start(context) },
                     onStopDriving = { DrivingModeController.stop(context) },

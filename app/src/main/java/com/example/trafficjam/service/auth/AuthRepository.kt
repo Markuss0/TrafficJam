@@ -8,6 +8,7 @@ import com.example.trafficjam.model.auth.StoredSession
 import com.example.trafficjam.model.auth.UpdateProfileRequest
 import com.example.trafficjam.model.location.DriverLocationRequest
 import com.example.trafficjam.model.NearbyDriver
+import com.example.trafficjam.model.message.MessageRequestDto
 import com.example.trafficjam.service.api.AuthRemoteDataSource
 import kotlinx.coroutines.flow.Flow
 import retrofit2.HttpException
@@ -50,6 +51,11 @@ class AuthRepository(
     suspend fun deleteLocation() = withStoredToken(remote::deleteLocation)
 
     suspend fun getNearbyDrivers(): List<NearbyDriver> = withStoredToken(remote::getNearbyDrivers)
+
+    suspend fun sendMessageRequest(recipientUserId: String): MessageRequestDto =
+        withStoredToken { token -> remote.sendMessageRequest(token, recipientUserId) }
+
+    suspend fun getStoredAccessToken(): String? = sessionStore.getSession()?.accessToken
 
     suspend fun logout() {
         val accessToken = sessionStore.getSession()?.accessToken
