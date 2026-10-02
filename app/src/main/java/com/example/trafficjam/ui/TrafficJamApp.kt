@@ -1,5 +1,9 @@
 package com.example.trafficjam.ui
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +37,7 @@ import com.example.trafficjam.service.auth.NotAuthenticatedException
 import com.example.trafficjam.service.location.DrivingModeController
 import com.example.trafficjam.service.realtime.IncomingMessageRequest
 import com.example.trafficjam.service.realtime.TrafficJamRealtimeClient
+import com.example.trafficjam.service.push.PushTokenManager
 import com.example.trafficjam.ui.auth.AuthScreen
 import com.example.trafficjam.ui.home.HomeScreen
 import com.example.trafficjam.ui.profile.ProfileScreen
@@ -51,13 +56,17 @@ private sealed interface AuthGateState {
 @Composable
 fun TrafficJamApp(
     authRepository: AuthRepository,
-    realtimeClient: TrafficJamRealtimeClient
+    realtimeClient: TrafficJamRealtimeClient,
+    firebaseEnabled: Boolean
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val drivingModeActive by DrivingModeController.active.collectAsState()
     var retryKey by rememberSaveable { mutableIntStateOf(0) }
     var loginNotice by rememberSaveable { mutableStateOf<String?>(null) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
     val authState by produceState<AuthGateState>(
         AuthGateState.Loading("Sitzung wird geprüft …"),
         authRepository,
@@ -110,6 +119,15 @@ fun TrafficJamApp(
                 mutableStateOf(loggedInProfile)
             }
             var incomingRequest by remember { mutableStateOf<IncomingMessageRequest?>(null) }
+
+            LaunchedEffect(loggedInProfile.id, firebaseEnabled) {
+                if (firebaseEnabled) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    PushTokenManager.registerCurrentDevice()
+                }
+            }
 
             LaunchedEffect(realtimeClient, loggedInProfile.id) {
                 realtimeClient.incomingMessageRequests.collect { incomingRequest = it }
@@ -167,6 +185,7 @@ fun TrafficJamApp(
                         DrivingModeController.stop(context)
                         scope.launch {
                             runCatching { authRepository.deleteLocation() }
+                            PushTokenManager.unregisterCurrentDevice()
                             authRepository.logout()
                         }
                     }

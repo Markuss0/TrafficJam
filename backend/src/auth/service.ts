@@ -364,6 +364,31 @@ export class AuthService implements AuthOperations {
     }
   }
 
+  async registerPushToken(
+    accessToken: string,
+    token: string,
+    platform: "android" | "ios"
+  ): Promise<void> {
+    const user = await this.findActiveUser(accessToken);
+    await this.pool.query(
+      `INSERT INTO device_push_tokens (user_id, token, platform)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (token) DO UPDATE SET
+         user_id = EXCLUDED.user_id,
+         platform = EXCLUDED.platform,
+         last_seen_at = now()`,
+      [user.id, token, platform]
+    );
+  }
+
+  async deletePushToken(accessToken: string, token: string): Promise<void> {
+    const user = await this.findActiveUser(accessToken);
+    await this.pool.query(
+      "DELETE FROM device_push_tokens WHERE user_id = $1 AND token = $2",
+      [user.id, token]
+    );
+  }
+
   private async findActiveUser(accessToken: string): Promise<AuthenticatedUser> {
     const result = await this.pool.query<UserRow>(
       `SELECT u.id, u.email, u.password_hash, p.username, p.visibility_enabled,

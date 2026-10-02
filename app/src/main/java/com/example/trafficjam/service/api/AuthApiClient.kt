@@ -9,6 +9,7 @@ import com.example.trafficjam.model.location.DriverLocationRequest
 import com.example.trafficjam.model.NearbyDriver
 import com.example.trafficjam.model.message.MessageRequestDto
 import com.example.trafficjam.model.message.SendMessageRequest
+import com.example.trafficjam.model.message.PushTokenRequest
 import okhttp3.OkHttpClient
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -28,6 +29,8 @@ interface AuthRemoteDataSource {
     suspend fun deleteLocation(accessToken: String)
     suspend fun getNearbyDrivers(accessToken: String): List<NearbyDriver>
     suspend fun sendMessageRequest(accessToken: String, recipientUserId: String): MessageRequestDto
+    suspend fun registerPushToken(accessToken: String, token: String)
+    suspend fun deletePushToken(accessToken: String, token: String)
     suspend fun logout(accessToken: String)
 }
 
@@ -82,6 +85,14 @@ class AuthApiClient private constructor(
         authorizationHeader(accessToken),
         SendMessageRequest(recipientUserId)
     ).request
+
+    override suspend fun registerPushToken(accessToken: String, token: String) {
+        api.registerPushToken(authorizationHeader(accessToken), PushTokenRequest(token))
+    }
+
+    override suspend fun deletePushToken(accessToken: String, token: String) {
+        api.deletePushToken(authorizationHeader(accessToken), PushTokenRequest(token))
+    }
 
     override suspend fun logout(accessToken: String) {
         api.logout(authorizationHeader(accessToken))

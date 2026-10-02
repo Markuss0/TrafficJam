@@ -198,6 +198,24 @@ async function routeRequest(
     return;
   }
 
+  if (request.method === "PUT" && request.url === "/me/push-token") {
+    const token = requireAccessToken(request);
+    const input = validatePushTokenInput(await readJsonBody(request));
+    await requireAuthService(dependencies).registerPushToken(token, input.token, input.platform);
+    response.writeHead(204, { "cache-control": "no-store" });
+    response.end();
+    return;
+  }
+
+  if (request.method === "DELETE" && request.url === "/me/push-token") {
+    const token = requireAccessToken(request);
+    const pushToken = validatePushTokenInput(await readJsonBody(request)).token;
+    await requireAuthService(dependencies).deletePushToken(token, pushToken);
+    response.writeHead(204, { "cache-control": "no-store" });
+    response.end();
+    return;
+  }
+
   if (request.method === "POST" && request.url === "/auth/logout") {
     const token = requireAccessToken(request);
     await requireAuthService(dependencies).logout(token);
@@ -342,6 +360,16 @@ function validateMessageRequestInput(value: unknown): string {
     throw new RequestError(400, "recipientUserId must be a valid UUID");
   }
   return recipientUserId;
+}
+
+function validatePushTokenInput(value: unknown): { token: string; platform: "android" | "ios" } {
+  const body = requireObject(value);
+  const token = requireString(body.token, "token").trim();
+  if (token.length < 20 || token.length > 4096) throw new RequestError(400, "token is invalid");
+  if (body.platform !== "android" && body.platform !== "ios") {
+    throw new RequestError(400, "platform must be android or ios");
+  }
+  return { token, platform: body.platform };
 }
 
 function requireFiniteNumber(value: unknown, field: string): number {

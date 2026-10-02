@@ -92,6 +92,12 @@ const auth: AuthOperations = {
       createdAt: "2030-01-01T00:00:00.000Z"
     };
   },
+  async registerPushToken() {
+    return;
+  },
+  async deletePushToken() {
+    return;
+  },
   async logout() {
     return;
   }

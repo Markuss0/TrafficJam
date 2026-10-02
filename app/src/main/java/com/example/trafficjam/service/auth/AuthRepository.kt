@@ -57,6 +57,12 @@ class AuthRepository(
 
     suspend fun getStoredAccessToken(): String? = sessionStore.getSession()?.accessToken
 
+    suspend fun registerPushToken(token: String) =
+        withStoredToken { accessToken -> remote.registerPushToken(accessToken, token) }
+
+    suspend fun deletePushToken(token: String) =
+        withStoredToken { accessToken -> remote.deletePushToken(accessToken, token) }
+
     suspend fun logout() {
         val accessToken = sessionStore.getSession()?.accessToken
         try {

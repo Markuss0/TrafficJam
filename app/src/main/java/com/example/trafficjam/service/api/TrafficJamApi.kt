@@ -9,6 +9,8 @@ import com.example.trafficjam.model.location.DriverLocationRequest
 import com.example.trafficjam.model.location.NearbyDriversResponse
 import com.example.trafficjam.model.message.MessageRequestResponse
 import com.example.trafficjam.model.message.SendMessageRequest
+import com.example.trafficjam.model.message.PushTokenRequest
+import retrofit2.http.HTTP
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
@@ -65,6 +67,18 @@ internal interface TrafficJamApi {
         @Header("Authorization") authorization: String,
         @Body request: SendMessageRequest
     ): MessageRequestResponse
+
+    @PUT("me/push-token")
+    suspend fun registerPushToken(
+        @Header("Authorization") authorization: String,
+        @Body request: PushTokenRequest
+    )
+
+    @HTTP(method = "DELETE", path = "me/push-token", hasBody = true)
+    suspend fun deletePushToken(
+        @Header("Authorization") authorization: String,
+        @Body request: PushTokenRequest
+    )
 
     @POST("auth/logout")
     suspend fun logout(@Header("Authorization") authorization: String)

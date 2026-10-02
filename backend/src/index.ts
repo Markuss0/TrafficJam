@@ -5,6 +5,7 @@ import { createDatabasePool } from "./db/pool.js";
 import { LocationCleanupJob } from "./db/location-cleanup.js";
 import { RealtimeEventBus } from "./realtime/events.js";
 import { TrafficJamSocketServer } from "./realtime/socket-server.js";
+import { PushNotificationService } from "./push/push-notification-service.js";
 
 const config = loadServerConfig();
 const pool = createDatabasePool();
@@ -12,6 +13,11 @@ const realtimeEvents = new RealtimeEventBus();
 const authService = new AuthService(pool, realtimeEvents);
 const server = createApp({ auth: authService });
 const socketServer = new TrafficJamSocketServer(server, authService, realtimeEvents);
+const pushNotifications = PushNotificationService.create(pool);
+realtimeEvents.onMessageRequestCreated((event) => {
+  void pushNotifications.sendMessageRequest(event.recipientUserId, event.request)
+    .catch((error) => console.error("Could not send push notification", error));
+});
 const locationCleanup = new LocationCleanupJob(pool);
 
 locationCleanup.start();

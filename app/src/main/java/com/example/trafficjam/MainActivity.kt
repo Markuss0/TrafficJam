@@ -8,6 +8,7 @@ import com.example.trafficjam.service.api.AuthApiClient
 import com.example.trafficjam.service.auth.AuthRepository
 import com.example.trafficjam.service.auth.EncryptedSessionStore
 import com.example.trafficjam.service.realtime.TrafficJamRealtimeClient
+import com.example.trafficjam.service.push.PushTokenManager
 import com.example.trafficjam.ui.TrafficJamApp
 import com.example.trafficjam.ui.theme.TrafficJamTheme
 
@@ -22,10 +23,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        PushTokenManager.initialize(authRepository, BuildConfig.FIREBASE_ENABLED)
         enableEdgeToEdge()
         setContent {
             TrafficJamTheme {
-                TrafficJamApp(authRepository, realtimeClient)
+                TrafficJamApp(authRepository, realtimeClient, BuildConfig.FIREBASE_ENABLED)
             }
         }
     }

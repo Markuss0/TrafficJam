@@ -18,3 +18,5 @@ local.properties
 /backend/node_modules/
 /backend/dist/
 /backend/.env
+/app/google-services.json
+/backend/firebase-service-account*.json

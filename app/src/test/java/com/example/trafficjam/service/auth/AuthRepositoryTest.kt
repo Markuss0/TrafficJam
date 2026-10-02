@@ -74,5 +74,7 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
             status = "pending",
             createdAt = "2030-01-01T00:00:00.000Z"
         )
+    override suspend fun registerPushToken(accessToken: String, token: String) = Unit
+    override suspend fun deletePushToken(accessToken: String, token: String) = Unit
     override suspend fun logout(accessToken: String) { loggedOutToken = accessToken }
 }

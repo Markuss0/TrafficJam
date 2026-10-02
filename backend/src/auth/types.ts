@@ -74,6 +74,8 @@ export interface AuthOperations {
   deleteLocation(accessToken: string): Promise<void>;
   getNearbyDrivers(accessToken: string): Promise<NearbyDriver[]>;
   sendMessageRequest(accessToken: string, recipientUserId: string): Promise<MessageRequest>;
+  registerPushToken(accessToken: string, token: string, platform: "android" | "ios"): Promise<void>;
+  deletePushToken(accessToken: string, token: string): Promise<void>;
   logout(accessToken: string): Promise<void>;
 }
 
