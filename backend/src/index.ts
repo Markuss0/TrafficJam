@@ -1,5 +1,6 @@
 import { createApp } from "./app.js";
 import { AuthService } from "./auth/service.js";
+import { ChatService } from "./chat/service.js";
 import { loadServerConfig } from "./config.js";
 import { createDatabasePool } from "./db/pool.js";
 import { LocationCleanupJob } from "./db/location-cleanup.js";
@@ -11,11 +12,23 @@ const config = loadServerConfig();
 const pool = createDatabasePool();
 const realtimeEvents = new RealtimeEventBus();
 const authService = new AuthService(pool, realtimeEvents);
-const server = createApp({ auth: authService });
+const chatService = new ChatService(pool, authService, realtimeEvents);
+const server = createApp({ auth: authService, chat: chatService });
 const socketServer = new TrafficJamSocketServer(server, authService, realtimeEvents);
 const pushNotifications = PushNotificationService.create(pool);
 realtimeEvents.onMessageRequestCreated((event) => {
   void pushNotifications.sendMessageRequest(event.recipientUserId, event.request)
+    .catch((error) => console.error("Could not send push notification", error));
+});
+realtimeEvents.onMessageRequestResponded((event) => {
+  void pushNotifications.sendMessageRequestAccepted(event.senderUserId, event.request)
+    .catch((error) => console.error("Could not send push notification", error));
+});
+realtimeEvents.onMessageCreated((event) => {
+  const preview = event.message.body.length > 100
+    ? `${event.message.body.slice(0, 99)}…` : event.message.body;
+  void pushNotifications
+    .sendNewMessage(event.recipientUserId, event.message.conversationId, event.senderUsername, preview)
     .catch((error) => console.error("Could not send push notification", error));
 });
 const locationCleanup = new LocationCleanupJob(pool);

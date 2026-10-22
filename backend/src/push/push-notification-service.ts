@@ -1,7 +1,7 @@
 import { applicationDefault, initializeApp, type App } from "firebase-admin/app";
 import { getMessaging, type Messaging } from "firebase-admin/messaging";
 import type { Pool } from "pg";
-import type { IncomingMessageRequest } from "../realtime/events.js";
+import type { IncomingMessageRequest, RespondedMessageRequest } from "../realtime/events.js";
 
 export class PushNotificationService {
   private constructor(
@@ -28,6 +28,19 @@ export class PushNotificationService {
         requestId: request.id,
         senderUserId: request.senderUserId,
         senderUsername: request.senderUsername
+      }
+    });
+  }
+
+  async sendMessageRequestAccepted(senderUserId: string, request: RespondedMessageRequest): Promise<void> {
+    if (request.status !== "accepted" || !request.conversationId) return;
+    await this.sendToUser(senderUserId, {
+      title: "Anfrage angenommen",
+      body: `${request.recipientUsername} hat deine Nachrichtenanfrage angenommen.`,
+      data: {
+        type: "message_request_accepted",
+        requestId: request.id,
+        conversationId: request.conversationId
       }
     });
   }

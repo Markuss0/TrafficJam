@@ -65,6 +65,62 @@ test("authenticated recipient receives a newly created message request", async (
   }
 });
 
+test("original sender is told that their request was accepted", async () => {
+  const client = createClient(baseUrl, {
+    auth: { token: validToken },
+    transports: ["websocket"],
+    forceNew: true
+  });
+  try {
+    await once(client, "session:ready");
+    const received = once(client, "message-request:responded");
+    events.publishMessageRequestResponded({
+      senderUserId: recipientUserId,
+      request: {
+        id: "11111111-1111-4111-8111-111111111111",
+        recipientUserId: "33333333-3333-4333-8333-333333333333",
+        recipientUsername: "Other",
+        status: "accepted",
+        conversationId: "44444444-4444-4444-8444-444444444444"
+      }
+    });
+
+    const response = await received as { status: string; conversationId: string };
+    assert.equal(response.status, "accepted");
+    assert.equal(response.conversationId, "44444444-4444-4444-8444-444444444444");
+  } finally {
+    client.disconnect();
+  }
+});
+
+test("chat participants receive new messages in real time", async () => {
+  const client = createClient(baseUrl, {
+    auth: { token: validToken },
+    transports: ["websocket"],
+    forceNew: true
+  });
+  try {
+    await once(client, "session:ready");
+    const received = once(client, "message:created");
+    events.publishMessageCreated({
+      recipientUserId,
+      senderUsername: "Sender",
+      message: {
+        id: "55555555-5555-4555-8555-555555555555",
+        conversationId: "44444444-4444-4444-8444-444444444444",
+        senderUserId: "33333333-3333-4333-8333-333333333333",
+        body: "Hallo aus dem Stau",
+        createdAt: "2030-01-01T00:00:00.000Z"
+      }
+    });
+
+    const message = await received as { body: string };
+    assert.equal(message.body, "Hallo aus dem Stau");
+  } finally {
+    client.disconnect();
+  }
+});
+
 test("connection without a valid access token is rejected", async () => {
   const client = createClient(baseUrl, {
     auth: { token: "invalid" },

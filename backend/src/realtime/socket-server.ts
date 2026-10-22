@@ -7,7 +7,7 @@ const ACCESS_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 export class TrafficJamSocketServer {
   private readonly io: SocketIoServer;
-  private readonly unsubscribe: () => void;
+  private readonly unsubscribers: Array<() => void>;
 
   constructor(httpServer: HttpServer, auth: AuthOperations, events: RealtimeEventBus) {
     this.io = new SocketIoServer(httpServer, {
@@ -36,13 +36,24 @@ export class TrafficJamSocketServer {
       socket.emit("session:ready", { userId });
     });
 
-    this.unsubscribe = events.onMessageRequestCreated((event) => {
-      this.io.to(userRoom(event.recipientUserId)).emit("message-request:created", event.request);
-    });
+    this.unsubscribers = [
+      events.onMessageRequestCreated((event) => {
+        this.io.to(userRoom(event.recipientUserId)).emit("message-request:created", event.request);
+      }),
+      events.onMessageRequestResponded((event) => {
+        this.io.to(userRoom(event.senderUserId)).emit("message-request:responded", event.request);
+      }),
+      events.onMessageCreated((event) => {
+        // Both rooms, so the sender's other devices stay in sync as well.
+        this.io
+          .to([userRoom(event.recipientUserId), userRoom(event.message.senderUserId)])
+          .emit("message:created", event.message);
+      })
+    ];
   }
 
   stop(): void {
-    this.unsubscribe();
+    for (const unsubscribe of this.unsubscribers) unsubscribe();
     this.io.disconnectSockets(true);
   }
 }

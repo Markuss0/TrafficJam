@@ -6,6 +6,12 @@ import {
   type AuthOperations,
   type RegisterInput
 } from "./auth/types.js";
+import {
+  BlockedError,
+  InvalidTargetError,
+  RequestAlreadyHandledError,
+  type ChatOperations
+} from "./chat/types.js";
 import { createApp } from "./app.js";
 
 let receivedRegistration: RegisterInput | undefined;
@@ -102,7 +108,77 @@ const auth: AuthOperations = {
     return;
   }
 };
-const server = createApp({ auth });
+const ownUserId = "44444444-4444-4444-8444-444444444444";
+const otherUserId = "55555555-5555-4555-8555-555555555555";
+const conversationId = "66666666-6666-4666-8666-666666666666";
+const requestId = "77777777-7777-4777-8777-777777777777";
+const sampleMessage = {
+  id: "88888888-8888-4888-8888-888888888888",
+  conversationId,
+  senderUserId: ownUserId,
+  body: "Hallo",
+  createdAt: "2030-01-01T00:00:00.000Z"
+};
+const sampleConversation = {
+  id: conversationId,
+  otherUser: { id: otherUserId, username: "Other" },
+  createdAt: "2030-01-01T00:00:00.000Z",
+  lastMessage: null
+};
+const chatCalls: Array<{ method: string; args: unknown[] }> = [];
+const chat: ChatOperations = {
+  async listMessageRequests() {
+    return {
+      incoming: [{
+        id: requestId,
+        otherUser: { id: otherUserId, username: "Other" },
+        status: "pending",
+        createdAt: "2030-01-01T00:00:00.000Z"
+      }],
+      outgoing: []
+    };
+  },
+  async respondToMessageRequest(_token, id, accept) {
+    chatCalls.push({ method: "respond", args: [id, accept] });
+    if (id === "99999999-9999-4999-8999-999999999999") {
+      throw new RequestAlreadyHandledError("handled");
+    }
+    return {
+      request: {
+        id,
+        otherUser: { id: otherUserId, username: "Other" },
+        status: accept ? "accepted" : "rejected",
+        createdAt: "2030-01-01T00:00:00.000Z"
+      },
+      conversation: accept ? sampleConversation : null
+    };
+  },
+  async listConversations() {
+    return [sampleConversation];
+  },
+  async getMessages(_token, id, options) {
+    chatCalls.push({ method: "getMessages", args: [id, options] });
+    return { messages: [sampleMessage], nextBefore: null };
+  },
+  async sendMessage(_token, id, body) {
+    chatCalls.push({ method: "sendMessage", args: [id, body] });
+    if (body === "blocked") throw new BlockedError("blocked");
+    return { ...sampleMessage, body };
+  },
+  async blockUser(_token, userId) {
+    chatCalls.push({ method: "blockUser", args: [userId] });
+    if (userId === ownUserId) throw new InvalidTargetError("self");
+  },
+  async reportUser(_token, input) {
+    chatCalls.push({ method: "reportUser", args: [input] });
+    return { id: "12121212-1212-4212-8212-121212121212" };
+  }
+};
+const authHeaders = {
+  authorization: `Bearer ${"a".repeat(43)}`,
+  "content-type": "application/json"
+};
+const server = createApp({ auth, chat });
 let baseUrl = "";
 
 before(async () => {
@@ -287,4 +363,191 @@ test("POST /auth/logout returns no content", async () => {
 
   assert.equal(response.status, 204);
   assert.equal(await response.text(), "");
+});
+
+test("GET /message-requests lists incoming and outgoing requests", async () => {
+  const response = await fetch(`${baseUrl}/message-requests`, { headers: authHeaders });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const body = await response.json() as { incoming: Array<{ id: string }>; outgoing: unknown[] };
+  assert.equal(body.incoming[0]?.id, requestId);
+  assert.deepEqual(body.outgoing, []);
+});
+
+test("GET /message-requests requires a bearer token", async () => {
+  const response = await fetch(`${baseUrl}/message-requests`);
+
+  assert.equal(response.status, 401);
+});
+
+test("POST /message-requests/:id/accept returns the new conversation", async () => {
+  const response = await fetch(`${baseUrl}/message-requests/${requestId}/accept`, {
+    method: "POST",
+    headers: authHeaders
+  });
+
+  assert.equal(response.status, 200);
+  const body = await response.json() as { request: { status: string }; conversation: { id: string } };
+  assert.equal(body.request.status, "accepted");
+  assert.equal(body.conversation.id, conversationId);
+  assert.deepEqual(chatCalls.at(-1), { method: "respond", args: [requestId, true] });
+});
+
+test("POST /message-requests/:id/reject rejects without a conversation", async () => {
+  const response = await fetch(`${baseUrl}/message-requests/${requestId}/reject`, {
+    method: "POST",
+    headers: authHeaders
+  });
+
+  assert.equal(response.status, 200);
+  const body = await response.json() as { request: { status: string }; conversation: null };
+  assert.equal(body.request.status, "rejected");
+  assert.equal(body.conversation, null);
+  assert.deepEqual(chatCalls.at(-1), { method: "respond", args: [requestId, false] });
+});
+
+test("POST /message-requests/:id/accept rejects an invalid id", async () => {
+  const response = await fetch(`${baseUrl}/message-requests/not-a-uuid/accept`, {
+    method: "POST",
+    headers: authHeaders
+  });
+
+  assert.equal(response.status, 400);
+});
+
+test("answering an already answered request returns 409", async () => {
+  const response = await fetch(
+    `${baseUrl}/message-requests/99999999-9999-4999-8999-999999999999/accept`,
+    { method: "POST", headers: authHeaders }
+  );
+
+  assert.equal(response.status, 409);
+});
+
+test("GET /conversations lists conversations", async () => {
+  const response = await fetch(`${baseUrl}/conversations`, { headers: authHeaders });
+
+  assert.equal(response.status, 200);
+  const body = await response.json() as { conversations: Array<{ id: string }> };
+  assert.equal(body.conversations[0]?.id, conversationId);
+});
+
+test("GET /conversations/:id/messages forwards pagination parameters", async () => {
+  const before = sampleMessage.id;
+  const response = await fetch(
+    `${baseUrl}/conversations/${conversationId}/messages?before=${before}&limit=10`,
+    { headers: authHeaders }
+  );
+
+  assert.equal(response.status, 200);
+  const body = await response.json() as { messages: unknown[]; nextBefore: null };
+  assert.equal(body.messages.length, 1);
+  assert.deepEqual(chatCalls.at(-1), {
+    method: "getMessages",
+    args: [conversationId, { before, limit: 10 }]
+  });
+});
+
+test("GET /conversations/:id/messages uses a default page size", async () => {
+  const response = await fetch(`${baseUrl}/conversations/${conversationId}/messages`, {
+    headers: authHeaders
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(chatCalls.at(-1), { method: "getMessages", args: [conversationId, { limit: 30 }] });
+});
+
+for (const limit of ["0", "101", "abc"]) {
+  test(`GET /conversations/:id/messages rejects limit=${limit}`, async () => {
+    const response = await fetch(
+      `${baseUrl}/conversations/${conversationId}/messages?limit=${limit}`,
+      { headers: authHeaders }
+    );
+
+    assert.equal(response.status, 400);
+  });
+}
+
+test("POST /conversations/:id/messages trims and sends a message", async () => {
+  const response = await fetch(`${baseUrl}/conversations/${conversationId}/messages`, {
+    method: "POST",
+    headers: authHeaders,
+    body: JSON.stringify({ body: "  Stau ab Ausfahrt 12  " })
+  });
+
+  assert.equal(response.status, 201);
+  const body = await response.json() as { message: { body: string } };
+  assert.equal(body.message.body, "Stau ab Ausfahrt 12");
+  assert.deepEqual(chatCalls.at(-1), {
+    method: "sendMessage",
+    args: [conversationId, "Stau ab Ausfahrt 12"]
+  });
+});
+
+for (const [label, text] of [["empty", "   "], ["too long", "x".repeat(1001)]] as const) {
+  test(`POST /conversations/:id/messages rejects a ${label} message`, async () => {
+    const response = await fetch(`${baseUrl}/conversations/${conversationId}/messages`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ body: text })
+    });
+
+    assert.equal(response.status, 400);
+  });
+}
+
+test("POST /conversations/:id/messages returns 403 for blocked conversations", async () => {
+  const response = await fetch(`${baseUrl}/conversations/${conversationId}/messages`, {
+    method: "POST",
+    headers: authHeaders,
+    body: JSON.stringify({ body: "blocked" })
+  });
+
+  assert.equal(response.status, 403);
+});
+
+test("POST /blocks blocks a user", async () => {
+  const response = await fetch(`${baseUrl}/blocks`, {
+    method: "POST",
+    headers: authHeaders,
+    body: JSON.stringify({ userId: otherUserId })
+  });
+
+  assert.equal(response.status, 204);
+  assert.deepEqual(chatCalls.at(-1), { method: "blockUser", args: [otherUserId] });
+});
+
+test("POST /blocks rejects blocking yourself", async () => {
+  const response = await fetch(`${baseUrl}/blocks`, {
+    method: "POST",
+    headers: authHeaders,
+    body: JSON.stringify({ userId: ownUserId })
+  });
+
+  assert.equal(response.status, 400);
+});
+
+test("POST /reports stores a report with optional fields", async () => {
+  const response = await fetch(`${baseUrl}/reports`, {
+    method: "POST",
+    headers: authHeaders,
+    body: JSON.stringify({ userId: otherUserId, reason: "spam", details: "  Werbung  ", conversationId })
+  });
+
+  assert.equal(response.status, 201);
+  assert.deepEqual(chatCalls.at(-1), {
+    method: "reportUser",
+    args: [{ userId: otherUserId, reason: "spam", details: "Werbung", conversationId }]
+  });
+});
+
+test("POST /reports rejects an unknown reason", async () => {
+  const response = await fetch(`${baseUrl}/reports`, {
+    method: "POST",
+    headers: authHeaders,
+    body: JSON.stringify({ userId: otherUserId, reason: "boring" })
+  });
+
+  assert.equal(response.status, 400);
 });

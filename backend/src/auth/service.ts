@@ -275,6 +275,11 @@ export class AuthService implements AuthOperations {
          AND own.updated_at >= now() - interval '90 seconds'
          AND p.visibility_enabled = true
          AND l.updated_at >= now() - interval '90 seconds'
+         AND NOT EXISTS (
+           SELECT 1 FROM user_blocks b
+           WHERE (b.blocker_user_id = own.user_id AND b.blocked_user_id = l.user_id)
+              OR (b.blocker_user_id = l.user_id AND b.blocked_user_id = own.user_id)
+         )
          AND ST_DWithin(own.position, l.position, own_profile.nearby_radius_meters)
          AND (
            own.motion_state <> 'driving'
@@ -323,6 +328,11 @@ export class AuthService implements AuthOperations {
            AND own.updated_at >= now() - interval '90 seconds'
            AND target.updated_at >= now() - interval '90 seconds'
            AND target_profile.visibility_enabled = true
+           AND NOT EXISTS (
+             SELECT 1 FROM user_blocks b
+             WHERE (b.blocker_user_id = own.user_id AND b.blocked_user_id = target.user_id)
+                OR (b.blocker_user_id = target.user_id AND b.blocked_user_id = own.user_id)
+           )
            AND ST_DWithin(own.position, target.position, own_profile.nearby_radius_meters)
            AND (
              own.motion_state <> 'driving'

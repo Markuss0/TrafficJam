@@ -1,4 +1,5 @@
 import { EventEmitter } from "node:events";
+import type { ChatMessage } from "../chat/types.js";
 
 export interface IncomingMessageRequest {
   id: string;
@@ -13,6 +14,25 @@ export interface MessageRequestCreatedEvent {
   request: IncomingMessageRequest;
 }
 
+export interface RespondedMessageRequest {
+  id: string;
+  recipientUserId: string;
+  recipientUsername: string;
+  status: "accepted" | "rejected";
+  conversationId: string | null;
+}
+
+export interface MessageRequestRespondedEvent {
+  senderUserId: string;
+  request: RespondedMessageRequest;
+}
+
+export interface MessageCreatedEvent {
+  recipientUserId: string;
+  senderUsername: string;
+  message: ChatMessage;
+}
+
 export class RealtimeEventBus {
   private readonly emitter = new EventEmitter();
 
@@ -23,5 +43,23 @@ export class RealtimeEventBus {
   onMessageRequestCreated(listener: (event: MessageRequestCreatedEvent) => void): () => void {
     this.emitter.on("message-request-created", listener);
     return () => this.emitter.off("message-request-created", listener);
+  }
+
+  publishMessageRequestResponded(event: MessageRequestRespondedEvent): void {
+    this.emitter.emit("message-request-responded", event);
+  }
+
+  onMessageRequestResponded(listener: (event: MessageRequestRespondedEvent) => void): () => void {
+    this.emitter.on("message-request-responded", listener);
+    return () => this.emitter.off("message-request-responded", listener);
+  }
+
+  publishMessageCreated(event: MessageCreatedEvent): void {
+    this.emitter.emit("message-created", event);
+  }
+
+  onMessageCreated(listener: (event: MessageCreatedEvent) => void): () => void {
+    this.emitter.on("message-created", listener);
+    return () => this.emitter.off("message-created", listener);
   }
 }
