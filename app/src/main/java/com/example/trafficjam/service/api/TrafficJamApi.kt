@@ -11,6 +11,10 @@ import com.example.trafficjam.model.message.MessageRequestResponse
 import com.example.trafficjam.model.message.SendMessageRequest
 import com.example.trafficjam.model.message.PushTokenRequest
 import com.example.trafficjam.model.chat.BlockUserRequest
+import com.example.trafficjam.model.chat.BlockedUsersResponse
+import com.example.trafficjam.model.chat.GameInviteRequest
+import com.example.trafficjam.model.chat.GameMoveRequest
+import com.example.trafficjam.model.chat.GameResponse
 import com.example.trafficjam.model.chat.ChatMessageResponse
 import com.example.trafficjam.model.chat.ConversationsResponse
 import com.example.trafficjam.model.chat.MessagePage
@@ -111,6 +115,42 @@ internal interface TrafficJamApi {
         @Header("Authorization") authorization: String,
         @Body request: BlockUserRequest
     )
+
+    @GET("blocks")
+    suspend fun getBlockedUsers(@Header("Authorization") authorization: String): BlockedUsersResponse
+
+    @DELETE("blocks/{userId}")
+    suspend fun unblockUser(
+        @Header("Authorization") authorization: String,
+        @Path("userId") userId: String
+    )
+
+    @GET("conversations/{id}/game")
+    suspend fun getCurrentGame(
+        @Header("Authorization") authorization: String,
+        @Path("id") conversationId: String
+    ): GameResponse
+
+    @POST("conversations/{id}/games")
+    suspend fun inviteToGame(
+        @Header("Authorization") authorization: String,
+        @Path("id") conversationId: String,
+        @Body request: GameInviteRequest
+    ): GameResponse
+
+    @POST("games/{id}/{action}")
+    suspend fun gameAction(
+        @Header("Authorization") authorization: String,
+        @Path("id") gameId: String,
+        @Path("action") action: String
+    ): GameResponse
+
+    @POST("games/{id}/moves")
+    suspend fun makeGameMove(
+        @Header("Authorization") authorization: String,
+        @Path("id") gameId: String,
+        @Body request: GameMoveRequest
+    ): GameResponse
 
     @POST("reports")
     suspend fun reportUser(

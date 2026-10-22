@@ -10,6 +10,9 @@ import com.example.trafficjam.model.location.DriverLocationRequest
 import com.example.trafficjam.model.NearbyDriver
 import com.example.trafficjam.model.message.MessageRequestDto
 import com.example.trafficjam.model.chat.ChatMessage
+import com.example.trafficjam.model.chat.ChatUser
+import com.example.trafficjam.model.chat.Game
+import com.example.trafficjam.model.chat.GameType
 import com.example.trafficjam.model.chat.ConversationSummary
 import com.example.trafficjam.model.chat.MessagePage
 import com.example.trafficjam.model.chat.MessageRequestAnswer
@@ -79,6 +82,26 @@ class AuthRepository(
 
     suspend fun reportUser(userId: String, reason: ReportReason, conversationId: String? = null) =
         withStoredToken { token -> remote.reportUser(token, userId, reason, conversationId) }
+
+    suspend fun getBlockedUsers(): List<ChatUser> = withStoredToken(remote::getBlockedUsers)
+
+    suspend fun unblockUser(userId: String) =
+        withStoredToken { token -> remote.unblockUser(token, userId) }
+
+    suspend fun getCurrentGame(conversationId: String): Game? =
+        withStoredToken { token -> remote.getCurrentGame(token, conversationId) }
+
+    suspend fun inviteToGame(conversationId: String, type: GameType): Game =
+        withStoredToken { token -> remote.inviteToGame(token, conversationId, type) }
+
+    suspend fun answerGameInvite(gameId: String, accept: Boolean): Game =
+        withStoredToken { token -> remote.answerGameInvite(token, gameId, accept) }
+
+    suspend fun makeGameMove(gameId: String, move: Int): Game =
+        withStoredToken { token -> remote.makeGameMove(token, gameId, move) }
+
+    suspend fun endGame(gameId: String): Game =
+        withStoredToken { token -> remote.endGame(token, gameId) }
 
     suspend fun getStoredAccessToken(): String? = sessionStore.getSession()?.accessToken
 

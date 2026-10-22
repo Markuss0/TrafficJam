@@ -46,6 +46,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.example.trafficjam.model.chat.ChatMessage
 import com.example.trafficjam.model.chat.ChatUser
+import com.example.trafficjam.model.chat.Game
+import com.example.trafficjam.model.chat.GameType
+import androidx.compose.material3.AlertDialog
 import com.example.trafficjam.service.auth.AuthRepository
 import com.example.trafficjam.service.location.ChatInputPolicy
 import com.example.trafficjam.service.location.DrivingModeController
@@ -86,6 +89,50 @@ fun ChatScreen(
     val lastDrivingAtMillis by DrivingModeController.lastDrivingAtMillis.collectAsState()
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val canType = ChatInputPolicy.canType(passengerConfirmed, lastDrivingAtMillis, nowMillis)
+    var game by remember(conversationId) { mutableStateOf<Game?>(null) }
+    var dismissedGameId by rememberSaveable(conversationId) { mutableStateOf<String?>(null) }
+    var gameBusy by remember { mutableStateOf(false) }
+    var showGamePicker by remember { mutableStateOf(false) }
+
+    LaunchedEffect(conversationId) {
+        try {
+            game = authRepository.getCurrentGame(conversationId)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            // The chat stays usable without the game panel.
+        }
+    }
+    LaunchedEffect(realtimeClient, conversationId) {
+        realtimeClient.gameUpdates.collect { update ->
+            if (update.conversationId == conversationId) game = newerGame(game, update)
+        }
+    }
+
+    fun runGameAction(action: suspend () -> Game) {
+        if (gameBusy) return
+        gameBusy = true
+        scope.launch {
+            try {
+                val updated = action()
+                game = newerGame(game, updated)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (error is HttpException && error.code() == 403) {
+                    onBlocked()
+                    return@launch
+                }
+                snackbarHostState.showSnackbar(
+                    if (error is HttpException && error.code() == 409) "Das Spiel hat sich inzwischen geändert."
+                    else "Spielaktion hat nicht funktioniert."
+                )
+                runCatching { game = authRepository.getCurrentGame(conversationId) }
+            } finally {
+                gameBusy = false
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         // Re-evaluates the driving lock when location updates pause while standing still.
@@ -158,6 +205,23 @@ fun ChatScreen(
                         TextButton(onClick = { menuOpen = true }) { Text("Mehr") }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(
+                                text = { Text("Spielen") },
+                                onClick = {
+                                    menuOpen = false
+                                    val current = game
+                                    when {
+                                        current != null && current.status in OPEN_GAME_STATUSES -> {
+                                            dismissedGameId = null
+                                            scope.launch { snackbarHostState.showSnackbar("Es läuft bereits ein Spiel.") }
+                                        }
+                                        !canType -> scope.launch {
+                                            snackbarHostState.showSnackbar("Nur im Stillstand oder als Beifahrer")
+                                        }
+                                        else -> showGamePicker = true
+                                    }
+                                }
+                            )
+                            DropdownMenuItem(
                                 text = { Text("Melden") },
                                 onClick = { menuOpen = false; showReport = true }
                             )
@@ -178,6 +242,23 @@ fun ChatScreen(
                 .padding(innerPadding)
                 .imePadding()
         ) {
+            val currentGame = game
+            if (currentGame != null && currentGame.id != dismissedGameId) {
+                GamePanel(
+                    game = currentGame,
+                    ownUserId = ownUserId,
+                    otherUsername = otherUser.username,
+                    canPlay = canType,
+                    busy = gameBusy,
+                    onMove = { move -> runGameAction { authRepository.makeGameMove(currentGame.id, move) } },
+                    onAnswerInvite = { accept ->
+                        runGameAction { authRepository.answerGameInvite(currentGame.id, accept) }
+                    },
+                    onEnd = { runGameAction { authRepository.endGame(currentGame.id) } },
+                    onDismiss = { dismissedGameId = currentGame.id },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+            }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     !initialLoadDone && loadFailed -> ErrorWithRetry(
@@ -269,6 +350,25 @@ fun ChatScreen(
         }
     }
 
+    if (showGamePicker) {
+        AlertDialog(
+            onDismissRequest = { showGamePicker = false },
+            title = { Text("Spiel auswählen") },
+            text = { Text("${otherUser.username} bekommt eine Einladung und muss sie annehmen.") },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    GameType.entries.forEach { type ->
+                        TextButton(onClick = {
+                            showGamePicker = false
+                            runGameAction { authRepository.inviteToGame(conversationId, type) }
+                        }) { Text(type.label) }
+                    }
+                }
+            },
+            dismissButton = { TextButton(onClick = { showGamePicker = false }) { Text("Abbrechen") } }
+        )
+    }
+
     if (confirmBlock) {
         ConfirmBlockDialog(
             username = otherUser.username,
@@ -325,6 +425,23 @@ private fun MessageBubble(message: ChatMessage, isOwn: Boolean) {
         }
     }
 }
+
+private val OPEN_GAME_STATUSES = setOf("invited", "active")
+
+/**
+ * REST responses and Socket.IO events can arrive in any order; keeps the most recent state of
+ * the same game and always switches to a different (newer) game.
+ */
+internal fun newerGame(current: Game?, update: Game): Game =
+    if (current == null || current.id != update.id) {
+        if (current != null && current.createdAt > update.createdAt) current else update
+    } else if (update.moveCount > current.moveCount ||
+        (update.moveCount == current.moveCount && update.updatedAt >= current.updatedAt)
+    ) {
+        update
+    } else {
+        current
+    }
 
 /** Combines message lists without duplicates (REST and Socket.IO may deliver the same message). */
 internal fun mergeMessages(existing: List<ChatMessage>, incoming: List<ChatMessage>): List<ChatMessage> =

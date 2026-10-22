@@ -12,6 +12,12 @@ import com.example.trafficjam.model.message.SendMessageRequest
 import com.example.trafficjam.model.message.PushTokenRequest
 import com.example.trafficjam.model.chat.BlockUserRequest
 import com.example.trafficjam.model.chat.ChatMessage
+import com.example.trafficjam.model.chat.ChatUser
+import com.example.trafficjam.model.chat.Game
+import com.example.trafficjam.model.chat.GameInviteRequest
+import com.example.trafficjam.model.chat.GameMoveRequest
+import com.example.trafficjam.model.chat.GameResponse
+import com.example.trafficjam.model.chat.GameType
 import com.example.trafficjam.model.chat.ConversationSummary
 import com.example.trafficjam.model.chat.MessagePage
 import com.example.trafficjam.model.chat.MessageRequestAnswer
@@ -45,6 +51,13 @@ interface AuthRemoteDataSource {
     suspend fun sendChatMessage(accessToken: String, conversationId: String, body: String): ChatMessage
     suspend fun blockUser(accessToken: String, userId: String)
     suspend fun reportUser(accessToken: String, userId: String, reason: ReportReason, conversationId: String?)
+    suspend fun getBlockedUsers(accessToken: String): List<ChatUser>
+    suspend fun unblockUser(accessToken: String, userId: String)
+    suspend fun getCurrentGame(accessToken: String, conversationId: String): Game?
+    suspend fun inviteToGame(accessToken: String, conversationId: String, type: GameType): Game
+    suspend fun answerGameInvite(accessToken: String, gameId: String, accept: Boolean): Game
+    suspend fun makeGameMove(accessToken: String, gameId: String, move: Int): Game
+    suspend fun endGame(accessToken: String, gameId: String): Game
     suspend fun registerPushToken(accessToken: String, token: String)
     suspend fun deletePushToken(accessToken: String, token: String)
     suspend fun logout(accessToken: String)
@@ -150,6 +163,30 @@ class AuthApiClient private constructor(
         ).close()
     }
 
+    override suspend fun getBlockedUsers(accessToken: String): List<ChatUser> =
+        api.getBlockedUsers(authorizationHeader(accessToken)).users
+
+    override suspend fun unblockUser(accessToken: String, userId: String) {
+        api.unblockUser(authorizationHeader(accessToken), userId)
+    }
+
+    override suspend fun getCurrentGame(accessToken: String, conversationId: String): Game? =
+        api.getCurrentGame(authorizationHeader(accessToken), conversationId).game
+
+    override suspend fun inviteToGame(accessToken: String, conversationId: String, type: GameType): Game =
+        api.inviteToGame(authorizationHeader(accessToken), conversationId, GameInviteRequest(type.apiValue))
+            .requireGame()
+
+    override suspend fun answerGameInvite(accessToken: String, gameId: String, accept: Boolean): Game =
+        api.gameAction(authorizationHeader(accessToken), gameId, if (accept) "accept" else "decline")
+            .requireGame()
+
+    override suspend fun makeGameMove(accessToken: String, gameId: String, move: Int): Game =
+        api.makeGameMove(authorizationHeader(accessToken), gameId, GameMoveRequest(move)).requireGame()
+
+    override suspend fun endGame(accessToken: String, gameId: String): Game =
+        api.gameAction(authorizationHeader(accessToken), gameId, "end").requireGame()
+
     override suspend fun registerPushToken(accessToken: String, token: String) {
         api.registerPushToken(authorizationHeader(accessToken), PushTokenRequest(token))
     }
@@ -186,5 +223,8 @@ internal fun authorizationHeader(accessToken: String): String {
     require(accessToken.isNotBlank()) { "Access token must not be blank" }
     return "Bearer $accessToken"
 }
+
+private fun GameResponse.requireGame(): Game =
+    game ?: throw IllegalStateException("Server response did not contain a game")
 
 private fun String.withTrailingSlash(): String = if (endsWith('/')) this else "$this/"

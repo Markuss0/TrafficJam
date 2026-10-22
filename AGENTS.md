@@ -16,7 +16,10 @@ Richtungsfilter, Fahrmodus/GPS-Test, Nachrichtenanfragen senden/annehmen/ablehne
 private Chats mit paginierten Nachrichten, Echtzeit per Socket.IO (`message-request:created`,
 `message-request:responded`, `message:created`), FCM-Push für Anfragen, Annahmen und Nachrichten,
 Blockieren (`user_blocks`) und Melden (`user_reports`). Texteingabe im Chat ist während der Fahrt
-gesperrt (`ChatInputPolicy`), außer der Nutzer bestätigt „Ich bin Beifahrer“.
+gesperrt (`ChatInputPolicy`), außer der Nutzer bestätigt „Ich bin Beifahrer“. Dazu kommen
+Entblocken im Profil, Push-Tipp öffnet Chat bzw. Anfragen (`NotificationTarget`) und Mini-Spiele
+im Chat (Tic-Tac-Toe, Vier gewinnt; Tabelle `games`, Logik serverseitig in
+`backend/src/games/logic.ts`, Echtzeit über `game:updated`, gleiche Fahrsperre wie die Eingabe).
 
 ## Arbeitsregeln
 

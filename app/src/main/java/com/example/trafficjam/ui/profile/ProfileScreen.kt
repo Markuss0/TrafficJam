@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import com.example.trafficjam.model.auth.UpdateProfileRequest
 import com.example.trafficjam.model.auth.UserProfile
 import com.example.trafficjam.service.auth.AuthRepository
+import com.example.trafficjam.model.chat.ChatUser
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -240,6 +242,69 @@ fun ProfileScreen(
         errorMessage?.let {
             Text(it, color = MaterialTheme.colorScheme.error)
         }
+
+        BlockedUsersSection(authRepository)
+    }
+}
+
+@Composable
+private fun BlockedUsersSection(authRepository: AuthRepository) {
+    val scope = rememberCoroutineScope()
+    var blockedUsers by remember { mutableStateOf<List<ChatUser>?>(null) }
+    var loadFailed by remember { mutableStateOf(false) }
+    var unblockingId by remember { mutableStateOf<String?>(null) }
+    var unblockError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        try {
+            blockedUsers = authRepository.getBlockedUsers()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            loadFailed = true
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+        Text("Blockierte Nutzer", style = MaterialTheme.typography.titleMedium)
+        val users = blockedUsers
+        when {
+            users == null && loadFailed -> Text(
+                "Die Liste konnte nicht geladen werden.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            users == null -> CircularProgressIndicator()
+            users.isEmpty() -> Text("Du hast niemanden blockiert.", style = MaterialTheme.typography.bodySmall)
+            else -> users.forEach { user ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(user.username)
+                    TextButton(
+                        enabled = unblockingId == null,
+                        onClick = {
+                            unblockingId = user.id
+                            unblockError = null
+                            scope.launch {
+                                try {
+                                    authRepository.unblockUser(user.id)
+                                    blockedUsers = blockedUsers.orEmpty().filterNot { it.id == user.id }
+                                } catch (error: CancellationException) {
+                                    throw error
+                                } catch (_: Exception) {
+                                    unblockError = "${user.username} konnte nicht entblockt werden."
+                                } finally {
+                                    unblockingId = null
+                                }
+                            }
+                        }
+                    ) { Text("Entblocken") }
+                }
+            }
+        }
+        unblockError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
 }
 

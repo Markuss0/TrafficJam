@@ -124,7 +124,12 @@ Gerätetoken beim Backend.
    Chat unter „Chats“. Nachrichten erscheinen bei geöffneter App sofort, sonst als Push.
 8. Während der Fahrt (oder im GPS-Test mit 30 km/h) ist das Eingabefeld gesperrt, bis man
    „Ich bin Beifahrer“ bestätigt oder ca. 30 Sekunden steht.
-9. Blockieren/Melden ist im Fahrer-Popup auf der Karte und im Chat unter „Mehr“ erreichbar.
+9. Blockieren/Melden ist im Fahrer-Popup auf der Karte und im Chat unter „Mehr“ erreichbar;
+   Entblocken unter „Mein Profil“ > „Blockierte Nutzer“.
+10. Im Chat unter „Mehr“ > „Spielen“ Tic-Tac-Toe oder Vier gewinnt wählen; das andere Gerät
+    nimmt die Einladung an. Wer einlädt, beginnt. Züge sind nur im Stillstand oder als
+    Beifahrer möglich.
+11. Ein Tipp auf eine Push-Benachrichtigung öffnet direkt den Chat bzw. den Anfragen-Bildschirm.
 
 ## 7. Codex CLI für einen neuen Entwickler
 

@@ -1,6 +1,7 @@
 package com.example.trafficjam.service.realtime
 
 import com.example.trafficjam.model.chat.ChatMessage
+import com.example.trafficjam.model.chat.Game
 import io.socket.client.IO
 import io.socket.client.Socket
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -32,6 +33,8 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
     val answeredMessageRequests: SharedFlow<AnsweredMessageRequest> = mutableAnsweredMessageRequests
     private val mutableChatMessages = MutableSharedFlow<ChatMessage>(extraBufferCapacity = 64)
     val chatMessages: SharedFlow<ChatMessage> = mutableChatMessages
+    private val mutableGameUpdates = MutableSharedFlow<Game>(extraBufferCapacity = 32)
+    val gameUpdates: SharedFlow<Game> = mutableGameUpdates
 
     private var socket: Socket? = null
 
@@ -88,6 +91,10 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
                     mutableChatMessages.tryEmit(message)
                 }
             }
+            newSocket.on("game:updated") { arguments ->
+                val payload = arguments.firstOrNull() as? JSONObject ?: return@on
+                payload.toGame()?.let(mutableGameUpdates::tryEmit)
+            }
             newSocket.connect()
         }
     }
@@ -98,4 +105,26 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
         socket?.disconnect()
         socket = null
     }
+}
+
+private fun JSONObject.optNullableString(name: String): String? =
+    if (isNull(name)) null else optString(name).takeIf { it.isNotBlank() }
+
+private fun JSONObject.toGame(): Game? {
+    val game = Game(
+        id = optString("id"),
+        conversationId = optString("conversationId"),
+        type = optString("type"),
+        status = optString("status"),
+        inviterUserId = optString("inviterUserId"),
+        inviteeUserId = optString("inviteeUserId"),
+        board = optString("board"),
+        currentTurnUserId = optNullableString("currentTurnUserId"),
+        winnerUserId = optNullableString("winnerUserId"),
+        result = optNullableString("result"),
+        moveCount = optInt("moveCount"),
+        createdAt = optString("createdAt"),
+        updatedAt = optString("updatedAt")
+    )
+    return game.takeIf { it.id.isNotBlank() && it.conversationId.isNotBlank() && it.board.isNotBlank() }
 }

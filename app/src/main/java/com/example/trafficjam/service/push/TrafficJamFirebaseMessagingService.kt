@@ -30,6 +30,8 @@ class TrafficJamFirebaseMessagingService : FirebaseMessagingService() {
 
         val title = message.notification?.title ?: when (message.data["type"]) {
             "new_message" -> message.data["senderUsername"] ?: "Neue Nachricht"
+            "message_request_accepted" -> "Anfrage angenommen"
+            "game_invite" -> "Spieleinladung"
             else -> "Neue Nachrichtenanfrage"
         }
         val body = message.notification?.body ?: "Öffne Traffic Jam, um sie anzusehen."

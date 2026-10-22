@@ -40,7 +40,10 @@ import com.example.trafficjam.model.chat.ConversationSummary
 import com.example.trafficjam.service.realtime.AnsweredMessageRequest
 import com.example.trafficjam.service.realtime.IncomingMessageRequest
 import com.example.trafficjam.service.realtime.TrafficJamRealtimeClient
+import com.example.trafficjam.service.push.NotificationTarget
 import com.example.trafficjam.service.push.PushTokenManager
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import com.example.trafficjam.ui.auth.AuthScreen
 import com.example.trafficjam.ui.chat.ChatListScreen
 import com.example.trafficjam.ui.chat.ChatScreen
@@ -65,7 +68,9 @@ private sealed interface AuthGateState {
 fun TrafficJamApp(
     authRepository: AuthRepository,
     realtimeClient: TrafficJamRealtimeClient,
-    firebaseEnabled: Boolean
+    firebaseEnabled: Boolean,
+    notificationTarget: StateFlow<NotificationTarget?> = MutableStateFlow(null),
+    onNotificationTargetHandled: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -138,6 +143,21 @@ fun TrafficJamApp(
                 chatOtherUserId = conversation.otherUser.id
                 chatOtherUsername = conversation.otherUser.username
                 screen = AppScreen.CHAT
+            }
+
+            val pendingNotificationTarget by notificationTarget.collectAsState()
+            LaunchedEffect(pendingNotificationTarget, loggedInProfile.id) {
+                val target = pendingNotificationTarget ?: return@LaunchedEffect
+                onNotificationTargetHandled()
+                when (target) {
+                    NotificationTarget.Requests -> screen = AppScreen.REQUESTS
+                    is NotificationTarget.Conversation -> {
+                        val conversation = runCatching { authRepository.getConversations() }
+                            .getOrNull()
+                            ?.firstOrNull { it.id == target.conversationId }
+                        if (conversation != null) openChat(conversation) else screen = AppScreen.CHATS
+                    }
+                }
             }
 
             LaunchedEffect(loggedInProfile.id, requestCountReloadKey, screen) {

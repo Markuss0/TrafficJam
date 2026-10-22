@@ -62,3 +62,39 @@ data class ReportUserRequest(
     val reason: String,
     val conversationId: String? = null
 )
+
+data class BlockedUsersResponse(val users: List<ChatUser>)
+
+enum class GameType(val apiValue: String, val label: String) {
+    TIC_TAC_TOE("tic_tac_toe", "Tic-Tac-Toe"),
+    CONNECT_FOUR("connect_four", "Vier gewinnt");
+
+    companion object {
+        fun fromApiValue(value: String): GameType? = entries.firstOrNull { it.apiValue == value }
+    }
+}
+
+/** Mirrors the backend game. `board` is row by row: "." empty, "1" inviter, "2" invitee. */
+data class Game(
+    val id: String,
+    val conversationId: String,
+    val type: String,
+    val status: String,
+    val inviterUserId: String,
+    val inviteeUserId: String,
+    val board: String,
+    val currentTurnUserId: String?,
+    val winnerUserId: String?,
+    val result: String?,
+    val moveCount: Int,
+    val createdAt: String,
+    val updatedAt: String
+) {
+    val gameType: GameType? get() = GameType.fromApiValue(type)
+}
+
+data class GameResponse(val game: Game?)
+
+data class GameInviteRequest(val type: String)
+
+data class GameMoveRequest(val move: Int)
