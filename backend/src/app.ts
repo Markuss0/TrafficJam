@@ -12,15 +12,32 @@ import {
   PendingMessageRequestError,
   DriverNotAvailableError
 } from "./auth/types.js";
+import {
+  type ChatOperations,
+  type ReportInput,
+  BlockedError,
+  InvalidTargetError,
+  NotFoundError,
+  RequestAlreadyHandledError
+} from "./chat/types.js";
+import { InvalidMoveError, isGameType } from "./games/logic.js";
+import { type Game, type GameOperations, GameStateError } from "./games/types.js";
 import { AuthRateLimiter, RateLimitExceededError } from "./rate-limit.js";
 
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_PROFILE_IMAGE_BYTES = 2 * 1024 * 1024;
 const PROFILE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MAX_MESSAGE_LENGTH = 1000;
+const DEFAULT_MESSAGE_PAGE_SIZE = 30;
+const MAX_MESSAGE_PAGE_SIZE = 100;
+const REPORT_REASONS = new Set(["spam", "harassment", "inappropriate", "other"]);
 
 export interface AppDependencies {
   auth?: AuthOperations;
+  chat?: ChatOperations;
+  games?: GameOperations;
   rateLimiter?: AuthRateLimiter;
 }
 
@@ -62,6 +79,18 @@ export function createApp(dependencies: AppDependencies = {}): Server {
         sendJson(response, 409, { error: "A pending message request already exists" });
       } else if (error instanceof DriverNotAvailableError) {
         sendJson(response, 409, { error: "Driver is no longer available nearby" });
+      } else if (error instanceof NotFoundError) {
+        sendJson(response, 404, { error: "Not found" });
+      } else if (error instanceof BlockedError) {
+        sendJson(response, 403, { error: "This conversation is blocked" });
+      } else if (error instanceof RequestAlreadyHandledError) {
+        sendJson(response, 409, { error: "Message request was already answered" });
+      } else if (error instanceof InvalidTargetError) {
+        sendJson(response, 400, { error: "You cannot do this to yourself" });
+      } else if (error instanceof InvalidMoveError) {
+        sendJson(response, 400, { error: "This move is not allowed" });
+      } else if (error instanceof GameStateError) {
+        sendJson(response, 409, { error: error.message });
       } else {
         console.error(error);
         sendJson(response, 500, { error: "Internal server error" });
@@ -224,7 +253,172 @@ async function routeRequest(
     return;
   }
 
+  if (await routeChatRequest(request, response, dependencies)) return;
+
   sendJson(response, 404, { error: "Not found" });
+}
+
+async function routeChatRequest(
+  request: IncomingMessage,
+  response: ServerResponse,
+  dependencies: AppDependencies
+): Promise<boolean> {
+  const url = new URL(request.url ?? "/", "http://localhost");
+  const path = url.pathname;
+
+  if (request.method === "GET" && path === "/message-requests") {
+    const token = requireAccessToken(request);
+    sendJson(response, 200, await requireChatService(dependencies).listMessageRequests(token), true);
+    return true;
+  }
+
+  const respondMatch = path.match(/^\/message-requests\/([^/]+)\/(accept|reject)$/);
+  if (request.method === "POST" && respondMatch) {
+    const token = requireAccessToken(request);
+    const requestId = requireUuid(respondMatch[1], "requestId");
+    const accept = respondMatch[2] === "accept";
+    sendJson(
+      response,
+      200,
+      await requireChatService(dependencies).respondToMessageRequest(token, requestId, accept),
+      true
+    );
+    return true;
+  }
+
+  if (request.method === "GET" && path === "/conversations") {
+    const token = requireAccessToken(request);
+    sendJson(
+      response,
+      200,
+      { conversations: await requireChatService(dependencies).listConversations(token) },
+      true
+    );
+    return true;
+  }
+
+  const messagesMatch = path.match(/^\/conversations\/([^/]+)\/messages$/);
+  if (messagesMatch && request.method === "GET") {
+    const token = requireAccessToken(request);
+    const conversationId = requireUuid(messagesMatch[1], "conversationId");
+    const before = url.searchParams.get("before");
+    const limitParam = url.searchParams.get("limit");
+    const limit = limitParam === null ? DEFAULT_MESSAGE_PAGE_SIZE : Number(limitParam);
+    if (!Number.isInteger(limit) || limit < 1 || limit > MAX_MESSAGE_PAGE_SIZE) {
+      throw new RequestError(400, `limit must be between 1 and ${MAX_MESSAGE_PAGE_SIZE}`);
+    }
+    sendJson(
+      response,
+      200,
+      await requireChatService(dependencies).getMessages(token, conversationId, {
+        ...(before === null ? {} : { before: requireUuid(before, "before") }),
+        limit
+      }),
+      true
+    );
+    return true;
+  }
+
+  if (messagesMatch && request.method === "POST") {
+    const token = requireAccessToken(request);
+    const conversationId = requireUuid(messagesMatch[1], "conversationId");
+    const body = validateChatMessageInput(await readJsonBody(request));
+    sendJson(
+      response,
+      201,
+      { message: await requireChatService(dependencies).sendMessage(token, conversationId, body) },
+      true
+    );
+    return true;
+  }
+
+  if (request.method === "POST" && path === "/blocks") {
+    const token = requireAccessToken(request);
+    const userId = requireUuid(requireObject(await readJsonBody(request)).userId, "userId");
+    await requireChatService(dependencies).blockUser(token, userId);
+    response.writeHead(204, { "cache-control": "no-store" });
+    response.end();
+    return true;
+  }
+
+  if (request.method === "GET" && path === "/blocks") {
+    const token = requireAccessToken(request);
+    sendJson(response, 200, { users: await requireChatService(dependencies).listBlockedUsers(token) }, true);
+    return true;
+  }
+
+  const unblockMatch = path.match(/^\/blocks\/([^/]+)$/);
+  if (request.method === "DELETE" && unblockMatch) {
+    const token = requireAccessToken(request);
+    const userId = requireUuid(unblockMatch[1], "userId");
+    await requireChatService(dependencies).unblockUser(token, userId);
+    response.writeHead(204, { "cache-control": "no-store" });
+    response.end();
+    return true;
+  }
+
+  const currentGameMatch = path.match(/^\/conversations\/([^/]+)\/game$/);
+  if (request.method === "GET" && currentGameMatch) {
+    const token = requireAccessToken(request);
+    const conversationId = requireUuid(currentGameMatch[1], "conversationId");
+    sendJson(
+      response,
+      200,
+      { game: await requireGameService(dependencies).getCurrentGame(token, conversationId) },
+      true
+    );
+    return true;
+  }
+
+  const inviteMatch = path.match(/^\/conversations\/([^/]+)\/games$/);
+  if (request.method === "POST" && inviteMatch) {
+    const token = requireAccessToken(request);
+    const conversationId = requireUuid(inviteMatch[1], "conversationId");
+    const type = requireObject(await readJsonBody(request)).type;
+    if (!isGameType(type)) throw new RequestError(400, "type must be tic_tac_toe or connect_four");
+    sendJson(
+      response,
+      201,
+      { game: await requireGameService(dependencies).inviteToGame(token, conversationId, type) },
+      true
+    );
+    return true;
+  }
+
+  const gameActionMatch = path.match(/^\/games\/([^/]+)\/(accept|decline|moves|end)$/);
+  if (request.method === "POST" && gameActionMatch) {
+    const token = requireAccessToken(request);
+    const gameId = requireUuid(gameActionMatch[1], "gameId");
+    const games = requireGameService(dependencies);
+    let game: Game;
+    switch (gameActionMatch[2]) {
+      case "accept":
+      case "decline":
+        game = await games.respondToGameInvite(token, gameId, gameActionMatch[2] === "accept");
+        break;
+      case "moves": {
+        const move = requireObject(await readJsonBody(request)).move;
+        if (typeof move !== "number" || !Number.isInteger(move) || move < 0 || move > 41) {
+          throw new RequestError(400, "move must be a cell or column index");
+        }
+        game = await games.makeMove(token, gameId, move);
+        break;
+      }
+      default:
+        game = await games.endGame(token, gameId);
+    }
+    sendJson(response, 200, { game }, true);
+    return true;
+  }
+
+  if (request.method === "POST" && path === "/reports") {
+    const token = requireAccessToken(request);
+    const input = validateReportInput(await readJsonBody(request));
+    sendJson(response, 201, { report: await requireChatService(dependencies).reportUser(token, input) }, true);
+    return true;
+  }
+
+  return false;
 }
 
 function clientIdentifier(request: IncomingMessage): string {
@@ -235,6 +429,16 @@ function clientIdentifier(request: IncomingMessage): string {
 function requireAuthService(dependencies: AppDependencies): AuthOperations {
   if (!dependencies.auth) throw new RequestError(503, "Authentication service unavailable");
   return dependencies.auth;
+}
+
+function requireChatService(dependencies: AppDependencies): ChatOperations {
+  if (!dependencies.chat) throw new RequestError(503, "Chat service unavailable");
+  return dependencies.chat;
+}
+
+function requireGameService(dependencies: AppDependencies): GameOperations {
+  if (!dependencies.games) throw new RequestError(503, "Game service unavailable");
+  return dependencies.games;
 }
 
 async function readJsonBody(request: IncomingMessage): Promise<unknown> {
@@ -360,6 +564,44 @@ function validateMessageRequestInput(value: unknown): string {
     throw new RequestError(400, "recipientUserId must be a valid UUID");
   }
   return recipientUserId;
+}
+
+function validateChatMessageInput(value: unknown): string {
+  const body = requireString(requireObject(value).body, "body").trim();
+  if (body.length === 0 || body.length > MAX_MESSAGE_LENGTH) {
+    throw new RequestError(400, `body must contain between 1 and ${MAX_MESSAGE_LENGTH} characters`);
+  }
+  return body;
+}
+
+function validateReportInput(value: unknown): ReportInput {
+  const body = requireObject(value);
+  const userId = requireUuid(body.userId, "userId");
+  if (typeof body.reason !== "string" || !REPORT_REASONS.has(body.reason)) {
+    throw new RequestError(400, "reason must be spam, harassment, inappropriate or other");
+  }
+  let details: string | undefined;
+  if (body.details !== undefined && body.details !== null) {
+    if (typeof body.details !== "string" || body.details.trim().length > 500) {
+      throw new RequestError(400, "details must contain at most 500 characters");
+    }
+    details = body.details.trim() || undefined;
+  }
+  const conversationId = body.conversationId === undefined || body.conversationId === null
+    ? undefined : requireUuid(body.conversationId, "conversationId");
+  return {
+    userId,
+    reason: body.reason as ReportInput["reason"],
+    ...(details === undefined ? {} : { details }),
+    ...(conversationId === undefined ? {} : { conversationId })
+  };
+}
+
+function requireUuid(value: unknown, field: string): string {
+  if (typeof value !== "string" || !UUID_PATTERN.test(value)) {
+    throw new RequestError(400, `${field} must be a valid UUID`);
+  }
+  return value;
 }
 
 function validatePushTokenInput(value: unknown): { token: string; platform: "android" | "ios" } {
