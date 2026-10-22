@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.asStateFlow
 object DrivingModeController {
     private val mutableActive = MutableStateFlow(false)
     val active = mutableActive.asStateFlow()
+    private val mutableLastDrivingAtMillis = MutableStateFlow<Long?>(null)
+    /** Time of the last location sample classified as driving, or null when stationary. */
+    val lastDrivingAtMillis = mutableLastDrivingAtMillis.asStateFlow()
 
     fun start(context: Context) {
         ContextCompat.startForegroundService(
@@ -27,5 +30,10 @@ object DrivingModeController {
 
     internal fun setActive(active: Boolean) {
         mutableActive.value = active
+    }
+
+    fun reportMotion(motionState: DriverMotionState) {
+        mutableLastDrivingAtMillis.value =
+            if (motionState == DriverMotionState.DRIVING) System.currentTimeMillis() else null
     }
 }

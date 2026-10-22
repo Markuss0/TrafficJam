@@ -74,6 +74,23 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
             status = "pending",
             createdAt = "2030-01-01T00:00:00.000Z"
         )
+    override suspend fun getMessageRequests(accessToken: String) =
+        com.example.trafficjam.model.chat.MessageRequestLists()
+    override suspend fun answerMessageRequest(accessToken: String, requestId: String, accept: Boolean) =
+        throw UnsupportedOperationException()
+    override suspend fun getConversations(accessToken: String) =
+        emptyList<com.example.trafficjam.model.chat.ConversationSummary>()
+    override suspend fun getMessages(accessToken: String, conversationId: String, before: String?) =
+        com.example.trafficjam.model.chat.MessagePage(emptyList(), null)
+    override suspend fun sendChatMessage(accessToken: String, conversationId: String, body: String) =
+        throw UnsupportedOperationException()
+    override suspend fun blockUser(accessToken: String, userId: String) = Unit
+    override suspend fun reportUser(
+        accessToken: String,
+        userId: String,
+        reason: com.example.trafficjam.model.chat.ReportReason,
+        conversationId: String?
+    ) = Unit
     override suspend fun registerPushToken(accessToken: String, token: String) = Unit
     override suspend fun deletePushToken(accessToken: String, token: String) = Unit
     override suspend fun logout(accessToken: String) { loggedOutToken = accessToken }

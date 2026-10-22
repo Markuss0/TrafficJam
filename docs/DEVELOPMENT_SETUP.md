@@ -120,8 +120,11 @@ Gerätetoken beim Backend.
 6. Gerät B sollte bei geöffneter App das Socket-Ereignis und im Hintergrund eine
    Push-Benachrichtigung erhalten.
 
-Die Push-Vorbereitung für normale Chatnachrichten existiert serverseitig. Sie wird an den
-Nachrichten-Endpunkt angeschlossen, sobald private Chats implementiert sind.
+7. Auf Gerät B unter „Anfragen“ annehmen; Gerät A erhält eine Benachrichtigung und findet den
+   Chat unter „Chats“. Nachrichten erscheinen bei geöffneter App sofort, sonst als Push.
+8. Während der Fahrt (oder im GPS-Test mit 30 km/h) ist das Eingabefeld gesperrt, bis man
+   „Ich bin Beifahrer“ bestätigt oder ca. 30 Sekunden steht.
+9. Blockieren/Melden ist im Fahrer-Popup auf der Karte und im Chat unter „Mehr“ erreichbar.
 
 ## 7. Codex CLI für einen neuen Entwickler
 

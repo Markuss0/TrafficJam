@@ -35,16 +35,24 @@ import com.example.trafficjam.model.auth.UserProfile
 import com.example.trafficjam.service.auth.AuthRepository
 import com.example.trafficjam.service.auth.NotAuthenticatedException
 import com.example.trafficjam.service.location.DrivingModeController
+import com.example.trafficjam.model.chat.ChatUser
+import com.example.trafficjam.model.chat.ConversationSummary
+import com.example.trafficjam.service.realtime.AnsweredMessageRequest
 import com.example.trafficjam.service.realtime.IncomingMessageRequest
 import com.example.trafficjam.service.realtime.TrafficJamRealtimeClient
 import com.example.trafficjam.service.push.PushTokenManager
 import com.example.trafficjam.ui.auth.AuthScreen
+import com.example.trafficjam.ui.chat.ChatListScreen
+import com.example.trafficjam.ui.chat.ChatScreen
+import com.example.trafficjam.ui.chat.RequestsScreen
 import com.example.trafficjam.ui.home.HomeScreen
 import com.example.trafficjam.ui.profile.ProfileScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
+
+private enum class AppScreen { HOME, PROFILE, REQUESTS, CHATS, CHAT }
 
 private sealed interface AuthGateState {
     data class Loading(val message: String) : AuthGateState
@@ -114,11 +122,32 @@ fun TrafficJamApp(
         is AuthGateState.LoggedIn -> {
             val lifecycleOwner = LocalLifecycleOwner.current
             val loggedInProfile = (authState as AuthGateState.LoggedIn).profile
-            var showProfile by rememberSaveable { mutableStateOf(false) }
+            var screen by rememberSaveable { mutableStateOf(AppScreen.HOME) }
+            var chatConversationId by rememberSaveable { mutableStateOf<String?>(null) }
+            var chatOtherUserId by rememberSaveable { mutableStateOf<String?>(null) }
+            var chatOtherUsername by rememberSaveable { mutableStateOf<String?>(null) }
             var profile by remember(loggedInProfile.id) {
                 mutableStateOf(loggedInProfile)
             }
             var incomingRequest by remember { mutableStateOf<IncomingMessageRequest?>(null) }
+            var answeredRequest by remember { mutableStateOf<AnsweredMessageRequest?>(null) }
+            var pendingRequestCount by remember { mutableIntStateOf(0) }
+            var requestCountReloadKey by remember { mutableIntStateOf(0) }
+            fun openChat(conversation: ConversationSummary) {
+                chatConversationId = conversation.id
+                chatOtherUserId = conversation.otherUser.id
+                chatOtherUsername = conversation.otherUser.username
+                screen = AppScreen.CHAT
+            }
+
+            LaunchedEffect(loggedInProfile.id, requestCountReloadKey, screen) {
+                if (screen != AppScreen.HOME) return@LaunchedEffect
+                pendingRequestCount = runCatching { authRepository.getMessageRequests().incoming.size }
+                    .getOrDefault(pendingRequestCount)
+            }
+            LaunchedEffect(realtimeClient, loggedInProfile.id) {
+                realtimeClient.answeredMessageRequests.collect { answeredRequest = it }
+            }
 
             LaunchedEffect(loggedInProfile.id, firebaseEnabled) {
                 if (firebaseEnabled) {
@@ -130,7 +159,10 @@ fun TrafficJamApp(
             }
 
             LaunchedEffect(realtimeClient, loggedInProfile.id) {
-                realtimeClient.incomingMessageRequests.collect { incomingRequest = it }
+                realtimeClient.incomingMessageRequests.collect {
+                    incomingRequest = it
+                    requestCountReloadKey++
+                }
             }
             DisposableEffect(lifecycleOwner, realtimeClient, loggedInProfile.id) {
                 var connectJob: kotlinx.coroutines.Job? = null
@@ -155,7 +187,37 @@ fun TrafficJamApp(
                     realtimeClient.disconnect()
                 }
             }
-            if (showProfile) {
+            val conversationId = chatConversationId
+            val otherUserId = chatOtherUserId
+            val otherUsername = chatOtherUsername
+            if (screen == AppScreen.REQUESTS) {
+                RequestsScreen(
+                    authRepository = authRepository,
+                    realtimeClient = realtimeClient,
+                    onOpenChat = ::openChat,
+                    onBack = { screen = AppScreen.HOME }
+                )
+            } else if (screen == AppScreen.CHATS) {
+                ChatListScreen(
+                    authRepository = authRepository,
+                    realtimeClient = realtimeClient,
+                    ownUserId = profile.id,
+                    onOpenChat = ::openChat,
+                    onBack = { screen = AppScreen.HOME }
+                )
+            } else if (screen == AppScreen.CHAT &&
+                conversationId != null && otherUserId != null && otherUsername != null
+            ) {
+                ChatScreen(
+                    authRepository = authRepository,
+                    realtimeClient = realtimeClient,
+                    conversationId = conversationId,
+                    otherUser = ChatUser(otherUserId, otherUsername),
+                    ownUserId = profile.id,
+                    onBlocked = { screen = AppScreen.CHATS },
+                    onBack = { screen = AppScreen.CHATS }
+                )
+            } else if (screen == AppScreen.PROFILE) {
                 ProfileScreen(
                     profile = profile,
                     authRepository = authRepository,
@@ -166,7 +228,7 @@ fun TrafficJamApp(
                         }
                         profile = updatedProfile
                     },
-                    onBack = { showProfile = false }
+                    onBack = { screen = AppScreen.HOME }
                 )
             } else {
                 HomeScreen(
@@ -180,7 +242,13 @@ fun TrafficJamApp(
                     drivingModeActive = drivingModeActive,
                     onStartDriving = { DrivingModeController.start(context) },
                     onStopDriving = { DrivingModeController.stop(context) },
-                    onOpenProfile = { showProfile = true },
+                    onOpenProfile = { screen = AppScreen.PROFILE },
+                    pendingRequestCount = pendingRequestCount,
+                    answeredMessageRequest = answeredRequest,
+                    onOpenRequests = { screen = AppScreen.REQUESTS },
+                    onOpenChats = { screen = AppScreen.CHATS },
+                    onBlockUser = authRepository::blockUser,
+                    onReportUser = { userId, reason -> authRepository.reportUser(userId, reason) },
                     onLogout = {
                         DrivingModeController.stop(context)
                         scope.launch {

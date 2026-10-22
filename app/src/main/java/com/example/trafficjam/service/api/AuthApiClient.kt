@@ -10,6 +10,15 @@ import com.example.trafficjam.model.NearbyDriver
 import com.example.trafficjam.model.message.MessageRequestDto
 import com.example.trafficjam.model.message.SendMessageRequest
 import com.example.trafficjam.model.message.PushTokenRequest
+import com.example.trafficjam.model.chat.BlockUserRequest
+import com.example.trafficjam.model.chat.ChatMessage
+import com.example.trafficjam.model.chat.ConversationSummary
+import com.example.trafficjam.model.chat.MessagePage
+import com.example.trafficjam.model.chat.MessageRequestAnswer
+import com.example.trafficjam.model.chat.MessageRequestLists
+import com.example.trafficjam.model.chat.ReportReason
+import com.example.trafficjam.model.chat.ReportUserRequest
+import com.example.trafficjam.model.chat.SendChatMessageRequest
 import okhttp3.OkHttpClient
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -29,6 +38,13 @@ interface AuthRemoteDataSource {
     suspend fun deleteLocation(accessToken: String)
     suspend fun getNearbyDrivers(accessToken: String): List<NearbyDriver>
     suspend fun sendMessageRequest(accessToken: String, recipientUserId: String): MessageRequestDto
+    suspend fun getMessageRequests(accessToken: String): MessageRequestLists
+    suspend fun answerMessageRequest(accessToken: String, requestId: String, accept: Boolean): MessageRequestAnswer
+    suspend fun getConversations(accessToken: String): List<ConversationSummary>
+    suspend fun getMessages(accessToken: String, conversationId: String, before: String?): MessagePage
+    suspend fun sendChatMessage(accessToken: String, conversationId: String, body: String): ChatMessage
+    suspend fun blockUser(accessToken: String, userId: String)
+    suspend fun reportUser(accessToken: String, userId: String, reason: ReportReason, conversationId: String?)
     suspend fun registerPushToken(accessToken: String, token: String)
     suspend fun deletePushToken(accessToken: String, token: String)
     suspend fun logout(accessToken: String)
@@ -86,6 +102,54 @@ class AuthApiClient private constructor(
         SendMessageRequest(recipientUserId)
     ).request
 
+    override suspend fun getMessageRequests(accessToken: String): MessageRequestLists =
+        api.getMessageRequests(authorizationHeader(accessToken))
+
+    override suspend fun answerMessageRequest(
+        accessToken: String,
+        requestId: String,
+        accept: Boolean
+    ): MessageRequestAnswer = api.answerMessageRequest(
+        authorizationHeader(accessToken),
+        requestId,
+        if (accept) "accept" else "reject"
+    )
+
+    override suspend fun getConversations(accessToken: String): List<ConversationSummary> =
+        api.getConversations(authorizationHeader(accessToken)).conversations
+
+    override suspend fun getMessages(
+        accessToken: String,
+        conversationId: String,
+        before: String?
+    ): MessagePage = api.getMessages(authorizationHeader(accessToken), conversationId, before, MESSAGE_PAGE_SIZE)
+
+    override suspend fun sendChatMessage(
+        accessToken: String,
+        conversationId: String,
+        body: String
+    ): ChatMessage = api.sendChatMessage(
+        authorizationHeader(accessToken),
+        conversationId,
+        SendChatMessageRequest(body)
+    ).message
+
+    override suspend fun blockUser(accessToken: String, userId: String) {
+        api.blockUser(authorizationHeader(accessToken), BlockUserRequest(userId))
+    }
+
+    override suspend fun reportUser(
+        accessToken: String,
+        userId: String,
+        reason: ReportReason,
+        conversationId: String?
+    ) {
+        api.reportUser(
+            authorizationHeader(accessToken),
+            ReportUserRequest(userId, reason.apiValue, conversationId)
+        ).close()
+    }
+
     override suspend fun registerPushToken(accessToken: String, token: String) {
         api.registerPushToken(authorizationHeader(accessToken), PushTokenRequest(token))
     }
@@ -99,6 +163,8 @@ class AuthApiClient private constructor(
     }
 
     companion object {
+        private const val MESSAGE_PAGE_SIZE = 30
+
         fun create(baseUrl: String): AuthApiClient {
             val httpClient = OkHttpClient.Builder()
                 .connectTimeout(10, TimeUnit.SECONDS)

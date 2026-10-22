@@ -7,14 +7,16 @@ den aktuellen Code. Vorhandene, nicht zugehörige Änderungen dürfen nicht übe
 
 Traffic Jam ist zuerst eine native Android-App mit Kotlin und Jetpack Compose. Fahrer sehen
 ungefähre Positionen aktiver Nutzer in ihrem Radius. Backend: Node.js/TypeScript,
-PostgreSQL/PostGIS, REST und Socket.IO. Phase 1 bis 3 sind umgesetzt; Phase 4 (Anfragen,
-private Chats, Push, Blockieren/Melden) ist in Arbeit.
+PostgreSQL/PostGIS, REST und Socket.IO. Phase 1 bis 4 (Anfragen, private Chats, Push,
+Blockieren/Melden) sind umgesetzt.
 
 Aktuell vorhanden: Registrierung/Login, verschlüsselte lokale Sitzung, Profil und Sichtbarkeit,
 Profilbild, Nearby-Radius, dynamische Standortübertragung, aktive Nearby-Fahrer,
-Richtungsfilter, Fahrmodus/GPS-Test, Senden einer Nachrichtenanfrage, Socket.IO-Ereignis für
-neue Anfragen sowie die FCM-Grundlage. Annahme/Ablehnung, persistente private Chats und echte
-Chatnachrichten fehlen noch.
+Richtungsfilter, Fahrmodus/GPS-Test, Nachrichtenanfragen senden/annehmen/ablehnen, persistente
+private Chats mit paginierten Nachrichten, Echtzeit per Socket.IO (`message-request:created`,
+`message-request:responded`, `message:created`), FCM-Push für Anfragen, Annahmen und Nachrichten,
+Blockieren (`user_blocks`) und Melden (`user_reports`). Texteingabe im Chat ist während der Fahrt
+gesperrt (`ChatInputPolicy`), außer der Nutzer bestätigt „Ich bin Beifahrer“.
 
 ## Arbeitsregeln
 

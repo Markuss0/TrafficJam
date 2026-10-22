@@ -36,6 +36,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,6 +57,10 @@ import com.example.trafficjam.model.location.DriverLocationRequest
 import com.example.trafficjam.service.location.DriverLocationPolicy
 import com.example.trafficjam.service.location.DriverLocationSample
 import com.example.trafficjam.service.location.DriverMotionState
+import com.example.trafficjam.service.location.DrivingModeController
+import com.example.trafficjam.model.chat.ReportReason
+import com.example.trafficjam.ui.chat.ConfirmBlockDialog
+import com.example.trafficjam.ui.chat.ReportUserDialog
 import com.example.trafficjam.service.location.DebugLocationSimulator
 import com.example.trafficjam.service.location.SimulatedPosition
 import com.example.trafficjam.service.simulation.DefaultNearbyDriverSimulator
@@ -85,7 +90,9 @@ fun MapScreen(
     onMessageRequestSend: (suspend (String) -> Unit)? = null,
     drivingModeActive: Boolean = false,
     onStartDriving: (() -> Unit)? = null,
-    onStopDriving: (() -> Unit)? = null
+    onStopDriving: (() -> Unit)? = null,
+    onBlockUser: (suspend (String) -> Unit)? = null,
+    onReportUser: (suspend (String, ReportReason) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val activity = context.findActivity()
@@ -101,6 +108,8 @@ fun MapScreen(
     var uploadInProgress by remember { mutableStateOf(false) }
     var uploadErrorShown by remember { mutableStateOf(false) }
     var messageRequestInProgress by remember { mutableStateOf(false) }
+    var blockCandidate by remember { mutableStateOf<NearbyDriver?>(null) }
+    var reportCandidate by remember { mutableStateOf<NearbyDriver?>(null) }
     var nearbyDrivers by remember { mutableStateOf<List<NearbyDriver>>(emptyList()) }
     var nearbyErrorShown by remember { mutableStateOf(false) }
     var nearbyConnectionLost by remember { mutableStateOf(false) }
@@ -183,6 +192,7 @@ fun MapScreen(
                 appVisible = latestAppVisible,
                 visibilityEnabled = latestVisibilityEnabled
             )
+            if (decision.accepted) DrivingModeController.reportMotion(decision.motionState)
             if (decision.shouldUpload && callback != null && !uploadInProgress) {
                 uploadInProgress = true
                 coroutineScope.launch {
@@ -292,6 +302,7 @@ fun MapScreen(
                 appVisible = latestAppVisible,
                 visibilityEnabled = latestVisibilityEnabled
             )
+            if (decision.accepted) DrivingModeController.reportMotion(decision.motionState)
             val callback = latestUploadCallback
             if (decision.shouldUpload && callback != null && !uploadInProgress) {
                 uploadInProgress = true
@@ -621,7 +632,50 @@ fun MapScreen(
                     }
                 }
             },
-            messageRequestInProgress = messageRequestInProgress
+            messageRequestInProgress = messageRequestInProgress,
+            onBlock = onBlockUser?.let { { blockCandidate = selectedDriver } },
+            onReport = onReportUser?.let { { reportCandidate = selectedDriver } }
+        )
+    }
+
+    blockCandidate?.let { driver ->
+        ConfirmBlockDialog(
+            username = driver.username,
+            onDismiss = { blockCandidate = null },
+            onConfirm = {
+                blockCandidate = null
+                val callback = onBlockUser ?: return@ConfirmBlockDialog
+                coroutineScope.launch {
+                    try {
+                        callback(driver.id)
+                        selectedDriverId = null
+                        nearbyDrivers = nearbyDrivers.filterNot { it.id == driver.id }
+                        snackbarHostState.showSnackbar("${driver.username} wurde blockiert.")
+                    } catch (_: Exception) {
+                        snackbarHostState.showSnackbar("Blockieren hat nicht funktioniert.")
+                    }
+                }
+            }
+        )
+    }
+
+    reportCandidate?.let { driver ->
+        ReportUserDialog(
+            username = driver.username,
+            onDismiss = { reportCandidate = null },
+            onReport = { reason ->
+                reportCandidate = null
+                val callback = onReportUser ?: return@ReportUserDialog
+                coroutineScope.launch {
+                    val message = try {
+                        callback(driver.id, reason)
+                        "Danke, deine Meldung wurde übermittelt."
+                    } catch (_: Exception) {
+                        "Meldung konnte nicht gesendet werden."
+                    }
+                    snackbarHostState.showSnackbar(message)
+                }
+            }
         )
     }
 }
@@ -695,7 +749,9 @@ private fun DriverProfileBottomSheet(
     onDismiss: () -> Unit,
     onWave: () -> Unit,
     onMessageRequest: () -> Unit,
-    messageRequestInProgress: Boolean
+    messageRequestInProgress: Boolean,
+    onBlock: (() -> Unit)?,
+    onReport: (() -> Unit)?
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -730,9 +786,20 @@ private fun DriverProfileBottomSheet(
                 enabled = !messageRequestInProgress,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 24.dp)
+                    .padding(top = 8.dp, bottom = if (onBlock == null && onReport == null) 24.dp else 0.dp)
             ) {
                 Text(if (messageRequestInProgress) "Wird gesendet …" else "Nachrichtenanfrage")
+            }
+            if (onBlock != null || onReport != null) {
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp, bottom = 16.dp)
+                ) {
+                    if (onReport != null) TextButton(onClick = onReport) { Text("Melden") }
+                    if (onBlock != null) TextButton(onClick = onBlock) { Text("Blockieren") }
+                }
             }
         }
     }

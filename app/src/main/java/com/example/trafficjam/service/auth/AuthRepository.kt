@@ -9,6 +9,12 @@ import com.example.trafficjam.model.auth.UpdateProfileRequest
 import com.example.trafficjam.model.location.DriverLocationRequest
 import com.example.trafficjam.model.NearbyDriver
 import com.example.trafficjam.model.message.MessageRequestDto
+import com.example.trafficjam.model.chat.ChatMessage
+import com.example.trafficjam.model.chat.ConversationSummary
+import com.example.trafficjam.model.chat.MessagePage
+import com.example.trafficjam.model.chat.MessageRequestAnswer
+import com.example.trafficjam.model.chat.MessageRequestLists
+import com.example.trafficjam.model.chat.ReportReason
 import com.example.trafficjam.service.api.AuthRemoteDataSource
 import kotlinx.coroutines.flow.Flow
 import retrofit2.HttpException
@@ -54,6 +60,25 @@ class AuthRepository(
 
     suspend fun sendMessageRequest(recipientUserId: String): MessageRequestDto =
         withStoredToken { token -> remote.sendMessageRequest(token, recipientUserId) }
+
+    suspend fun getMessageRequests(): MessageRequestLists = withStoredToken(remote::getMessageRequests)
+
+    suspend fun answerMessageRequest(requestId: String, accept: Boolean): MessageRequestAnswer =
+        withStoredToken { token -> remote.answerMessageRequest(token, requestId, accept) }
+
+    suspend fun getConversations(): List<ConversationSummary> = withStoredToken(remote::getConversations)
+
+    suspend fun getMessages(conversationId: String, before: String? = null): MessagePage =
+        withStoredToken { token -> remote.getMessages(token, conversationId, before) }
+
+    suspend fun sendChatMessage(conversationId: String, body: String): ChatMessage =
+        withStoredToken { token -> remote.sendChatMessage(token, conversationId, body) }
+
+    suspend fun blockUser(userId: String) =
+        withStoredToken { token -> remote.blockUser(token, userId) }
+
+    suspend fun reportUser(userId: String, reason: ReportReason, conversationId: String? = null) =
+        withStoredToken { token -> remote.reportUser(token, userId, reason, conversationId) }
 
     suspend fun getStoredAccessToken(): String? = sessionStore.getSession()?.accessToken
 

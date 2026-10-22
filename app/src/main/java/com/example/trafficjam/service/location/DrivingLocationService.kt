@@ -80,6 +80,7 @@ class DrivingLocationService : Service(), LocationListener {
         )
         val decision = locationPolicy.evaluate(sample, appVisible = true, visibilityEnabled = true)
         if (!decision.accepted) return
+        DrivingModeController.reportMotion(decision.motionState)
         if (decision.motionState == DriverMotionState.DRIVING) {
             lastDrivingAtMillis = System.currentTimeMillis()
         }

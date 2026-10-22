@@ -1,5 +1,6 @@
 package com.example.trafficjam.service.realtime
 
+import com.example.trafficjam.model.chat.ChatMessage
 import io.socket.client.IO
 import io.socket.client.Socket
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -13,11 +14,24 @@ data class IncomingMessageRequest(
     val createdAt: String
 )
 
+data class AnsweredMessageRequest(
+    val id: String,
+    val recipientUsername: String,
+    val accepted: Boolean,
+    val conversationId: String?
+)
+
 class TrafficJamRealtimeClient(private val serverUrl: String) {
     private val mutableIncomingMessageRequests = MutableSharedFlow<IncomingMessageRequest>(
         extraBufferCapacity = 16
     )
     val incomingMessageRequests: SharedFlow<IncomingMessageRequest> = mutableIncomingMessageRequests
+    private val mutableAnsweredMessageRequests = MutableSharedFlow<AnsweredMessageRequest>(
+        extraBufferCapacity = 16
+    )
+    val answeredMessageRequests: SharedFlow<AnsweredMessageRequest> = mutableAnsweredMessageRequests
+    private val mutableChatMessages = MutableSharedFlow<ChatMessage>(extraBufferCapacity = 64)
+    val chatMessages: SharedFlow<ChatMessage> = mutableChatMessages
 
     private var socket: Socket? = null
 
@@ -41,6 +55,37 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
                     mutableIncomingMessageRequests.tryEmit(
                         IncomingMessageRequest(id, senderUserId, senderUsername, createdAt)
                     )
+                }
+            }
+            newSocket.on("message-request:responded") { arguments ->
+                val payload = arguments.firstOrNull() as? JSONObject ?: return@on
+                val id = payload.optString("id")
+                val recipientUsername = payload.optString("recipientUsername")
+                val conversationId = payload.optString("conversationId").takeIf {
+                    it.isNotBlank() && !payload.isNull("conversationId")
+                }
+                if (id.isNotBlank() && recipientUsername.isNotBlank()) {
+                    mutableAnsweredMessageRequests.tryEmit(
+                        AnsweredMessageRequest(
+                            id = id,
+                            recipientUsername = recipientUsername,
+                            accepted = payload.optString("status") == "accepted",
+                            conversationId = conversationId
+                        )
+                    )
+                }
+            }
+            newSocket.on("message:created") { arguments ->
+                val payload = arguments.firstOrNull() as? JSONObject ?: return@on
+                val message = ChatMessage(
+                    id = payload.optString("id"),
+                    conversationId = payload.optString("conversationId"),
+                    senderUserId = payload.optString("senderUserId"),
+                    body = payload.optString("body"),
+                    createdAt = payload.optString("createdAt")
+                )
+                if (message.id.isNotBlank() && message.conversationId.isNotBlank()) {
+                    mutableChatMessages.tryEmit(message)
                 }
             }
             newSocket.connect()

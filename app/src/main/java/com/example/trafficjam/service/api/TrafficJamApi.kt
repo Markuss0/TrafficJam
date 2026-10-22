@@ -10,7 +10,17 @@ import com.example.trafficjam.model.location.NearbyDriversResponse
 import com.example.trafficjam.model.message.MessageRequestResponse
 import com.example.trafficjam.model.message.SendMessageRequest
 import com.example.trafficjam.model.message.PushTokenRequest
+import com.example.trafficjam.model.chat.BlockUserRequest
+import com.example.trafficjam.model.chat.ChatMessageResponse
+import com.example.trafficjam.model.chat.ConversationsResponse
+import com.example.trafficjam.model.chat.MessagePage
+import com.example.trafficjam.model.chat.MessageRequestAnswer
+import com.example.trafficjam.model.chat.MessageRequestLists
+import com.example.trafficjam.model.chat.ReportUserRequest
+import com.example.trafficjam.model.chat.SendChatMessageRequest
 import retrofit2.http.HTTP
+import retrofit2.http.Path
+import retrofit2.http.Query
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
@@ -67,6 +77,46 @@ internal interface TrafficJamApi {
         @Header("Authorization") authorization: String,
         @Body request: SendMessageRequest
     ): MessageRequestResponse
+
+    @GET("message-requests")
+    suspend fun getMessageRequests(@Header("Authorization") authorization: String): MessageRequestLists
+
+    @POST("message-requests/{id}/{action}")
+    suspend fun answerMessageRequest(
+        @Header("Authorization") authorization: String,
+        @Path("id") requestId: String,
+        @Path("action") action: String
+    ): MessageRequestAnswer
+
+    @GET("conversations")
+    suspend fun getConversations(@Header("Authorization") authorization: String): ConversationsResponse
+
+    @GET("conversations/{id}/messages")
+    suspend fun getMessages(
+        @Header("Authorization") authorization: String,
+        @Path("id") conversationId: String,
+        @Query("before") before: String?,
+        @Query("limit") limit: Int
+    ): MessagePage
+
+    @POST("conversations/{id}/messages")
+    suspend fun sendChatMessage(
+        @Header("Authorization") authorization: String,
+        @Path("id") conversationId: String,
+        @Body request: SendChatMessageRequest
+    ): ChatMessageResponse
+
+    @POST("blocks")
+    suspend fun blockUser(
+        @Header("Authorization") authorization: String,
+        @Body request: BlockUserRequest
+    )
+
+    @POST("reports")
+    suspend fun reportUser(
+        @Header("Authorization") authorization: String,
+        @Body request: ReportUserRequest
+    ): ResponseBody
 
     @PUT("me/push-token")
     suspend fun registerPushToken(
