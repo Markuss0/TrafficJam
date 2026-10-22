@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 import type { ChatMessage } from "../chat/types.js";
+import type { Game } from "../games/types.js";
 
 export interface IncomingMessageRequest {
   id: string;
@@ -33,6 +34,13 @@ export interface MessageCreatedEvent {
   message: ChatMessage;
 }
 
+export interface GameUpdatedEvent {
+  game: Game;
+  actorUsername: string;
+  /** True only for the initial invitation, which also triggers a push notification. */
+  invited: boolean;
+}
+
 export class RealtimeEventBus {
   private readonly emitter = new EventEmitter();
 
@@ -61,5 +69,14 @@ export class RealtimeEventBus {
   onMessageCreated(listener: (event: MessageCreatedEvent) => void): () => void {
     this.emitter.on("message-created", listener);
     return () => this.emitter.off("message-created", listener);
+  }
+
+  publishGameUpdated(event: GameUpdatedEvent): void {
+    this.emitter.emit("game-updated", event);
+  }
+
+  onGameUpdated(listener: (event: GameUpdatedEvent) => void): () => void {
+    this.emitter.on("game-updated", listener);
+    return () => this.emitter.off("game-updated", listener);
   }
 }

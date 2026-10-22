@@ -4,6 +4,7 @@ import type { RealtimeEventBus } from "../realtime/events.js";
 import {
   type ChatMessage,
   type ChatOperations,
+  type ChatUser,
   type ConversationSummary,
   type MessagePage,
   type MessageRequestLists,
@@ -249,6 +250,27 @@ export class ChatService implements ChatOperations {
     }
   }
 
+  async listBlockedUsers(accessToken: string): Promise<ChatUser[]> {
+    const user = await this.auth.getProfile(accessToken);
+    const result = await this.pool.query<ChatUser>(
+      `SELECT p.user_id AS id, p.username
+       FROM user_blocks b
+       JOIN profiles p ON p.user_id = b.blocked_user_id
+       WHERE b.blocker_user_id = $1
+       ORDER BY b.created_at DESC`,
+      [user.id]
+    );
+    return result.rows;
+  }
+
+  async unblockUser(accessToken: string, userId: string): Promise<void> {
+    const user = await this.auth.getProfile(accessToken);
+    await this.pool.query(
+      "DELETE FROM user_blocks WHERE blocker_user_id = $1 AND blocked_user_id = $2",
+      [user.id, userId]
+    );
+  }
+
   async reportUser(accessToken: string, input: ReportInput): Promise<{ id: string }> {
     const user = await this.auth.getProfile(accessToken);
     if (user.id === input.userId) throw new InvalidTargetError("Cannot report yourself");
@@ -275,21 +297,8 @@ export class ChatService implements ChatOperations {
     }
   }
 
-  /** Returns the other participant's id, or throws if the user may not use this conversation. */
   private async requireConversation(userId: string, conversationId: string): Promise<string> {
-    const result = await this.pool.query<{ other_id: string; blocked: boolean }>(
-      `SELECT other_id, NOT ${noBlockBetween("other_id")} AS blocked
-       FROM (
-         SELECT CASE WHEN user_low_id = $1 THEN user_high_id ELSE user_low_id END AS other_id
-         FROM conversations
-         WHERE id = $2 AND $1 IN (user_low_id, user_high_id)
-       ) c`,
-      [userId, conversationId]
-    );
-    const conversation = result.rows[0];
-    if (!conversation) throw new NotFoundError("Conversation not found");
-    if (conversation.blocked) throw new BlockedError("Conversation is blocked");
-    return conversation.other_id;
+    return requireConversationPartner(this.pool, userId, conversationId);
   }
 
   private async findConversations(userId: string, conversationId?: string): Promise<ConversationSummary[]> {
@@ -329,6 +338,27 @@ export class ChatService implements ChatOperations {
         : null
     }));
   }
+}
+
+/** Returns the other participant's id, or throws if the user may not use this conversation. */
+export async function requireConversationPartner(
+  pool: Pick<Pool, "query">,
+  userId: string,
+  conversationId: string
+): Promise<string> {
+  const result = await pool.query<{ other_id: string; blocked: boolean }>(
+    `SELECT other_id, NOT ${noBlockBetween("other_id")} AS blocked
+     FROM (
+       SELECT CASE WHEN user_low_id = $1 THEN user_high_id ELSE user_low_id END AS other_id
+       FROM conversations
+       WHERE id = $2 AND $1 IN (user_low_id, user_high_id)
+     ) c`,
+    [userId, conversationId]
+  );
+  const conversation = result.rows[0];
+  if (!conversation) throw new NotFoundError("Conversation not found");
+  if (conversation.blocked) throw new BlockedError("Conversation is blocked");
+  return conversation.other_id;
 }
 
 function toChatMessage(row: MessageRow): ChatMessage {

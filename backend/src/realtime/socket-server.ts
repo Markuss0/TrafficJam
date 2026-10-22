@@ -48,6 +48,11 @@ export class TrafficJamSocketServer {
         this.io
           .to([userRoom(event.recipientUserId), userRoom(event.message.senderUserId)])
           .emit("message:created", event.message);
+      }),
+      events.onGameUpdated((event) => {
+        this.io
+          .to([userRoom(event.game.inviterUserId), userRoom(event.game.inviteeUserId)])
+          .emit("game:updated", event.game);
       })
     ];
   }

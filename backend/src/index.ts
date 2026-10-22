@@ -1,6 +1,7 @@
 import { createApp } from "./app.js";
 import { AuthService } from "./auth/service.js";
 import { ChatService } from "./chat/service.js";
+import { GameService } from "./games/service.js";
 import { loadServerConfig } from "./config.js";
 import { createDatabasePool } from "./db/pool.js";
 import { LocationCleanupJob } from "./db/location-cleanup.js";
@@ -13,7 +14,8 @@ const pool = createDatabasePool();
 const realtimeEvents = new RealtimeEventBus();
 const authService = new AuthService(pool, realtimeEvents);
 const chatService = new ChatService(pool, authService, realtimeEvents);
-const server = createApp({ auth: authService, chat: chatService });
+const gameService = new GameService(pool, authService, realtimeEvents);
+const server = createApp({ auth: authService, chat: chatService, games: gameService });
 const socketServer = new TrafficJamSocketServer(server, authService, realtimeEvents);
 const pushNotifications = PushNotificationService.create(pool);
 realtimeEvents.onMessageRequestCreated((event) => {
@@ -22,6 +24,11 @@ realtimeEvents.onMessageRequestCreated((event) => {
 });
 realtimeEvents.onMessageRequestResponded((event) => {
   void pushNotifications.sendMessageRequestAccepted(event.senderUserId, event.request)
+    .catch((error) => console.error("Could not send push notification", error));
+});
+realtimeEvents.onGameUpdated((event) => {
+  if (!event.invited) return;
+  void pushNotifications.sendGameInvite(event.game.inviteeUserId, event.actorUsername, event.game)
     .catch((error) => console.error("Could not send push notification", error));
 });
 realtimeEvents.onMessageCreated((event) => {

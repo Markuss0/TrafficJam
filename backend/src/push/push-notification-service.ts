@@ -2,6 +2,7 @@ import { applicationDefault, initializeApp, type App } from "firebase-admin/app"
 import { getMessaging, type Messaging } from "firebase-admin/messaging";
 import type { Pool } from "pg";
 import type { IncomingMessageRequest, RespondedMessageRequest } from "../realtime/events.js";
+import type { Game } from "../games/types.js";
 
 export class PushNotificationService {
   private constructor(
@@ -42,6 +43,15 @@ export class PushNotificationService {
         requestId: request.id,
         conversationId: request.conversationId
       }
+    });
+  }
+
+  async sendGameInvite(recipientUserId: string, inviterUsername: string, game: Game): Promise<void> {
+    const gameName = game.type === "tic_tac_toe" ? "Tic-Tac-Toe" : "Vier gewinnt";
+    await this.sendToUser(recipientUserId, {
+      title: "Spieleinladung",
+      body: `${inviterUsername} möchte mit dir ${gameName} spielen.`,
+      data: { type: "game_invite", conversationId: game.conversationId, gameId: game.id }
     });
   }
 

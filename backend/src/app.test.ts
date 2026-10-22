@@ -12,6 +12,8 @@ import {
   RequestAlreadyHandledError,
   type ChatOperations
 } from "./chat/types.js";
+import { InvalidMoveError } from "./games/logic.js";
+import { GameStateError, type Game, type GameOperations } from "./games/types.js";
 import { createApp } from "./app.js";
 
 let receivedRegistration: RegisterInput | undefined;
@@ -172,13 +174,59 @@ const chat: ChatOperations = {
   async reportUser(_token, input) {
     chatCalls.push({ method: "reportUser", args: [input] });
     return { id: "12121212-1212-4212-8212-121212121212" };
+  },
+  async listBlockedUsers() {
+    return [{ id: otherUserId, username: "Other" }];
+  },
+  async unblockUser(_token, userId) {
+    chatCalls.push({ method: "unblockUser", args: [userId] });
+  }
+};
+const gameId = "13131313-1313-4313-8313-131313131313";
+const sampleGame: Game = {
+  id: gameId,
+  conversationId,
+  type: "tic_tac_toe",
+  status: "active",
+  inviterUserId: ownUserId,
+  inviteeUserId: otherUserId,
+  board: ".........",
+  currentTurnUserId: ownUserId,
+  winnerUserId: null,
+  result: null,
+  moveCount: 0,
+  createdAt: "2030-01-01T00:00:00.000Z",
+  updatedAt: "2030-01-01T00:00:00.000Z"
+};
+const gameCalls: Array<{ method: string; args: unknown[] }> = [];
+const games: GameOperations = {
+  async getCurrentGame() {
+    return null;
+  },
+  async inviteToGame(_token, id, type) {
+    gameCalls.push({ method: "invite", args: [id, type] });
+    return { ...sampleGame, type, status: "invited", currentTurnUserId: null };
+  },
+  async respondToGameInvite(_token, id, accept) {
+    gameCalls.push({ method: "respond", args: [id, accept] });
+    return { ...sampleGame, status: accept ? "active" : "declined" };
+  },
+  async makeMove(_token, id, move) {
+    gameCalls.push({ method: "move", args: [id, move] });
+    if (move === 4) throw new GameStateError("It is not your turn");
+    if (move === 8) throw new InvalidMoveError("taken");
+    return { ...sampleGame, board: "1........", moveCount: 1, currentTurnUserId: otherUserId };
+  },
+  async endGame(_token, id) {
+    gameCalls.push({ method: "end", args: [id] });
+    return { ...sampleGame, status: "cancelled", currentTurnUserId: null };
   }
 };
 const authHeaders = {
   authorization: `Bearer ${"a".repeat(43)}`,
   "content-type": "application/json"
 };
-const server = createApp({ auth, chat });
+const server = createApp({ auth, chat, games });
 let baseUrl = "";
 
 before(async () => {
@@ -550,4 +598,118 @@ test("POST /reports rejects an unknown reason", async () => {
   });
 
   assert.equal(response.status, 400);
+});
+
+test("GET /blocks lists blocked users", async () => {
+  const response = await fetch(`${baseUrl}/blocks`, { headers: authHeaders });
+
+  assert.equal(response.status, 200);
+  const body = await response.json() as { users: Array<{ username: string }> };
+  assert.equal(body.users[0]?.username, "Other");
+});
+
+test("DELETE /blocks/:userId unblocks a user", async () => {
+  const response = await fetch(`${baseUrl}/blocks/${otherUserId}`, {
+    method: "DELETE",
+    headers: authHeaders
+  });
+
+  assert.equal(response.status, 204);
+  assert.deepEqual(chatCalls.at(-1), { method: "unblockUser", args: [otherUserId] });
+});
+
+test("DELETE /blocks/:userId rejects an invalid id", async () => {
+  const response = await fetch(`${baseUrl}/blocks/nope`, { method: "DELETE", headers: authHeaders });
+
+  assert.equal(response.status, 400);
+});
+
+test("GET /conversations/:id/game returns null without a game", async () => {
+  const response = await fetch(`${baseUrl}/conversations/${conversationId}/game`, { headers: authHeaders });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { game: null });
+});
+
+test("POST /conversations/:id/games invites to a game", async () => {
+  const response = await fetch(`${baseUrl}/conversations/${conversationId}/games`, {
+    method: "POST",
+    headers: authHeaders,
+    body: JSON.stringify({ type: "connect_four" })
+  });
+
+  assert.equal(response.status, 201);
+  const body = await response.json() as { game: { status: string; type: string } };
+  assert.equal(body.game.status, "invited");
+  assert.deepEqual(gameCalls.at(-1), { method: "invite", args: [conversationId, "connect_four"] });
+});
+
+test("POST /conversations/:id/games rejects unknown games", async () => {
+  const response = await fetch(`${baseUrl}/conversations/${conversationId}/games`, {
+    method: "POST",
+    headers: authHeaders,
+    body: JSON.stringify({ type: "chess" })
+  });
+
+  assert.equal(response.status, 400);
+});
+
+for (const [action, accept] of [["accept", true], ["decline", false]] as const) {
+  test(`POST /games/:id/${action} answers the invitation`, async () => {
+    const response = await fetch(`${baseUrl}/games/${gameId}/${action}`, {
+      method: "POST",
+      headers: authHeaders
+    });
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(gameCalls.at(-1), { method: "respond", args: [gameId, accept] });
+  });
+}
+
+test("POST /games/:id/moves forwards a valid move", async () => {
+  const response = await fetch(`${baseUrl}/games/${gameId}/moves`, {
+    method: "POST",
+    headers: authHeaders,
+    body: JSON.stringify({ move: 0 })
+  });
+
+  assert.equal(response.status, 200);
+  const body = await response.json() as { game: { board: string } };
+  assert.equal(body.game.board, "1........");
+  assert.deepEqual(gameCalls.at(-1), { method: "move", args: [gameId, 0] });
+});
+
+for (const move of [-1, 42, 1.5, "3"]) {
+  test(`POST /games/:id/moves rejects move=${JSON.stringify(move)}`, async () => {
+    const response = await fetch(`${baseUrl}/games/${gameId}/moves`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ move })
+    });
+
+    assert.equal(response.status, 400);
+  });
+}
+
+test("moves out of turn return 409 and illegal moves return 400", async () => {
+  const outOfTurn = await fetch(`${baseUrl}/games/${gameId}/moves`, {
+    method: "POST",
+    headers: authHeaders,
+    body: JSON.stringify({ move: 4 })
+  });
+  assert.equal(outOfTurn.status, 409);
+
+  const illegal = await fetch(`${baseUrl}/games/${gameId}/moves`, {
+    method: "POST",
+    headers: authHeaders,
+    body: JSON.stringify({ move: 8 })
+  });
+  assert.equal(illegal.status, 400);
+});
+
+test("POST /games/:id/end ends the game", async () => {
+  const response = await fetch(`${baseUrl}/games/${gameId}/end`, { method: "POST", headers: authHeaders });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(gameCalls.at(-1), { method: "end", args: [gameId] });
 });

@@ -64,6 +64,8 @@ export interface ChatOperations {
   ): Promise<MessagePage>;
   sendMessage(accessToken: string, conversationId: string, body: string): Promise<ChatMessage>;
   blockUser(accessToken: string, userId: string): Promise<void>;
+  listBlockedUsers(accessToken: string): Promise<ChatUser[]>;
+  unblockUser(accessToken: string, userId: string): Promise<void>;
   reportUser(accessToken: string, input: ReportInput): Promise<{ id: string }>;
 }
 
