@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.trafficjam.BuildConfig
 import com.example.trafficjam.model.auth.LoginRequest
 import com.example.trafficjam.model.auth.RegisterRequest
 import com.example.trafficjam.service.auth.AuthRepository
@@ -39,6 +40,8 @@ import com.google.gson.Gson
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 import java.io.IOException
+import java.util.UUID
+import kotlin.random.Random
 
 private enum class AuthMode { LOGIN, REGISTER }
 
@@ -78,6 +81,34 @@ fun AuthScreen(
                 text = message,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(bottom = 16.dp)
+            )
+        }
+
+        if (BuildConfig.DEBUG) {
+            // TEST: quick start for the test phase, creates a throwaway account per device.
+            Button(
+                onClick = {
+                    scope.launch {
+                        isLoading = true
+                        errorMessage = null
+                        try {
+                            registerQuickTestAccount(authRepository)
+                        } catch (error: Exception) {
+                            errorMessage = error.toUserMessage(AuthMode.REGISTER)
+                        } finally {
+                            isLoading = false
+                        }
+                    }
+                },
+                enabled = !isLoading,
+                modifier = Modifier.fillMaxWidth().height(56.dp)
+            ) {
+                Text("Ohne Anmeldung starten", style = MaterialTheme.typography.titleMedium)
+            }
+            Text(
+                "Testphase: legt automatisch ein Testkonto an. Oder unten mit E-Mail anmelden:",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
             )
         }
 
@@ -204,6 +235,28 @@ fun AuthScreen(
             ) {
                 Text(if (mode == AuthMode.LOGIN) "Registrieren" else "Anmelden")
             }
+        }
+    }
+}
+
+/**
+ * Debug builds only: creates a throwaway account so testers can skip e-mail and password.
+ * The session is stored like a normal login, so the app stays logged in on this device.
+ */
+private suspend fun registerQuickTestAccount(authRepository: AuthRepository) {
+    repeat(3) { attempt ->
+        val id = UUID.randomUUID().toString().replace("-", "")
+        try {
+            authRepository.register(
+                RegisterRequest(
+                    email = "test-${id.take(12)}@trafficjam.test",
+                    username = "Fahrer-${Random.nextInt(1_000, 10_000)}",
+                    password = id
+                )
+            )
+            return
+        } catch (error: HttpException) {
+            if (error.code() != 409 || attempt == 2) throw error
         }
     }
 }
