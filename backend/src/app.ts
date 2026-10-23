@@ -21,7 +21,7 @@ import {
   NotFoundError,
   RequestAlreadyHandledError
 } from "./chat/types.js";
-import { InvalidMoveError, isGameType } from "./games/logic.js";
+import { GAME_TYPES, InvalidMoveError, isGameType } from "./games/logic.js";
 import { type Game, type GameOperations, GameStateError } from "./games/types.js";
 import { AuthRateLimiter, RateLimitExceededError } from "./rate-limit.js";
 
@@ -336,6 +336,16 @@ async function routeChatRequest(
     return true;
   }
 
+  const readMatch = path.match(/^\/conversations\/([^/]+)\/read$/);
+  if (request.method === "POST" && readMatch) {
+    const token = requireAccessToken(request);
+    const conversationId = requireUuid(readMatch[1], "conversationId");
+    await requireChatService(dependencies).markConversationRead(token, conversationId);
+    response.writeHead(204, { "cache-control": "no-store" });
+    response.end();
+    return true;
+  }
+
   if (request.method === "POST" && path === "/blocks") {
     const token = requireAccessToken(request);
     const userId = requireUuid(requireObject(await readJsonBody(request)).userId, "userId");
@@ -379,7 +389,7 @@ async function routeChatRequest(
     const token = requireAccessToken(request);
     const conversationId = requireUuid(inviteMatch[1], "conversationId");
     const type = requireObject(await readJsonBody(request)).type;
-    if (!isGameType(type)) throw new RequestError(400, "type must be tic_tac_toe or connect_four");
+    if (!isGameType(type)) throw new RequestError(400, `type must be one of ${GAME_TYPES.join(", ")}`);
     sendJson(
       response,
       201,

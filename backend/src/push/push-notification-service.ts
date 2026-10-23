@@ -47,7 +47,12 @@ export class PushNotificationService {
   }
 
   async sendGameInvite(recipientUserId: string, inviterUsername: string, game: Game): Promise<void> {
-    const gameName = game.type === "tic_tac_toe" ? "Tic-Tac-Toe" : "Vier gewinnt";
+    const gameName = {
+      tic_tac_toe: "Tic-Tac-Toe",
+      connect_four: "Vier gewinnt",
+      rock_paper_scissors: "Schere, Stein, Papier",
+      plate_duel: "Kennzeichen-Duell"
+    }[game.type];
     await this.sendToUser(recipientUserId, {
       title: "Spieleinladung",
       body: `${inviterUsername} möchte mit dir ${gameName} spielen.`,

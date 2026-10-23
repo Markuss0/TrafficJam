@@ -31,6 +31,7 @@ interface MessageRow {
   conversation_id: string;
   sender_user_id: string;
   body: string;
+  kind: "text" | "system";
   created_at: Date;
 }
 
@@ -42,7 +43,9 @@ interface ConversationRow {
   message_id: string | null;
   message_sender_user_id: string | null;
   message_body: string | null;
+  message_kind: "text" | "system" | null;
   message_created_at: Date | null;
+  unread_count: number;
 }
 
 export class ChatService implements ChatOperations {
@@ -181,8 +184,10 @@ export class ChatService implements ChatOperations {
   ): Promise<MessagePage> {
     const user = await this.auth.getProfile(accessToken);
     await this.requireConversation(user.id, conversationId);
+    // Loading the newest page means the user has seen the conversation.
+    if (!options.before) await markRead(this.pool, user.id, conversationId);
     const result = await this.pool.query<MessageRow>(
-      `SELECT id, conversation_id, sender_user_id, body, created_at
+      `SELECT id, conversation_id, sender_user_id, body, kind, created_at
        FROM messages
        WHERE conversation_id = $1
          AND ($2::uuid IS NULL OR (created_at, id) < (
@@ -204,7 +209,7 @@ export class ChatService implements ChatOperations {
       `WITH inserted AS (
          INSERT INTO messages (conversation_id, sender_user_id, body)
          VALUES ($1, $2, $3)
-         RETURNING id, conversation_id, sender_user_id, body, created_at
+         RETURNING id, conversation_id, sender_user_id, body, kind, created_at
        ), touched AS (
          UPDATE conversations SET last_message_at = (SELECT created_at FROM inserted)
          WHERE id = $1
@@ -219,6 +224,12 @@ export class ChatService implements ChatOperations {
       message
     });
     return message;
+  }
+
+  async markConversationRead(accessToken: string, conversationId: string): Promise<void> {
+    const user = await this.auth.getProfile(accessToken);
+    await this.requireConversation(user.id, conversationId);
+    await markRead(this.pool, user.id, conversationId);
   }
 
   async blockUser(accessToken: string, userId: string): Promise<void> {
@@ -306,11 +317,20 @@ export class ChatService implements ChatOperations {
     const result = await this.pool.query<ConversationRow>(
       `SELECT c.id, c.created_at, other.user_id AS other_id, other.username AS other_username,
               m.id AS message_id, m.sender_user_id AS message_sender_user_id,
-              m.body AS message_body, m.created_at AS message_created_at
+              m.body AS message_body, m.kind AS message_kind, m.created_at AS message_created_at,
+              (SELECT count(*)::int FROM messages unread
+               WHERE unread.conversation_id = c.id
+                 AND unread.sender_user_id <> $1
+                 AND unread.kind = 'text'
+                 AND unread.created_at > COALESCE(
+                   (SELECT last_read_at FROM conversation_reads r
+                    WHERE r.conversation_id = c.id AND r.user_id = $1),
+                   '-infinity'::timestamptz
+                 )) AS unread_count
        FROM conversations c
        JOIN profiles other ON other.user_id = ${otherId}
        LEFT JOIN LATERAL (
-         SELECT id, sender_user_id, body, created_at
+         SELECT id, sender_user_id, body, kind, created_at
          FROM messages
          WHERE conversation_id = c.id
          ORDER BY created_at DESC, id DESC
@@ -333,9 +353,11 @@ export class ChatService implements ChatOperations {
             conversationId: row.id,
             senderUserId: row.message_sender_user_id!,
             body: row.message_body!,
+            kind: row.message_kind!,
             createdAt: row.message_created_at!.toISOString()
           }
-        : null
+        : null,
+      unreadCount: row.unread_count
     }));
   }
 }
@@ -367,8 +389,18 @@ function toChatMessage(row: MessageRow): ChatMessage {
     conversationId: row.conversation_id,
     senderUserId: row.sender_user_id,
     body: row.body,
+    kind: row.kind,
     createdAt: row.created_at.toISOString()
   };
+}
+
+async function markRead(pool: Pick<Pool, "query">, userId: string, conversationId: string): Promise<void> {
+  await pool.query(
+    `INSERT INTO conversation_reads (conversation_id, user_id)
+     VALUES ($1, $2)
+     ON CONFLICT (conversation_id, user_id) DO UPDATE SET last_read_at = clock_timestamp()`,
+    [conversationId, userId]
+  );
 }
 
 function mapForeignKeyError(error: unknown): unknown {

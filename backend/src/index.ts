@@ -32,6 +32,7 @@ realtimeEvents.onGameUpdated((event) => {
     .catch((error) => console.error("Could not send push notification", error));
 });
 realtimeEvents.onMessageCreated((event) => {
+  if (event.message.kind === "system") return;
   const preview = event.message.body.length > 100
     ? `${event.message.body.slice(0, 99)}…` : event.message.body;
   void pushNotifications

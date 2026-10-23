@@ -20,6 +20,8 @@ export interface ChatMessage {
   conversationId: string;
   senderUserId: string;
   body: string;
+  /** "system" messages are written by the server, e.g. game results. */
+  kind: "text" | "system";
   createdAt: string;
 }
 
@@ -28,6 +30,8 @@ export interface ConversationSummary {
   otherUser: ChatUser;
   createdAt: string;
   lastMessage: ChatMessage | null;
+  /** Messages from the other user that arrived after this user last opened the chat. */
+  unreadCount: number;
 }
 
 export interface MessageRequestResponse {
@@ -63,6 +67,7 @@ export interface ChatOperations {
     options: { before?: string; limit: number }
   ): Promise<MessagePage>;
   sendMessage(accessToken: string, conversationId: string, body: string): Promise<ChatMessage>;
+  markConversationRead(accessToken: string, conversationId: string): Promise<void>;
   blockUser(accessToken: string, userId: string): Promise<void>;
   listBlockedUsers(accessToken: string): Promise<ChatUser[]>;
   unblockUser(accessToken: string, userId: string): Promise<void>;

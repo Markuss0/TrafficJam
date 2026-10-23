@@ -1,4 +1,10 @@
-export type GameType = "tic_tac_toe" | "connect_four";
+/** Players move one after another on a shared board. */
+export type TurnGameType = "tic_tac_toe" | "connect_four";
+/** Both players pick in secret each round; see rounds.ts. */
+export type RoundGameType = "rock_paper_scissors" | "plate_duel";
+export type GameType = TurnGameType | RoundGameType;
+
+export const GAME_TYPES: readonly GameType[] = ["tic_tac_toe", "connect_four", "rock_paper_scissors", "plate_duel"];
 
 /** Player 1 is the inviter and always starts; player 2 is the invitee. */
 export type Player = 1 | 2;
@@ -14,7 +20,7 @@ interface BoardShape {
   lineLength: number;
 }
 
-const SHAPES: Record<GameType, BoardShape> = {
+const SHAPES: Record<TurnGameType, BoardShape> = {
   tic_tac_toe: { rows: 3, columns: 3, lineLength: 3 },
   connect_four: { rows: 6, columns: 7, lineLength: 4 }
 };
@@ -24,11 +30,15 @@ export const EMPTY_CELL = ".";
 export class InvalidMoveError extends Error {}
 
 export function isGameType(value: unknown): value is GameType {
-  return value === "tic_tac_toe" || value === "connect_four";
+  return GAME_TYPES.includes(value as GameType);
+}
+
+export function isTurnGame(type: GameType): type is TurnGameType {
+  return type === "tic_tac_toe" || type === "connect_four";
 }
 
 /** Boards are stored row by row (row 0 at the top) as a string of ".", "1" and "2". */
-export function createBoard(type: GameType): string {
+export function createBoard(type: TurnGameType): string {
   const shape = SHAPES[type];
   return EMPTY_CELL.repeat(shape.rows * shape.columns);
 }
@@ -37,7 +47,7 @@ export function createBoard(type: GameType): string {
  * Applies a move and returns the new board. Tic-Tac-Toe moves are cell indexes (0-8),
  * Connect Four moves are column indexes (0-6) and the piece falls to the lowest free row.
  */
-export function applyMove(type: GameType, board: string, player: Player, move: number): string {
+export function applyMove(type: TurnGameType, board: string, player: Player, move: number): string {
   const shape = SHAPES[type];
   if (board.length !== shape.rows * shape.columns) throw new InvalidMoveError("Board has an invalid size");
   if (!Number.isInteger(move)) throw new InvalidMoveError("Move must be an integer");
@@ -62,7 +72,7 @@ export function applyMove(type: GameType, board: string, player: Player, move: n
   return board.slice(0, cell) + String(player) + board.slice(cell + 1);
 }
 
-export function evaluateBoard(type: GameType, board: string): GameOutcome {
+export function evaluateBoard(type: TurnGameType, board: string): GameOutcome {
   const { rows, columns, lineLength } = SHAPES[type];
   const directions = [[0, 1], [1, 0], [1, 1], [1, -1]] as const;
   for (let row = 0; row < rows; row++) {

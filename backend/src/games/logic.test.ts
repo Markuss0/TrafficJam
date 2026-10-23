@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyMove, createBoard, evaluateBoard, InvalidMoveError, type GameType, type Player } from "./logic.js";
+import { applyMove, createBoard, evaluateBoard, InvalidMoveError, type TurnGameType as GameType, type Player } from "./logic.js";
 
 function play(type: GameType, moves: number[]): string {
   let board = createBoard(type);

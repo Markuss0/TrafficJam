@@ -9,8 +9,15 @@ export interface Game {
   status: GameStatus;
   inviterUserId: string;
   inviteeUserId: string;
-  /** Row by row: "." empty, "1" inviter, "2" invitee. */
+  /**
+   * Turn games: row by row, "." empty, "1" inviter, "2" invitee.
+   * Round games: two pick slots ("." open, "x" picked but hidden) followed by the revealed rounds.
+   */
   board: string;
+  /** Round games only: points so far. */
+  scores: { inviter: number; invitee: number } | null;
+  /** Plate duel only. `answer` stays null until both players answered that question. */
+  quiz: Array<{ code: string; options: string[]; answer: number | null }> | null;
   currentTurnUserId: string | null;
   winnerUserId: string | null;
   result: "win" | "draw" | null;

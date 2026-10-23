@@ -131,13 +131,15 @@ const sampleMessage = {
   conversationId,
   senderUserId: ownUserId,
   body: "Hallo",
+  kind: "text" as const,
   createdAt: "2030-01-01T00:00:00.000Z"
 };
 const sampleConversation = {
   id: conversationId,
   otherUser: { id: otherUserId, username: "Other" },
   createdAt: "2030-01-01T00:00:00.000Z",
-  lastMessage: null
+  lastMessage: null,
+  unreadCount: 2
 };
 const chatCalls: Array<{ method: string; args: unknown[] }> = [];
 const chat: ChatOperations = {
@@ -179,6 +181,9 @@ const chat: ChatOperations = {
     if (body === "blocked") throw new BlockedError("blocked");
     return { ...sampleMessage, body };
   },
+  async markConversationRead(_token, id) {
+    chatCalls.push({ method: "markRead", args: [id] });
+  },
   async blockUser(_token, userId) {
     chatCalls.push({ method: "blockUser", args: [userId] });
     if (userId === ownUserId) throw new InvalidTargetError("self");
@@ -203,6 +208,8 @@ const sampleGame: Game = {
   inviterUserId: ownUserId,
   inviteeUserId: otherUserId,
   board: ".........",
+  scores: null,
+  quiz: null,
   currentTurnUserId: ownUserId,
   winnerUserId: null,
   result: null,
@@ -696,6 +703,29 @@ test("POST /conversations/:id/games invites to a game", async () => {
   const body = await response.json() as { game: { status: string; type: string } };
   assert.equal(body.game.status, "invited");
   assert.deepEqual(gameCalls.at(-1), { method: "invite", args: [conversationId, "connect_four"] });
+});
+
+for (const type of ["rock_paper_scissors", "plate_duel"]) {
+  test(`POST /conversations/:id/games accepts ${type}`, async () => {
+    const response = await fetch(`${baseUrl}/conversations/${conversationId}/games`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ type })
+    });
+
+    assert.equal(response.status, 201);
+    assert.deepEqual(gameCalls.at(-1), { method: "invite", args: [conversationId, type] });
+  });
+}
+
+test("POST /conversations/:id/read marks the conversation as read", async () => {
+  const response = await fetch(`${baseUrl}/conversations/${conversationId}/read`, {
+    method: "POST",
+    headers: authHeaders
+  });
+
+  assert.equal(response.status, 204);
+  assert.deepEqual(chatCalls.at(-1), { method: "markRead", args: [conversationId] });
 });
 
 test("POST /conversations/:id/games rejects unknown games", async () => {

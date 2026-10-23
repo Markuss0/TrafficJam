@@ -3,7 +3,18 @@ import type { AuthOperations } from "../auth/types.js";
 import { requireConversationPartner } from "../chat/service.js";
 import { NotFoundError } from "../chat/types.js";
 import type { RealtimeEventBus } from "../realtime/events.js";
-import { applyMove, createBoard, evaluateBoard, type GameType, type Player } from "./logic.js";
+import type { ChatMessage } from "../chat/types.js";
+import { applyMove, createBoard, evaluateBoard, type GameType, isTurnGame, type Player } from "./logic.js";
+import {
+  applyPick,
+  completedRounds,
+  createQuiz,
+  createRoundBoard,
+  evaluateRounds,
+  maskPendingPicks,
+  type QuizQuestion,
+  scoreRounds
+} from "./rounds.js";
 import { type Game, type GameOperations, type GameStatus, GameStateError } from "./types.js";
 
 interface GameRow {
@@ -17,12 +28,20 @@ interface GameRow {
   current_turn_user_id: string | null;
   winner_user_id: string | null;
   move_count: number;
+  quiz: QuizQuestion[] | null;
   created_at: Date;
   updated_at: Date;
 }
 
 const GAME_COLUMNS = `id, conversation_id, game_type, status, inviter_user_id, invitee_user_id, board,
-  current_turn_user_id, winner_user_id, move_count, created_at, updated_at`;
+  current_turn_user_id, winner_user_id, move_count, quiz, created_at, updated_at`;
+
+const GAME_NAMES: Record<GameType, string> = {
+  tic_tac_toe: "Tic-Tac-Toe",
+  connect_four: "Vier gewinnt",
+  rock_paper_scissors: "Schere, Stein, Papier",
+  plate_duel: "Kennzeichen-Duell"
+};
 
 export class GameService implements GameOperations {
   constructor(
@@ -49,10 +68,14 @@ export class GameService implements GameOperations {
     const inviteeUserId = await requireConversationPartner(this.pool, user.id, conversationId);
     try {
       const result = await this.pool.query<GameRow>(
-        `INSERT INTO games (conversation_id, game_type, inviter_user_id, invitee_user_id, board)
-         VALUES ($1, $2, $3, $4, $5)
+        `INSERT INTO games (conversation_id, game_type, inviter_user_id, invitee_user_id, board, quiz)
+         VALUES ($1, $2, $3, $4, $5, $6)
          RETURNING ${GAME_COLUMNS}`,
-        [conversationId, type, user.id, inviteeUserId, createBoard(type)]
+        [
+          conversationId, type, user.id, inviteeUserId,
+          isTurnGame(type) ? createBoard(type) : createRoundBoard(),
+          type === "plate_duel" ? JSON.stringify(createQuiz()) : null
+        ]
       );
       const game = toGame(result.rows[0]!);
       this.realtimeEvents?.publishGameUpdated({ game, actorUsername: user.username, invited: true });
@@ -70,8 +93,9 @@ export class GameService implements GameOperations {
     return this.updateLocked(gameId, user.id, user.username, (row) => {
       if (row.status !== "invited") throw new GameStateError("Game is not waiting for an answer");
       if (row.invitee_user_id !== user.id) throw new GameStateError("Only the invited player can answer");
+      // Round games have no turns: both players pick at the same time.
       return accept
-        ? { status: "active", current_turn_user_id: row.inviter_user_id }
+        ? { status: "active", current_turn_user_id: isTurnGame(row.game_type) ? row.inviter_user_id : null }
         : { status: "declined", current_turn_user_id: null };
     });
   }
@@ -80,10 +104,25 @@ export class GameService implements GameOperations {
     const user = await this.auth.getProfile(accessToken);
     return this.updateLocked(gameId, user.id, user.username, (row) => {
       if (row.status !== "active") throw new GameStateError("Game is not active");
-      if (row.current_turn_user_id !== user.id) throw new GameStateError("It is not your turn");
       const player: Player = row.inviter_user_id === user.id ? 1 : 2;
-      const board = applyMove(row.game_type, row.board, player, move);
-      const outcome = evaluateBoard(row.game_type, board);
+      const type = row.game_type;
+      if (!isTurnGame(type)) {
+        const board = applyPick(type, row.board, player, move);
+        const outcome = evaluateRounds(type, board, row.quiz);
+        const finished = outcome.winner !== null || outcome.draw;
+        return {
+          board,
+          move_count: row.move_count + 1,
+          status: finished ? "finished" : "active",
+          winner_user_id: outcome.winner === null
+            ? null
+            : outcome.winner === 1 ? row.inviter_user_id : row.invitee_user_id,
+          current_turn_user_id: null
+        };
+      }
+      if (row.current_turn_user_id !== user.id) throw new GameStateError("It is not your turn");
+      const board = applyMove(type, row.board, player, move);
+      const outcome = evaluateBoard(type, board);
       const finished = outcome.winner !== null || outcome.draw;
       return {
         board,
@@ -122,6 +161,7 @@ export class GameService implements GameOperations {
   ): Promise<Game> {
     const client = await this.pool.connect();
     let game: Game;
+    let resultMessage: { message: ChatMessage; recipientUserId: string } | null = null;
     try {
       await client.query("BEGIN");
       const row = await lockGame(client, gameId, userId);
@@ -136,8 +176,12 @@ export class GameService implements GameOperations {
          RETURNING ${GAME_COLUMNS}`,
         [gameId, next.status, next.board, next.current_turn_user_id, next.winner_user_id, next.move_count]
       );
+      const stored = result.rows[0]!;
+      if (row.status !== "finished" && stored.status === "finished") {
+        resultMessage = await insertResultMessage(client, stored, userId);
+      }
       await client.query("COMMIT");
-      game = toGame(result.rows[0]!);
+      game = toGame(stored);
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;
@@ -145,8 +189,60 @@ export class GameService implements GameOperations {
       client.release();
     }
     this.realtimeEvents?.publishGameUpdated({ game, actorUsername: username, invited: false });
+    if (resultMessage) {
+      this.realtimeEvents?.publishMessageCreated({ ...resultMessage, senderUsername: username });
+    }
     return game;
   }
+}
+
+/** Writes the result of a finished game as a system message into the conversation. */
+async function insertResultMessage(
+  client: PoolClient,
+  row: GameRow,
+  actorUserId: string
+): Promise<{ message: ChatMessage; recipientUserId: string }> {
+  const names = await client.query<{ user_id: string; username: string }>(
+    "SELECT user_id, username FROM profiles WHERE user_id = ANY($1::uuid[])",
+    [[row.inviter_user_id, row.invitee_user_id]]
+  );
+  const nameOf = (id: string) => names.rows.find((entry) => entry.user_id === id)?.username ?? "?";
+  const name = GAME_NAMES[row.game_type];
+  let score = "";
+  if (!isTurnGame(row.game_type)) {
+    const [inviter, invitee] = scoreRounds(row.game_type, row.board, row.quiz);
+    const winnerIsInvitee = row.winner_user_id === row.invitee_user_id;
+    score = winnerIsInvitee ? ` ${invitee}:${inviter}` : ` ${inviter}:${invitee}`;
+  }
+  let body: string;
+  if (row.winner_user_id) {
+    const loser = row.winner_user_id === row.inviter_user_id ? row.invitee_user_id : row.inviter_user_id;
+    body = `${name}: ${nameOf(row.winner_user_id)} gewinnt${score} gegen ${nameOf(loser)}`;
+  } else {
+    body = `${name}: Unentschieden${score}`;
+  }
+  const inserted = await client.query<{ id: string; created_at: Date }>(
+    `WITH inserted AS (
+       INSERT INTO messages (conversation_id, sender_user_id, body, kind)
+       VALUES ($1, $2, $3, 'system')
+       RETURNING id, created_at
+     ), touched AS (
+       UPDATE conversations SET last_message_at = (SELECT created_at FROM inserted) WHERE id = $1
+     )
+     SELECT * FROM inserted`,
+    [row.conversation_id, actorUserId, body]
+  );
+  return {
+    recipientUserId: actorUserId === row.inviter_user_id ? row.invitee_user_id : row.inviter_user_id,
+    message: {
+      id: inserted.rows[0]!.id,
+      conversationId: row.conversation_id,
+      senderUserId: actorUserId,
+      body,
+      kind: "system",
+      createdAt: inserted.rows[0]!.created_at.toISOString()
+    }
+  };
 }
 
 async function lockGame(client: PoolClient, gameId: string, userId: string): Promise<GameRow> {
@@ -169,7 +265,13 @@ function toGame(row: GameRow): Game {
     status: row.status,
     inviterUserId: row.inviter_user_id,
     inviteeUserId: row.invitee_user_id,
-    board: row.board,
+    board: isTurnGame(row.game_type) ? row.board : maskPendingPicks(row.board),
+    scores: isTurnGame(row.game_type) ? null : toScores(row),
+    quiz: row.quiz?.map((question, index) => ({
+      code: question.code,
+      options: question.options,
+      answer: index < completedRounds(row.board) ? question.answer : null
+    })) ?? null,
     currentTurnUserId: row.current_turn_user_id,
     winnerUserId: row.winner_user_id,
     result: row.status !== "finished" ? null : row.winner_user_id ? "win" : "draw",
@@ -177,4 +279,10 @@ function toGame(row: GameRow): Game {
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString()
   };
+}
+
+function toScores(row: GameRow): Game["scores"] {
+  if (isTurnGame(row.game_type)) return null;
+  const [inviter, invitee] = scoreRounds(row.game_type, row.board, row.quiz);
+  return { inviter, invitee };
 }
