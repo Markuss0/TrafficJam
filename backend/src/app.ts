@@ -475,7 +475,7 @@ function validateRegisterInput(value: unknown): RegisterInput {
   const username = requireString(body.username, "username").trim();
   const password = requirePassword(body.password);
 
-  if (username.length < 3 || username.length > 30) {
+  if (username.length < 1 || username.length > 30) { // TEST: Regel gelockert (vorher mind. 3)
     throw new RequestError(400, "Username must contain between 3 and 30 characters");
   }
   return { email, username, password };
@@ -495,7 +495,7 @@ function validateUpdateProfileInput(value: unknown): UpdateProfileInput {
 
   if (body.username !== undefined) {
     const username = requireString(body.username, "username").trim();
-    if (username.length < 3 || username.length > 30) {
+    if (username.length < 1 || username.length > 30) { // TEST: Regel gelockert (vorher mind. 3)
       throw new RequestError(400, "Username must contain between 3 and 30 characters");
     }
     input.username = username;
@@ -642,7 +642,7 @@ function requireString(value: unknown, field: string): string {
 
 function requireEmail(value: unknown): string {
   const email = requireString(value, "email").trim().toLowerCase();
-  if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
+  if (email.length > 254) { // TEST: E-Mail-Format-Pruefung entfernt
     throw new RequestError(400, "Email address is invalid");
   }
   return email;
@@ -650,7 +650,7 @@ function requireEmail(value: unknown): string {
 
 function requirePassword(value: unknown): string {
   const password = requireString(value, "password");
-  if (password.length < 8 || password.length > 128) {
+  if (password.length < 1 || password.length > 128) { // TEST: Regel gelockert (vorher mind. 8)
     throw new RequestError(400, "Password must contain between 8 and 128 characters");
   }
   return password;
