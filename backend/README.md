@@ -73,3 +73,15 @@ Authorization: Bearer ACCESS_TOKEN
 
 Ein realer lokaler Authentifizierungs-Smoke-Test kann mit `npm run smoke:auth` gestartet
 werden. Sein temporäres Testkonto wird am Ende automatisch wieder gelöscht.
+
+## Deployment (Railway)
+
+`railway.json` baut mit `npm run build`, führt vor jedem Deploy die Migrationen aus und
+startet `node dist/index.js` mit Health-Check auf `/health`. Im Railway-Service als Root
+Directory `backend` setzen und diese Variablen eintragen:
+
+- `DATABASE_URL` – Verweis auf die PostGIS-Datenbank, z. B. `${{Postgres.DATABASE_URL}}`
+- `HOST=0.0.0.0` (Railway setzt `PORT` selbst)
+- optional `DB_SSL=true`, falls die Datenbank nur per SSL erreichbar ist
+
+Ohne `FIREBASE_PROJECT_ID` läuft der Server ohne Push-Benachrichtigungen.

@@ -5,13 +5,13 @@
   "description": "Backend for the Traffic Jam mobile app",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.9"
   },
   "scripts": {
     "build": "tsc",
-    "migrate:up": "npm run build && node --env-file=.env dist/db/migrate.js",
-    "smoke:auth": "npm run build && node --env-file=.env dist/auth/smoke.js",
-    "start": "node --env-file=.env dist/index.js",
+    "migrate:up": "npm run build && node --env-file-if-exists=.env dist/db/migrate.js",
+    "smoke:auth": "npm run build && node --env-file-if-exists=.env dist/auth/smoke.js",
+    "start": "node --env-file-if-exists=.env dist/index.js",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test dist/**/*.test.js"
   },

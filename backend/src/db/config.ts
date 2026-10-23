@@ -7,6 +7,13 @@ function required(environment: NodeJS.ProcessEnv, name: string): string {
 }
 
 export function loadDatabaseConfig(environment: NodeJS.ProcessEnv = process.env): ClientConfig {
+  // Hosting providers such as Railway hand out a single connection URL.
+  const databaseUrl = environment.DATABASE_URL?.trim();
+  if (databaseUrl) {
+    const ssl = environment.DB_SSL === "true" ? { rejectUnauthorized: false } : undefined;
+    return ssl ? { connectionString: databaseUrl, ssl } : { connectionString: databaseUrl };
+  }
+
   const portValue = environment.DB_PORT ?? "5432";
   const port = Number.parseInt(portValue, 10);
 

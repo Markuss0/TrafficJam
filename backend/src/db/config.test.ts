@@ -20,6 +20,18 @@ test("loads database configuration from environment variables", () => {
   });
 });
 
+test("prefers DATABASE_URL over separate variables", () => {
+  const url = "postgresql://user:secret@db.internal:5432/railway";
+
+  assert.deepEqual(loadDatabaseConfig({ DATABASE_URL: url, DB_NAME: "ignored" }), {
+    connectionString: url
+  });
+  assert.deepEqual(loadDatabaseConfig({ DATABASE_URL: url, DB_SSL: "true" }), {
+    connectionString: url,
+    ssl: { rejectUnauthorized: false }
+  });
+});
+
 test("rejects an invalid database port", () => {
   assert.throws(
     () => loadDatabaseConfig({
