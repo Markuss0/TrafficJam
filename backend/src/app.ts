@@ -10,7 +10,8 @@ import {
   RegistrationConflictError,
   UnauthorizedError,
   PendingMessageRequestError,
-  DriverNotAvailableError
+  DriverNotAvailableError,
+  ChatRequestsDisabledError
 } from "./auth/types.js";
 import {
   type ChatOperations,
@@ -32,7 +33,8 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3
 const MAX_MESSAGE_LENGTH = 1000;
 const DEFAULT_MESSAGE_PAGE_SIZE = 30;
 const MAX_MESSAGE_PAGE_SIZE = 100;
-const REPORT_REASONS = new Set(["spam", "harassment", "inappropriate", "other"]);
+const PLATE_DISTRICT_PATTERN = /^[A-ZÄÖÜ]{1,3}$/;
+const REPORT_REASONS =new Set(["spam", "harassment", "inappropriate", "other"]);
 
 export interface AppDependencies {
   auth?: AuthOperations;
@@ -79,6 +81,8 @@ export function createApp(dependencies: AppDependencies = {}): Server {
         sendJson(response, 409, { error: "A pending message request already exists" });
       } else if (error instanceof DriverNotAvailableError) {
         sendJson(response, 409, { error: "Driver is no longer available nearby" });
+      } else if (error instanceof ChatRequestsDisabledError) {
+        sendJson(response, 409, { error: "Driver does not accept chat requests", code: "chat_requests_disabled" });
       } else if (error instanceof NotFoundError) {
         sendJson(response, 404, { error: "Not found" });
       } else if (error instanceof BlockedError) {
@@ -509,19 +513,45 @@ function validateUpdateProfileInput(value: unknown): UpdateProfileInput {
   }
 
   if (body.nearbyRadiusMeters !== undefined) {
-    if (body.nearbyRadiusMeters !== 250 &&
-        body.nearbyRadiusMeters !== 500 &&
-        body.nearbyRadiusMeters !== 1000) {
-      throw new RequestError(400, "nearbyRadiusMeters must be 250, 500 or 1000");
+    if (typeof body.nearbyRadiusMeters !== "number" || !Number.isInteger(body.nearbyRadiusMeters) ||
+        body.nearbyRadiusMeters < 250 || body.nearbyRadiusMeters > 50_000) {
+      throw new RequestError(400, "nearbyRadiusMeters must be between 250 and 50000");
     }
     input.nearbyRadiusMeters = body.nearbyRadiusMeters;
   }
 
-  if (input.username === undefined && input.visibilityEnabled === undefined &&
-      input.nearbyRadiusMeters === undefined) {
+  if (body.chatRequestsEnabled !== undefined) {
+    if (typeof body.chatRequestsEnabled !== "boolean") {
+      throw new RequestError(400, "chatRequestsEnabled must be a boolean");
+    }
+    input.chatRequestsEnabled = body.chatRequestsEnabled;
+  }
+
+  if (body.car !== undefined) input.car = optionalProfileText(body.car, "car", 40);
+  if (body.statusText !== undefined) input.statusText = optionalProfileText(body.statusText, "statusText", 80);
+  if (body.plateDistrict !== undefined) {
+    const district = optionalProfileText(body.plateDistrict, "plateDistrict", 3)?.toUpperCase() ?? null;
+    if (district !== null && !PLATE_DISTRICT_PATTERN.test(district)) {
+      throw new RequestError(400, "plateDistrict must contain 1 to 3 letters");
+    }
+    input.plateDistrict = district;
+  }
+
+  if (Object.keys(input).length === 0) {
     throw new RequestError(400, "At least one profile field must be provided");
   }
   return input;
+}
+
+/** Trims the value; an empty string or null clears the field. */
+function optionalProfileText(value: unknown, field: string, maximumLength: number): string | null {
+  if (value === null) return null;
+  if (typeof value !== "string") throw new RequestError(400, `${field} must be a string or null`);
+  const text = value.trim();
+  if (text.length > maximumLength) {
+    throw new RequestError(400, `${field} must contain at most ${maximumLength} characters`);
+  }
+  return text.length === 0 ? null : text;
 }
 
 function validateDriverLocationInput(value: unknown): DriverLocationInput {

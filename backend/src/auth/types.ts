@@ -14,7 +14,12 @@ export interface AuthenticatedUser {
   email: string;
   username: string;
   visibilityEnabled: boolean;
-  nearbyRadiusMeters: 250 | 500 | 1000;
+  nearbyRadiusMeters: number;
+  chatRequestsEnabled: boolean;
+  car: string | null;
+  /** German licence plate district code such as "M" or "HH". */
+  plateDistrict: string | null;
+  statusText: string | null;
 }
 
 export interface AuthResult {
@@ -26,7 +31,12 @@ export interface AuthResult {
 export interface UpdateProfileInput {
   username?: string;
   visibilityEnabled?: boolean;
-  nearbyRadiusMeters?: 250 | 500 | 1000;
+  nearbyRadiusMeters?: number;
+  chatRequestsEnabled?: boolean;
+  /** null clears the field. */
+  car?: string | null;
+  plateDistrict?: string | null;
+  statusText?: string | null;
 }
 
 export interface ProfileImage {
@@ -52,6 +62,12 @@ export interface NearbyDriver {
   approximateDistanceMeters: number;
   bearingDegrees: number | null;
   motionState: "stationary" | "driving";
+  /** False when the last position is older than 90 seconds (still listed for a few minutes). */
+  online: boolean;
+  chatRequestsEnabled: boolean;
+  car: string | null;
+  plateDistrict: string | null;
+  statusText: string | null;
   updatedAt: string;
 }
 
@@ -91,3 +107,4 @@ export class UnauthorizedError extends Error {}
 export class ProfileConflictError extends Error {}
 export class PendingMessageRequestError extends Error {}
 export class DriverNotAvailableError extends Error {}
+export class ChatRequestsDisabledError extends Error {}

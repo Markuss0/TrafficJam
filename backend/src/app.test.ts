@@ -28,7 +28,8 @@ const auth: AuthOperations = {
         email: input.email,
         username: input.username,
         visibilityEnabled: true,
-        nearbyRadiusMeters: 500
+        nearbyRadiusMeters: 500,
+        chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null
       },
       accessToken: "test-token",
       expiresAt: "2030-01-01T00:00:00.000Z"
@@ -41,7 +42,8 @@ const auth: AuthOperations = {
         email: input.email,
         username: "TestDriver",
         visibilityEnabled: true,
-        nearbyRadiusMeters: 500
+        nearbyRadiusMeters: 500,
+        chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null
       },
       accessToken: "test-token",
       expiresAt: "2030-01-01T00:00:00.000Z"
@@ -53,7 +55,8 @@ const auth: AuthOperations = {
       email: "driver@example.com",
       username: "TestDriver",
       visibilityEnabled: true,
-      nearbyRadiusMeters: 500
+      nearbyRadiusMeters: 500,
+        chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null
     };
   },
   async updateProfile(_token, input) {
@@ -62,7 +65,11 @@ const auth: AuthOperations = {
       email: "driver@example.com",
       username: input.username ?? "TestDriver",
       visibilityEnabled: input.visibilityEnabled ?? true,
-      nearbyRadiusMeters: input.nearbyRadiusMeters ?? 500
+      nearbyRadiusMeters: input.nearbyRadiusMeters ?? 500,
+      chatRequestsEnabled: input.chatRequestsEnabled ?? true,
+      car: input.car ?? null,
+      plateDistrict: input.plateDistrict ?? null,
+      statusText: input.statusText ?? null
     };
   },
   async getProfileImage() {
@@ -89,6 +96,11 @@ const auth: AuthOperations = {
       approximateDistanceMeters: 100,
       bearingDegrees: 90,
       motionState: "driving",
+      online: true,
+      chatRequestsEnabled: true,
+      car: "VW Golf",
+      plateDistrict: "W",
+      statusText: null,
       updatedAt: "2030-01-01T00:00:00.000Z"
     }];
   },
@@ -359,6 +371,48 @@ test("PATCH /me updates visibility for an authenticated user", async () => {
   assert.equal(response.status, 200);
   const body = await response.json() as { user: { visibilityEnabled: boolean } };
   assert.equal(body.user.visibilityEnabled, false);
+});
+
+test("PATCH /me accepts car, plate district, status, wide radius and the chat request switch", async () => {
+  const response = await fetch(`${baseUrl}/me`, {
+    method: "PATCH",
+    headers: {
+      authorization: `Bearer ${"a".repeat(43)}`,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({
+      car: "  VW Golf ",
+      plateDistrict: "hh",
+      statusText: "",
+      nearbyRadiusMeters: 25_000,
+      chatRequestsEnabled: false
+    })
+  });
+
+  assert.equal(response.status, 200);
+  const body = await response.json() as {
+    user: { car: string; plateDistrict: string; statusText: string | null; nearbyRadiusMeters: number;
+      chatRequestsEnabled: boolean };
+  };
+  assert.equal(body.user.car, "VW Golf");
+  assert.equal(body.user.plateDistrict, "HH");
+  assert.equal(body.user.statusText, null);
+  assert.equal(body.user.nearbyRadiusMeters, 25_000);
+  assert.equal(body.user.chatRequestsEnabled, false);
+});
+
+test("PATCH /me rejects invalid plate districts and radius values", async () => {
+  for (const payload of [{ plateDistrict: "M1" }, { nearbyRadiusMeters: 60_000 }, { car: "x".repeat(41) }]) {
+    const response = await fetch(`${baseUrl}/me`, {
+      method: "PATCH",
+      headers: {
+        authorization: `Bearer ${"a".repeat(43)}`,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    });
+    assert.equal(response.status, 400);
+  }
 });
 
 test("GET /nearby-drivers returns only the service result", async () => {

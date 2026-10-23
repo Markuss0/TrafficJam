@@ -16,6 +16,7 @@ import {
   ProfileConflictError,
   PendingMessageRequestError,
   DriverNotAvailableError,
+  ChatRequestsDisabledError,
   RegistrationConflictError,
   UnauthorizedError
 } from "./types.js";
@@ -30,8 +31,15 @@ interface UserRow {
   password_hash: string;
   username: string;
   visibility_enabled: boolean;
-  nearby_radius_meters: 250 | 500 | 1000;
+  nearby_radius_meters: number;
+  chat_requests_enabled: boolean;
+  car: string | null;
+  plate_district: string | null;
+  status_text: string | null;
 }
+
+const PROFILE_COLUMNS = `p.username, p.visibility_enabled, p.nearby_radius_meters,
+  p.chat_requests_enabled, p.car, p.plate_district, p.status_text`;
 
 export class AuthService implements AuthOperations {
   constructor(
@@ -56,14 +64,10 @@ export class AuthService implements AuthOperations {
       const user = userResult.rows[0];
       if (!user) throw new Error("User insert returned no row");
 
-      const profileResult = await client.query<{
-        username: string;
-        visibility_enabled: boolean;
-        nearby_radius_meters: 250 | 500 | 1000;
-      }>(
-        `INSERT INTO profiles (user_id, username)
+      const profileResult = await client.query<Omit<UserRow, "id" | "email" | "password_hash">>(
+        `INSERT INTO profiles AS p (user_id, username)
          VALUES ($1, $2)
-         RETURNING username, visibility_enabled, nearby_radius_meters`,
+         RETURNING ${PROFILE_COLUMNS}`,
         [user.id, username]
       );
       const profile = profileResult.rows[0];
@@ -73,13 +77,7 @@ export class AuthService implements AuthOperations {
       await client.query("COMMIT");
 
       return {
-        user: {
-          id: user.id,
-          email: user.email,
-          username: profile.username,
-          visibilityEnabled: profile.visibility_enabled,
-          nearbyRadiusMeters: profile.nearby_radius_meters
-        },
+        user: toAuthenticatedUser({ ...profile, id: user.id, email: user.email, password_hash: "" }),
         ...session
       };
     } catch (error) {
@@ -98,8 +96,7 @@ export class AuthService implements AuthOperations {
 
   async login(input: LoginInput): Promise<AuthResult> {
     const result = await this.pool.query<UserRow>(
-      `SELECT u.id, u.email, u.password_hash, p.username, p.visibility_enabled,
-              p.nearby_radius_meters
+      `SELECT u.id, u.email, u.password_hash, ${PROFILE_COLUMNS}
        FROM users u
        JOIN profiles p ON p.user_id = u.id
        WHERE lower(u.email) = lower($1)`,
@@ -116,16 +113,7 @@ export class AuthService implements AuthOperations {
     }
 
     const session = await createSession(this.pool, user.id);
-    return {
-      user: {
-        id: user.id,
-        email: user.email,
-        username: user.username,
-        visibilityEnabled: user.visibility_enabled,
-        nearbyRadiusMeters: user.nearby_radius_meters
-      },
-      ...session
-    };
+    return { user: toAuthenticatedUser(user), ...session };
   }
 
   async getProfile(accessToken: string): Promise<AuthenticatedUser> {
@@ -141,12 +129,21 @@ export class AuthService implements AuthOperations {
          SET username = COALESCE($2, p.username),
              visibility_enabled = COALESCE($3, p.visibility_enabled),
              nearby_radius_meters = COALESCE($4, p.nearby_radius_meters),
+             chat_requests_enabled = COALESCE($5, p.chat_requests_enabled),
+             car = CASE WHEN $6::boolean THEN $7 ELSE p.car END,
+             plate_district = CASE WHEN $8::boolean THEN $9 ELSE p.plate_district END,
+             status_text = CASE WHEN $10::boolean THEN $11 ELSE p.status_text END,
              updated_at = now()
          FROM users u
          WHERE p.user_id = $1 AND u.id = p.user_id
-         RETURNING u.id, u.email, '' AS password_hash, p.username, p.visibility_enabled,
-                   p.nearby_radius_meters`,
-        [user.id, input.username ?? null, input.visibilityEnabled ?? null, input.nearbyRadiusMeters ?? null]
+         RETURNING u.id, u.email, '' AS password_hash, ${PROFILE_COLUMNS}`,
+        [
+          user.id, input.username ?? null, input.visibilityEnabled ?? null,
+          input.nearbyRadiusMeters ?? null, input.chatRequestsEnabled ?? null,
+          input.car !== undefined, input.car ?? null,
+          input.plateDistrict !== undefined, input.plateDistrict ?? null,
+          input.statusText !== undefined, input.statusText ?? null
+        ]
       );
       const updated = result.rows[0];
       if (!updated) throw new UnauthorizedError("Invalid or expired access token");
@@ -247,6 +244,11 @@ export class AuthService implements AuthOperations {
       approximate_distance_meters: number;
       bearing_degrees: number | null;
       motion_state: "stationary" | "driving";
+      online: boolean;
+      chat_requests_enabled: boolean;
+      car: string | null;
+      plate_district: string | null;
+      status_text: string | null;
       updated_at: Date;
     }>(
       `SELECT p.user_id AS id,
@@ -266,6 +268,8 @@ export class AuthService implements AuthOperations {
                 AS approximate_distance_meters,
               l.bearing_degrees::float8 AS bearing_degrees,
               l.motion_state,
+              l.updated_at >= now() - interval '90 seconds' AS online,
+              p.chat_requests_enabled, p.car, p.plate_district, p.status_text,
               l.updated_at
        FROM current_driver_locations own
        JOIN profiles own_profile ON own_profile.user_id = own.user_id
@@ -274,7 +278,8 @@ export class AuthService implements AuthOperations {
        WHERE own.user_id = $1
          AND own.updated_at >= now() - interval '90 seconds'
          AND p.visibility_enabled = true
-         AND l.updated_at >= now() - interval '90 seconds'
+         -- Recently seen drivers stay listed as offline for a few minutes.
+         AND l.updated_at >= now() - interval '10 minutes'
          AND NOT EXISTS (
            SELECT 1 FROM user_blocks b
            WHERE (b.blocker_user_id = own.user_id AND b.blocked_user_id = l.user_id)
@@ -304,6 +309,11 @@ export class AuthService implements AuthOperations {
       approximateDistanceMeters: Math.max(50, row.approximate_distance_meters),
       bearingDegrees: row.bearing_degrees,
       motionState: row.motion_state,
+      online: row.online,
+      chatRequestsEnabled: row.chat_requests_enabled,
+      car: row.car,
+      plateDistrict: row.plate_district,
+      statusText: row.status_text,
       updatedAt: row.updated_at.toISOString()
     }));
   }
@@ -328,6 +338,7 @@ export class AuthService implements AuthOperations {
            AND own.updated_at >= now() - interval '90 seconds'
            AND target.updated_at >= now() - interval '90 seconds'
            AND target_profile.visibility_enabled = true
+           AND target_profile.chat_requests_enabled = true
            AND NOT EXISTS (
              SELECT 1 FROM user_blocks b
              WHERE (b.blocker_user_id = own.user_id AND b.blocked_user_id = target.user_id)
@@ -348,7 +359,16 @@ export class AuthService implements AuthOperations {
         [user.id, recipientUserId]
       );
       const request = result.rows[0];
-      if (!request) throw new DriverNotAvailableError("Driver is no longer nearby");
+      if (!request) {
+        const target = await this.pool.query<{ chat_requests_enabled: boolean }>(
+          "SELECT chat_requests_enabled FROM profiles WHERE user_id = $1",
+          [recipientUserId]
+        );
+        if (target.rows[0]?.chat_requests_enabled === false) {
+          throw new ChatRequestsDisabledError("Driver does not accept chat requests");
+        }
+        throw new DriverNotAvailableError("Driver is no longer nearby");
+      }
       const createdRequest: MessageRequest = {
         id: request.id,
         recipientUserId: request.recipient_user_id,
@@ -401,8 +421,7 @@ export class AuthService implements AuthOperations {
 
   private async findActiveUser(accessToken: string): Promise<AuthenticatedUser> {
     const result = await this.pool.query<UserRow>(
-      `SELECT u.id, u.email, u.password_hash, p.username, p.visibility_enabled,
-              p.nearby_radius_meters
+      `SELECT u.id, u.email, u.password_hash, ${PROFILE_COLUMNS}
        FROM auth_sessions s
        JOIN users u ON u.id = s.user_id
        JOIN profiles p ON p.user_id = u.id
@@ -444,6 +463,10 @@ function toAuthenticatedUser(user: UserRow): AuthenticatedUser {
     email: user.email,
     username: user.username,
     visibilityEnabled: user.visibility_enabled,
-    nearbyRadiusMeters: user.nearby_radius_meters
+    nearbyRadiusMeters: user.nearby_radius_meters,
+    chatRequestsEnabled: user.chat_requests_enabled,
+    car: user.car,
+    plateDistrict: user.plate_district,
+    statusText: user.status_text
   };
 }
