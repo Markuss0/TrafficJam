@@ -1,0 +1,50 @@
+# Phase 5 – Stau-Gruppen: Stand
+
+Stand: 24.10.2026
+
+## Prüfstatus
+
+- Backend `npm.cmd test`: 83 grün, 2 rot (die bekannten `TEST:`-Lockerungen in `app.ts`).
+- Migration 000014 lokal angewendet.
+- Android `testDebugUnitTest assembleDebug` grün, App auf dem Galaxy S21+ installiert.
+- Auf dem Handy gesehen: rotes Banner „Du stehst im Stau“, rote Blase „Stau · 7“ auf der Karte.
+  Die Kamera zentrierte nach einem Neustart nicht; ist behoben, aber noch nicht erneut am Handy geprüft
+  (Handy war gesperrt).
+
+## Erledigt
+
+Backend
+- `current_driver_locations.slow_since` (seit wann langsamer als 10 km/h).
+- Erkennung alle 30 s (`src/jams/detection-job.ts`, Logik `src/jams/cluster.ts`):
+  aktive, sichtbare Fahrer, mindestens 3 Minuten langsam, max. 1 km Abstand zueinander
+  und zum Mittelpunkt, ähnliche Richtung, ab 3 Fahrern. Gruppen-ID bleibt stabil
+  (Zuordnung über gemeinsame Mitglieder, sonst Mittelpunkt < 1,5 km). Auflösung nach 3 Minuten
+  unter der Schwelle.
+- Tabellen `jam_groups`, `jam_group_members`, `jam_group_messages`; nach außen nur grobe
+  Positionen (ca. 100 m).
+- Automatischer Beitritt mit Systemnachricht und Push („Du stehst im Stau“), Verlassen ohne
+  automatischen Wiederbeitritt, manueller Beitritt über die Karte.
+- REST `/jam-groups`, `/jam-groups/:id`, `/join`, `/leave`, `/messages`; Socket.IO
+  `jam-message:created`, `jam:joined`. Blockierte Nutzer sehen sich gegenseitig nicht.
+
+Android
+- Rotes Banner „Du stehst im Stau“ mit Ort, Länge, ⌀ Tempo, „seit X Min.“ und Button „Gruppe“;
+  sonst „Freie Fahrt · Nächster Stau: … in X km“.
+- Stau als rote, halbtransparente Linie plus rote Blase „Stau · N“; Antippen öffnet Sheet mit
+  Kennzahlen, Avataren und „Gruppe beitreten/öffnen“.
+- Ortsname über den Geocoder des Handys („Stau auf … bei …“).
+- Chats-Tab: Abschnitt „Stau-Gruppen · automatisch“.
+- Gruppenchat mit Kopf „Verlassen“, Name + Entfernung des Absenders, Fahrsperre.
+- Filter-Chip „Steht im Stau“ zeigt Fahrer im Stillstand oder in einer Stau-Gruppe.
+
+## Testdaten
+
+`cd backend` → `npm.cmd run dev:jam-seed` setzt 5 Test-Fahrer „Test-Stau 1–5“ langsam neben den
+zuletzt aktiven Fahrer und hält sie aktiv. Entfernen: `npm.cmd run dev:jam-seed -- --remove`.
+
+## Offen
+
+- Kamera-Fix und Gruppenchat am Handy nochmal ansehen.
+- Ungelesen-Zähler für Stau-Gruppen (bisher nur für private Chats).
+- Push-Tipp „Du stehst im Stau“ öffnet bisher nur die App, nicht direkt die Gruppe.
+- Später: Sprachnachrichten während der Fahrt.

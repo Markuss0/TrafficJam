@@ -39,8 +39,8 @@ Android
 ## Offen
 
 - Mit zweitem Gerät testen: Fahrer-Marker, Sheet, Anfragen, Spiele zu zweit; danach Feinschliff.
-- Kennzeichen-Liste ist deutsch; falls Österreich gewünscht ist, in `rounds.ts` tauschen.
-- Später, eigene Schritte: automatische Stau-Gruppen mit roter Stau-Markierung (Phase 5),
+- Kennzeichen-Duell: Österreich (50 %) plus Nachbarländer und Länderkennzeichen (`backend/src/games/plates.ts`).
+- Stau-Gruppen (Phase 5): siehe docs/phase5-stand.md. Später:
   Sprachnachrichten während der Fahrt.
 
 ## Nächster Schritt
