@@ -53,6 +53,13 @@ export class TrafficJamSocketServer {
         this.io
           .to([userRoom(event.game.inviterUserId), userRoom(event.game.inviteeUserId)])
           .emit("game:updated", event.game);
+      }),
+      events.onJamMessageCreated((event) => {
+        if (event.recipientUserIds.length === 0) return;
+        this.io.to(event.recipientUserIds.map(userRoom)).emit("jam-message:created", event.message);
+      }),
+      events.onJamJoined((event) => {
+        this.io.to(userRoom(event.userId)).emit("jam:joined", { groupId: event.groupId, groupName: event.groupName });
       })
     ];
   }

@@ -22,6 +22,7 @@ import {
 } from "./types.js";
 import type { RealtimeEventBus } from "../realtime/events.js";
 
+const SLOW_SPEED_METERS_PER_SECOND = 10 / 3.6;
 const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1_000;
 const DUMMY_PASSWORD_HASH = `scrypt$v1$16384$8$1$${"00".repeat(16)}$${"00".repeat(64)}`;
 
@@ -206,9 +207,10 @@ export class AuthService implements AuthOperations {
     await this.pool.query(
       `INSERT INTO current_driver_locations (
          user_id, position, accuracy_meters, speed_meters_per_second,
-         bearing_degrees, motion_state, measured_at, updated_at
+         bearing_degrees, motion_state, measured_at, updated_at, slow_since
        ) VALUES (
-         $1, ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography, $4, $5, $6, $7, $8, now()
+         $1, ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography, $4, $5, $6, $7, $8, now(),
+         CASE WHEN $9::boolean THEN now() END
        )
        ON CONFLICT (user_id) DO UPDATE SET
          position = EXCLUDED.position,
@@ -217,12 +219,16 @@ export class AuthService implements AuthOperations {
          bearing_degrees = EXCLUDED.bearing_degrees,
          motion_state = EXCLUDED.motion_state,
          measured_at = EXCLUDED.measured_at,
-         updated_at = now()`,
+         updated_at = now(),
+         slow_since = CASE WHEN $9::boolean
+           THEN COALESCE(current_driver_locations.slow_since, now()) END`,
       [
         user.id, input.longitude, input.latitude, input.accuracyMeters,
         input.speedMetersPerSecond ?? null,
         input.accuracyMeters <= 25 ? input.bearingDegrees ?? null : null,
-        input.motionState, input.measuredAt
+        input.motionState, input.measuredAt,
+        // Slower than 10 km/h counts as "in a jam" for the jam group detection.
+        input.motionState === "stationary" || (input.speedMetersPerSecond ?? Infinity) < SLOW_SPEED_METERS_PER_SECOND
       ]
     );
   }

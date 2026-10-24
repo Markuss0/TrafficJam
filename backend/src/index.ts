@@ -2,6 +2,8 @@ import { createApp } from "./app.js";
 import { AuthService } from "./auth/service.js";
 import { ChatService } from "./chat/service.js";
 import { GameService } from "./games/service.js";
+import { JamService } from "./jams/service.js";
+import { JamDetectionJob } from "./jams/detection-job.js";
 import { loadServerConfig } from "./config.js";
 import { createDatabasePool } from "./db/pool.js";
 import { LocationCleanupJob } from "./db/location-cleanup.js";
@@ -15,7 +17,8 @@ const realtimeEvents = new RealtimeEventBus();
 const authService = new AuthService(pool, realtimeEvents);
 const chatService = new ChatService(pool, authService, realtimeEvents);
 const gameService = new GameService(pool, authService, realtimeEvents);
-const server = createApp({ auth: authService, chat: chatService, games: gameService });
+const jamService = new JamService(pool, authService, realtimeEvents);
+const server = createApp({ auth: authService, chat: chatService, games: gameService, jams: jamService });
 const socketServer = new TrafficJamSocketServer(server, authService, realtimeEvents);
 const pushNotifications = PushNotificationService.create(pool);
 realtimeEvents.onMessageRequestCreated((event) => {
@@ -39,7 +42,13 @@ realtimeEvents.onMessageCreated((event) => {
     .sendNewMessage(event.recipientUserId, event.message.conversationId, event.senderUsername, preview)
     .catch((error) => console.error("Could not send push notification", error));
 });
+realtimeEvents.onJamJoined((event) => {
+  void pushNotifications.sendJamJoined(event.userId, event.groupId, event.groupName)
+    .catch((error) => console.error("Could not send push notification", error));
+});
 const locationCleanup = new LocationCleanupJob(pool);
+const jamDetection = new JamDetectionJob(jamService);
+jamDetection.start();
 
 locationCleanup.start();
 
@@ -50,6 +59,7 @@ server.listen(config.port, config.host, () => {
 function shutDown(signal: string): void {
   console.log(`${signal} received, shutting down`);
   locationCleanup.stop();
+  jamDetection.stop();
   socketServer.stop();
   server.close(async (error) => {
     if (error) {

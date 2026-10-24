@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import type { ChatMessage } from "../chat/types.js";
 import type { Game } from "../games/types.js";
+import type { JamMessage } from "../jams/types.js";
 
 export interface IncomingMessageRequest {
   id: string;
@@ -41,6 +42,17 @@ export interface GameUpdatedEvent {
   invited: boolean;
 }
 
+export interface JamMessageCreatedEvent {
+  recipientUserIds: string[];
+  message: JamMessage;
+}
+
+export interface JamJoinedEvent {
+  userId: string;
+  groupId: string;
+  groupName: string;
+}
+
 export class RealtimeEventBus {
   private readonly emitter = new EventEmitter();
 
@@ -78,5 +90,24 @@ export class RealtimeEventBus {
   onGameUpdated(listener: (event: GameUpdatedEvent) => void): () => void {
     this.emitter.on("game-updated", listener);
     return () => this.emitter.off("game-updated", listener);
+  }
+
+  publishJamMessageCreated(event: JamMessageCreatedEvent): void {
+    this.emitter.emit("jam-message-created", event);
+  }
+
+  onJamMessageCreated(listener: (event: JamMessageCreatedEvent) => void): () => void {
+    this.emitter.on("jam-message-created", listener);
+    return () => this.emitter.off("jam-message-created", listener);
+  }
+
+  /** A driver was added to a jam group automatically. */
+  publishJamJoined(event: JamJoinedEvent): void {
+    this.emitter.emit("jam-joined", event);
+  }
+
+  onJamJoined(listener: (event: JamJoinedEvent) => void): () => void {
+    this.emitter.on("jam-joined", listener);
+    return () => this.emitter.off("jam-joined", listener);
   }
 }

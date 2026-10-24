@@ -1,0 +1,50 @@
+import type { ChatUser } from "../chat/types.js";
+
+export type JamMembership = "member" | "left" | "none";
+
+export interface JamGroupSummary {
+  id: string;
+  name: string;
+  /** Coarse (about 100 m) center and line along the jam. */
+  centerLatitude: number;
+  centerLongitude: number;
+  path: Array<[number, number]>;
+  memberCount: number;
+  lengthMeters: number;
+  averageSpeedKmh: number;
+  startedAt: string;
+  /** Approximate distance from the requesting driver, null without a current position. */
+  distanceMeters: number | null;
+  membership: JamMembership;
+  /** Visible members (blocked users removed). */
+  members: ChatUser[];
+}
+
+export interface JamMessage {
+  id: string;
+  groupId: string;
+  senderUserId: string;
+  senderUsername: string;
+  body: string;
+  kind: "text" | "system";
+  createdAt: string;
+  /** Approximate distance between sender and reader, filled per reader. */
+  senderDistanceMeters: number | null;
+}
+
+export interface JamMessagePage {
+  messages: JamMessage[];
+  nextBefore: string | null;
+}
+
+export interface JamOperations {
+  listJamGroups(accessToken: string): Promise<JamGroupSummary[]>;
+  getJamGroup(accessToken: string, groupId: string): Promise<JamGroupSummary>;
+  joinJamGroup(accessToken: string, groupId: string): Promise<JamGroupSummary>;
+  leaveJamGroup(accessToken: string, groupId: string): Promise<void>;
+  getJamMessages(accessToken: string, groupId: string, options: { before?: string; limit: number }): Promise<JamMessagePage>;
+  sendJamMessage(accessToken: string, groupId: string, body: string): Promise<JamMessage>;
+}
+
+/** The user is not (or no longer) a member of this jam group. */
+export class NotJamMemberError extends Error {}

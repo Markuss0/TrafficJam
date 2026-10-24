@@ -1,0 +1,362 @@
+import type { Pool, PoolClient } from "pg";
+import type { AuthOperations } from "../auth/types.js";
+import { NotFoundError } from "../chat/types.js";
+import type { RealtimeEventBus } from "../realtime/events.js";
+import { coarse, distanceMeters, findJamClusters, type JamCluster, type SlowDriver } from "./cluster.js";
+import {
+  type JamGroupSummary,
+  type JamMembership,
+  type JamMessage,
+  type JamMessagePage,
+  type JamOperations,
+  NotJamMemberError
+} from "./types.js";
+
+/** Drivers must be slow this long before they count for a jam. */
+const SLOW_FOR = "3 minutes";
+/** A group without enough slow members is dissolved after this time. */
+const DISSOLVE_AFTER = "3 minutes";
+/** Jams within this distance are listed (also used for "Nächster Stau in X km"). */
+const LIST_RADIUS_METERS = 50_000;
+const MATCH_DISTANCE_METERS = 1_500;
+
+// $1 is the reading user; `other` is the SQL expression of the other user.
+function noBlockBetween(other: string): string {
+  return `NOT EXISTS (
+    SELECT 1 FROM user_blocks b
+    WHERE (b.blocker_user_id = $1 AND b.blocked_user_id = ${other})
+       OR (b.blocker_user_id = ${other} AND b.blocked_user_id = $1)
+  )`;
+}
+
+interface GroupRow {
+  id: string;
+  name: string;
+  center_latitude: number;
+  center_longitude: number;
+  path: Array<[number, number]>;
+  member_count: number;
+  length_meters: number;
+  average_speed_kmh: number;
+  started_at: Date;
+  distance_meters: number | null;
+  membership: JamMembership;
+  members: Array<{ id: string; username: string }> | null;
+}
+
+interface MessageRow {
+  id: string;
+  group_id: string;
+  sender_user_id: string;
+  sender_username: string;
+  body: string;
+  kind: "text" | "system";
+  created_at: Date;
+  sender_distance_meters: number | null;
+}
+
+const GROUP_SELECT = `
+  SELECT g.id, g.name,
+         ST_Y(g.center::geometry)::float8 AS center_latitude,
+         ST_X(g.center::geometry)::float8 AS center_longitude,
+         g.path, g.member_count, g.length_meters, g.average_speed_kmh::float8 AS average_speed_kmh, g.started_at,
+         (round(ST_Distance(g.center, own.position) / 100) * 100)::int AS distance_meters,
+         CASE WHEN me.user_id IS NULL THEN 'none' WHEN me.left_at IS NULL THEN 'member' ELSE 'left' END AS membership,
+         (SELECT json_agg(json_build_object('id', p.user_id, 'username', p.username) ORDER BY m.joined_at)
+          FROM jam_group_members m JOIN profiles p ON p.user_id = m.user_id
+          WHERE m.group_id = g.id AND m.left_at IS NULL AND ${noBlockBetween("m.user_id")}) AS members
+  FROM jam_groups g
+  LEFT JOIN current_driver_locations own ON own.user_id = $1
+  LEFT JOIN jam_group_members me ON me.group_id = g.id AND me.user_id = $1`;
+
+export class JamService implements JamOperations {
+  constructor(
+    private readonly pool: Pool,
+    private readonly auth: AuthOperations,
+    private readonly realtimeEvents?: RealtimeEventBus
+  ) {}
+
+  async listJamGroups(accessToken: string): Promise<JamGroupSummary[]> {
+    const user = await this.auth.getProfile(accessToken);
+    const result = await this.pool.query<GroupRow>(
+      `${GROUP_SELECT}
+       WHERE g.dissolved_at IS NULL
+         AND ((own.position IS NOT NULL AND ST_DWithin(g.center, own.position, $2))
+              OR (me.user_id IS NOT NULL AND me.left_at IS NULL))
+       ORDER BY ST_Distance(g.center, own.position) NULLS LAST
+       LIMIT 20`,
+      [user.id, LIST_RADIUS_METERS]
+    );
+    return result.rows.map(toSummary);
+  }
+
+  async getJamGroup(accessToken: string, groupId: string): Promise<JamGroupSummary> {
+    const user = await this.auth.getProfile(accessToken);
+    return this.findGroup(user.id, groupId);
+  }
+
+  async joinJamGroup(accessToken: string, groupId: string): Promise<JamGroupSummary> {
+    const user = await this.auth.getProfile(accessToken);
+    const group = await this.findGroup(user.id, groupId);
+    if (group.membership !== "member") {
+      await this.pool.query(
+        `INSERT INTO jam_group_members (group_id, user_id, automatic) VALUES ($1, $2, false)
+         ON CONFLICT (group_id, user_id) DO UPDATE SET left_at = NULL, joined_at = now()`,
+        [groupId, user.id]
+      );
+      await this.insertSystemMessage(this.pool, groupId, user.id, `${user.username} ist der Gruppe beigetreten.`);
+    }
+    return this.findGroup(user.id, groupId);
+  }
+
+  async leaveJamGroup(accessToken: string, groupId: string): Promise<void> {
+    const user = await this.auth.getProfile(accessToken);
+    const result = await this.pool.query(
+      `UPDATE jam_group_members SET left_at = now()
+       WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL`,
+      [groupId, user.id]
+    );
+    if (result.rowCount === 0) throw new NotJamMemberError("Not a member");
+    await this.insertSystemMessage(this.pool, groupId, user.id, `${user.username} hat die Gruppe verlassen.`);
+  }
+
+  async getJamMessages(
+    accessToken: string,
+    groupId: string,
+    options: { before?: string; limit: number }
+  ): Promise<JamMessagePage> {
+    const user = await this.auth.getProfile(accessToken);
+    await this.requireMember(user.id, groupId);
+    const result = await this.pool.query<MessageRow>(
+      `SELECT m.id, m.group_id, m.sender_user_id, p.username AS sender_username, m.body, m.kind, m.created_at,
+              (round(ST_Distance(own.position, sender.position) / 100) * 100)::int AS sender_distance_meters
+       FROM jam_group_messages m
+       JOIN profiles p ON p.user_id = m.sender_user_id
+       LEFT JOIN current_driver_locations own ON own.user_id = $1
+       LEFT JOIN current_driver_locations sender ON sender.user_id = m.sender_user_id AND m.sender_user_id <> $1
+       WHERE m.group_id = $2
+         AND ${noBlockBetween("m.sender_user_id")}
+         AND ($3::uuid IS NULL OR (m.created_at, m.id) < (
+           SELECT created_at, id FROM jam_group_messages WHERE id = $3 AND group_id = $2
+         ))
+       ORDER BY m.created_at DESC, m.id DESC
+       LIMIT $4`,
+      [user.id, groupId, options.before ?? null, options.limit + 1]
+    );
+    const hasMore = result.rows.length > options.limit;
+    const page = result.rows.slice(0, options.limit).reverse().map(toMessage);
+    return { messages: page, nextBefore: hasMore ? page[0]!.id : null };
+  }
+
+  async sendJamMessage(accessToken: string, groupId: string, body: string): Promise<JamMessage> {
+    const user = await this.auth.getProfile(accessToken);
+    await this.requireMember(user.id, groupId);
+    return this.insertMessage(this.pool, groupId, user.id, user.username, body, "text");
+  }
+
+  /**
+   * Detects jams from slow drivers, keeps group ids stable by matching members and positions,
+   * adds new slow drivers automatically and dissolves groups that stayed too small.
+   */
+  async runDetection(): Promise<void> {
+    const candidates = await this.pool.query<{
+      user_id: string; latitude: number; longitude: number; bearing_degrees: number | null; speed_kmh: number;
+    }>(
+      `SELECT l.user_id, ST_Y(l.position::geometry)::float8 AS latitude, ST_X(l.position::geometry)::float8 AS longitude,
+              l.bearing_degrees::float8 AS bearing_degrees,
+              (COALESCE(l.speed_meters_per_second, 0) * 3.6)::float8 AS speed_kmh
+       FROM current_driver_locations l
+       JOIN profiles p ON p.user_id = l.user_id
+       WHERE p.visibility_enabled
+         AND l.updated_at >= now() - interval '90 seconds'
+         AND l.slow_since <= now() - interval '${SLOW_FOR}'`
+    );
+    const drivers: SlowDriver[] = candidates.rows.map((row) => ({
+      userId: row.user_id,
+      latitude: row.latitude,
+      longitude: row.longitude,
+      bearingDegrees: row.bearing_degrees,
+      speedKmh: row.speed_kmh
+    }));
+    const clusters = findJamClusters(drivers);
+
+    const groups = await this.pool.query<{
+      id: string; name: string; latitude: number; longitude: number; member_ids: string[] | null;
+    }>(
+      `SELECT g.id, g.name, ST_Y(g.center::geometry)::float8 AS latitude, ST_X(g.center::geometry)::float8 AS longitude,
+              (SELECT array_agg(m.user_id) FROM jam_group_members m WHERE m.group_id = g.id) AS member_ids
+       FROM jam_groups g WHERE g.dissolved_at IS NULL`
+    );
+    const unmatched = new Map(groups.rows.map((group) => [group.id, group]));
+
+    for (const cluster of clusters) {
+      const ids = new Set(cluster.members.map((member) => member.userId));
+      let best: { id: string; name: string } | null = null;
+      let bestOverlap = 0;
+      for (const group of unmatched.values()) {
+        const overlap = (group.member_ids ?? []).filter((id) => ids.has(id)).length;
+        if (overlap > bestOverlap) {
+          best = group;
+          bestOverlap = overlap;
+        }
+      }
+      if (!best) {
+        best = [...unmatched.values()].find((group) =>
+          distanceMeters(group, { latitude: cluster.centerLatitude, longitude: cluster.centerLongitude }) <=
+            MATCH_DISTANCE_METERS
+        ) ?? null;
+      }
+      if (best) unmatched.delete(best.id);
+      await this.storeCluster(best, cluster);
+    }
+
+    for (const group of unmatched.values()) {
+      await this.pool.query(
+        `UPDATE jam_groups
+         SET below_threshold_since = COALESCE(below_threshold_since, now()),
+             dissolved_at = CASE WHEN below_threshold_since <= now() - interval '${DISSOLVE_AFTER}' THEN now() END
+         WHERE id = $1`,
+        [group.id]
+      );
+    }
+  }
+
+  private async storeCluster(existing: { id: string; name: string } | null, cluster: JamCluster): Promise<void> {
+    const client = await this.pool.connect();
+    const joined: Array<{ userId: string; groupId: string; groupName: string }> = [];
+    try {
+      await client.query("BEGIN");
+      const values = [
+        coarse(cluster.centerLongitude), coarse(cluster.centerLatitude), JSON.stringify(cluster.path),
+        cluster.members.length, cluster.lengthMeters, cluster.averageSpeedKmh
+      ];
+      const stored = existing
+        ? await client.query<{ id: string; name: string }>(
+          `UPDATE jam_groups SET center = ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, path = $3,
+             member_count = $4, length_meters = $5, average_speed_kmh = $6, updated_at = now(),
+             below_threshold_since = NULL
+           WHERE id = $7 RETURNING id, name`,
+          [...values, existing.id]
+        )
+        : await client.query<{ id: string; name: string }>(
+          `INSERT INTO jam_groups (center, path, member_count, length_meters, average_speed_kmh, name)
+           VALUES (ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, $3, $4, $5, $6, $7)
+           RETURNING id, name`,
+          [...values, jamName(cluster)]
+        );
+      const group = stored.rows[0]!;
+      const added = await client.query<{ user_id: string; username: string }>(
+        `WITH added AS (
+           INSERT INTO jam_group_members (group_id, user_id, automatic)
+           SELECT $1, unnest($2::uuid[]), true
+           ON CONFLICT (group_id, user_id) DO NOTHING
+           RETURNING user_id
+         )
+         SELECT a.user_id, p.username FROM added a JOIN profiles p ON p.user_id = a.user_id`,
+        [group.id, cluster.members.map((member) => member.userId)]
+      );
+      for (const member of added.rows) {
+        await this.insertSystemMessage(client, group.id, member.user_id, `${member.username} wurde automatisch hinzugefügt.`);
+        joined.push({ userId: member.user_id, groupId: group.id, groupName: group.name });
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+    for (const event of joined) this.realtimeEvents?.publishJamJoined(event);
+  }
+
+  private async insertSystemMessage(client: Pick<PoolClient, "query">, groupId: string, userId: string, body: string) {
+    const name = await client.query<{ username: string }>("SELECT username FROM profiles WHERE user_id = $1", [userId]);
+    return this.insertMessage(client, groupId, userId, name.rows[0]?.username ?? "?", body, "system");
+  }
+
+  private async insertMessage(
+    client: Pick<PoolClient, "query">,
+    groupId: string,
+    senderUserId: string,
+    senderUsername: string,
+    body: string,
+    kind: "text" | "system"
+  ): Promise<JamMessage> {
+    const inserted = await client.query<{ id: string; created_at: Date }>(
+      `INSERT INTO jam_group_messages (group_id, sender_user_id, body, kind)
+       VALUES ($1, $2, $3, $4) RETURNING id, created_at`,
+      [groupId, senderUserId, body, kind]
+    );
+    const message: JamMessage = {
+      id: inserted.rows[0]!.id,
+      groupId,
+      senderUserId,
+      senderUsername,
+      body,
+      kind,
+      createdAt: inserted.rows[0]!.created_at.toISOString(),
+      senderDistanceMeters: null
+    };
+    const recipients = await client.query<{ user_id: string }>(
+      `SELECT m.user_id FROM jam_group_members m
+       WHERE m.group_id = $2 AND m.left_at IS NULL AND ${noBlockBetween("m.user_id")}`,
+      [senderUserId, groupId]
+    );
+    this.realtimeEvents?.publishJamMessageCreated({
+      recipientUserIds: recipients.rows.map((row) => row.user_id),
+      message
+    });
+    return message;
+  }
+
+  private async findGroup(userId: string, groupId: string): Promise<JamGroupSummary> {
+    const result = await this.pool.query<GroupRow>(`${GROUP_SELECT} WHERE g.id = $2 AND g.dissolved_at IS NULL`, [userId, groupId]);
+    const row = result.rows[0];
+    if (!row) throw new NotFoundError("Jam group not found");
+    return toSummary(row);
+  }
+
+  private async requireMember(userId: string, groupId: string): Promise<void> {
+    const result = await this.pool.query(
+      "SELECT 1 FROM jam_group_members WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL",
+      [groupId, userId]
+    );
+    if (result.rowCount === 0) throw new NotJamMemberError("Not a member");
+  }
+}
+
+/** Fallback name; the app replaces it with the place name from the phone's geocoder. */
+function jamName(cluster: JamCluster): string {
+  const format = (value: number) => value.toFixed(2).replace(".", ",");
+  return `Stau bei ${format(cluster.centerLatitude)}° N, ${format(cluster.centerLongitude)}° O`;
+}
+
+function toSummary(row: GroupRow): JamGroupSummary {
+  return {
+    id: row.id,
+    name: row.name,
+    centerLatitude: row.center_latitude,
+    centerLongitude: row.center_longitude,
+    path: row.path,
+    memberCount: row.member_count,
+    lengthMeters: row.length_meters,
+    averageSpeedKmh: Math.round(row.average_speed_kmh),
+    startedAt: row.started_at.toISOString(),
+    distanceMeters: row.distance_meters,
+    membership: row.membership,
+    members: row.members ?? []
+  };
+}
+
+function toMessage(row: MessageRow): JamMessage {
+  return {
+    id: row.id,
+    groupId: row.group_id,
+    senderUserId: row.sender_user_id,
+    senderUsername: row.sender_username,
+    body: row.body,
+    kind: row.kind,
+    createdAt: row.created_at.toISOString(),
+    senderDistanceMeters: row.sender_distance_meters
+  };
+}

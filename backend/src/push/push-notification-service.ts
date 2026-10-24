@@ -60,6 +60,14 @@ export class PushNotificationService {
     });
   }
 
+  async sendJamJoined(userId: string, groupId: string, groupName: string): Promise<void> {
+    await this.sendToUser(userId, {
+      title: "Du stehst im Stau",
+      body: `Du wurdest automatisch zur Stau-Gruppe „${groupName}“ hinzugefügt.`,
+      data: { type: "jam_joined", groupId }
+    });
+  }
+
   async sendNewMessage(
     recipientUserId: string,
     conversationId: string,

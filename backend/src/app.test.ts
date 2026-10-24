@@ -14,6 +14,7 @@ import {
 } from "./chat/types.js";
 import { InvalidMoveError } from "./games/logic.js";
 import { GameStateError, type Game, type GameOperations } from "./games/types.js";
+import { type JamOperations, NotJamMemberError } from "./jams/types.js";
 import { createApp } from "./app.js";
 
 let receivedRegistration: RegisterInput | undefined;
@@ -245,7 +246,30 @@ const authHeaders = {
   authorization: `Bearer ${"a".repeat(43)}`,
   "content-type": "application/json"
 };
-const server = createApp({ auth, chat, games });
+const jamGroupId = "14141414-1414-4414-8414-141414141414";
+const jamCalls: Array<{ method: string; args: unknown[] }> = [];
+const sampleJam = {
+  id: jamGroupId, name: "Stau bei Oberwart", centerLatitude: 47.29, centerLongitude: 16.2,
+  path: [[47.29, 16.199], [47.29, 16.201]] as Array<[number, number]>, memberCount: 4, lengthMeters: 800,
+  averageSpeedKmh: 6, startedAt: "2030-01-01T00:00:00.000Z", distanceMeters: 300,
+  membership: "member" as const, members: [{ id: otherUserId, username: "Other" }]
+};
+const jams: JamOperations = {
+  async listJamGroups() { return [sampleJam]; },
+  async getJamGroup() { return sampleJam; },
+  async joinJamGroup(_token, id) { jamCalls.push({ method: "join", args: [id] }); return sampleJam; },
+  async leaveJamGroup(_token, id) {
+    jamCalls.push({ method: "leave", args: [id] });
+    if (id === "15151515-1515-4515-8515-151515151515") throw new NotJamMemberError("no");
+  },
+  async getJamMessages() { return { messages: [], nextBefore: null }; },
+  async sendJamMessage(_token, id, body) {
+    jamCalls.push({ method: "send", args: [id, body] });
+    return { id: "16161616-1616-4616-8616-161616161616", groupId: id, senderUserId: ownUserId,
+      senderUsername: "TestDriver", body, kind: "text", createdAt: "2030-01-01T00:00:00.000Z", senderDistanceMeters: null };
+  }
+};
+const server = createApp({ auth, chat, games, jams });
 let baseUrl = "";
 
 before(async () => {
@@ -796,4 +820,25 @@ test("POST /games/:id/end ends the game", async () => {
 
   assert.equal(response.status, 200);
   assert.deepEqual(gameCalls.at(-1), { method: "end", args: [gameId] });
+});
+
+test("GET /jam-groups lists nearby jam groups", async () => {
+  const response = await fetch(`${baseUrl}/jam-groups`, { headers: authHeaders });
+  assert.equal(response.status, 200);
+  const body = await response.json() as { groups: Array<{ id: string; memberCount: number }> };
+  assert.equal(body.groups[0]!.id, jamGroupId);
+});
+
+test("POST /jam-groups/:id/join, messages and leave reach the jam service", async () => {
+  assert.equal((await fetch(`${baseUrl}/jam-groups/${jamGroupId}/join`, { method: "POST", headers: authHeaders })).status, 200);
+  const sent = await fetch(`${baseUrl}/jam-groups/${jamGroupId}/messages`, {
+    method: "POST", headers: authHeaders, body: JSON.stringify({ body: "Hallo Stau" })
+  });
+  assert.equal(sent.status, 201);
+  assert.deepEqual(jamCalls.at(-1), { method: "send", args: [jamGroupId, "Hallo Stau"] });
+  assert.equal((await fetch(`${baseUrl}/jam-groups/${jamGroupId}/leave`, { method: "POST", headers: authHeaders })).status, 204);
+  const notMember = await fetch(`${baseUrl}/jam-groups/15151515-1515-4515-8515-151515151515/leave`, {
+    method: "POST", headers: authHeaders
+  });
+  assert.equal(notMember.status, 403);
 });

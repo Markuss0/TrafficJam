@@ -23,6 +23,7 @@ import {
 } from "./chat/types.js";
 import { GAME_TYPES, InvalidMoveError, isGameType } from "./games/logic.js";
 import { type Game, type GameOperations, GameStateError } from "./games/types.js";
+import { type JamOperations, NotJamMemberError } from "./jams/types.js";
 import { AuthRateLimiter, RateLimitExceededError } from "./rate-limit.js";
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -40,6 +41,7 @@ export interface AppDependencies {
   auth?: AuthOperations;
   chat?: ChatOperations;
   games?: GameOperations;
+  jams?: JamOperations;
   rateLimiter?: AuthRateLimiter;
 }
 
@@ -93,6 +95,8 @@ export function createApp(dependencies: AppDependencies = {}): Server {
         sendJson(response, 400, { error: "You cannot do this to yourself" });
       } else if (error instanceof InvalidMoveError) {
         sendJson(response, 400, { error: "This move is not allowed" });
+      } else if (error instanceof NotJamMemberError) {
+        sendJson(response, 403, { error: "You are not a member of this jam group" });
       } else if (error instanceof GameStateError) {
         sendJson(response, 409, { error: error.message });
       } else {
@@ -425,6 +429,65 @@ async function routeChatRequest(
     return true;
   }
 
+  if (request.method === "GET" && path === "/jam-groups") {
+    const token = requireAccessToken(request);
+    sendJson(response, 200, { groups: await requireJamService(dependencies).listJamGroups(token) }, true);
+    return true;
+  }
+
+  const jamGroupMatch = path.match(/^\/jam-groups\/([^/]+)$/);
+  if (request.method === "GET" && jamGroupMatch) {
+    const token = requireAccessToken(request);
+    const groupId = requireUuid(jamGroupMatch[1], "groupId");
+    sendJson(response, 200, { group: await requireJamService(dependencies).getJamGroup(token, groupId) }, true);
+    return true;
+  }
+
+  const jamActionMatch = path.match(/^\/jam-groups\/([^/]+)\/(join|leave)$/);
+  if (request.method === "POST" && jamActionMatch) {
+    const token = requireAccessToken(request);
+    const groupId = requireUuid(jamActionMatch[1], "groupId");
+    const jams = requireJamService(dependencies);
+    if (jamActionMatch[2] === "join") {
+      sendJson(response, 200, { group: await jams.joinJamGroup(token, groupId) }, true);
+    } else {
+      await jams.leaveJamGroup(token, groupId);
+      response.writeHead(204, { "cache-control": "no-store" });
+      response.end();
+    }
+    return true;
+  }
+
+  const jamMessagesMatch = path.match(/^\/jam-groups\/([^/]+)\/messages$/);
+  if (jamMessagesMatch && request.method === "GET") {
+    const token = requireAccessToken(request);
+    const groupId = requireUuid(jamMessagesMatch[1], "groupId");
+    const before = url.searchParams.get("before");
+    const limitParam = url.searchParams.get("limit");
+    const limit = limitParam === null ? DEFAULT_MESSAGE_PAGE_SIZE : Number(limitParam);
+    if (!Number.isInteger(limit) || limit < 1 || limit > MAX_MESSAGE_PAGE_SIZE) {
+      throw new RequestError(400, `limit must be between 1 and ${MAX_MESSAGE_PAGE_SIZE}`);
+    }
+    sendJson(
+      response,
+      200,
+      await requireJamService(dependencies).getJamMessages(token, groupId, {
+        ...(before === null ? {} : { before: requireUuid(before, "before") }),
+        limit
+      }),
+      true
+    );
+    return true;
+  }
+
+  if (jamMessagesMatch && request.method === "POST") {
+    const token = requireAccessToken(request);
+    const groupId = requireUuid(jamMessagesMatch[1], "groupId");
+    const body = validateChatMessageInput(await readJsonBody(request));
+    sendJson(response, 201, { message: await requireJamService(dependencies).sendJamMessage(token, groupId, body) }, true);
+    return true;
+  }
+
   if (request.method === "POST" && path === "/reports") {
     const token = requireAccessToken(request);
     const input = validateReportInput(await readJsonBody(request));
@@ -448,6 +511,11 @@ function requireAuthService(dependencies: AppDependencies): AuthOperations {
 function requireChatService(dependencies: AppDependencies): ChatOperations {
   if (!dependencies.chat) throw new RequestError(503, "Chat service unavailable");
   return dependencies.chat;
+}
+
+function requireJamService(dependencies: AppDependencies): JamOperations {
+  if (!dependencies.jams) throw new RequestError(503, "Jam service unavailable");
+  return dependencies.jams;
 }
 
 function requireGameService(dependencies: AppDependencies): GameOperations {

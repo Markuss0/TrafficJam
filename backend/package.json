@@ -13,7 +13,8 @@
     "smoke:auth": "npm run build && node --env-file-if-exists=.env dist/auth/smoke.js",
     "start": "node --env-file-if-exists=.env dist/index.js",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node --test dist/**/*.test.js"
+    "test": "npm run build && node --test dist/**/*.test.js",
+    "dev:jam-seed": "npm run build && node --env-file-if-exists=.env dist/dev/jam-seed.js"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
