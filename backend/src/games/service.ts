@@ -240,6 +240,7 @@ async function insertResultMessage(
       senderUserId: actorUserId,
       body,
       kind: "system",
+      voiceDurationMs: null,
       createdAt: inserted.rows[0]!.created_at.toISOString()
     }
   };

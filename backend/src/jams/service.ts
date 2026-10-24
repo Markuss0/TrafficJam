@@ -2,6 +2,7 @@ import type { Pool, PoolClient } from "pg";
 import type { AuthOperations } from "../auth/types.js";
 import { NotFoundError } from "../chat/types.js";
 import type { RealtimeEventBus } from "../realtime/events.js";
+import { VOICE_MESSAGE_LABEL, VoiceStore } from "../voice/store.js";
 import { coarse, distanceMeters, findJamClusters, type JamCluster, type SlowDriver } from "./cluster.js";
 import {
   type JamGroupSummary,
@@ -51,7 +52,8 @@ interface MessageRow {
   sender_user_id: string;
   sender_username: string;
   body: string;
-  kind: "text" | "system";
+  kind: "text" | "system" | "voice";
+  voice_duration_ms: number | null;
   created_at: Date;
   sender_distance_meters: number | null;
 }
@@ -65,7 +67,7 @@ const GROUP_SELECT = `
          CASE WHEN me.user_id IS NULL THEN 'none' WHEN me.left_at IS NULL THEN 'member' ELSE 'left' END AS membership,
          CASE WHEN me.user_id IS NULL OR me.left_at IS NOT NULL THEN 0 ELSE (
            SELECT count(*)::int FROM jam_group_messages unread
-           WHERE unread.group_id = g.id AND unread.kind = 'text' AND unread.sender_user_id <> $1
+           WHERE unread.group_id = g.id AND unread.kind <> 'system' AND unread.sender_user_id <> $1
              AND unread.created_at > COALESCE(me.last_read_at, me.joined_at)
              AND ${noBlockBetween("unread.sender_user_id")}
          ) END AS unread_count,
@@ -80,7 +82,8 @@ export class JamService implements JamOperations {
   constructor(
     private readonly pool: Pool,
     private readonly auth: AuthOperations,
-    private readonly realtimeEvents?: RealtimeEventBus
+    private readonly realtimeEvents?: RealtimeEventBus,
+    private readonly voiceStore: VoiceStore = new VoiceStore()
   ) {}
 
   async listJamGroups(accessToken: string): Promise<JamGroupSummary[]> {
@@ -137,7 +140,7 @@ export class JamService implements JamOperations {
     // Loading the newest page means the member has seen the chat.
     if (!options.before) await this.markRead(user.id, groupId);
     const result = await this.pool.query<MessageRow>(
-      `SELECT m.id, m.group_id, m.sender_user_id, p.username AS sender_username, m.body, m.kind, m.created_at,
+      `SELECT m.id, m.group_id, m.sender_user_id, p.username AS sender_username, m.body, m.kind, m.voice_duration_ms, m.created_at,
               (round(ST_Distance(own.position, sender.position) / 100) * 100)::int AS sender_distance_meters
        FROM jam_group_messages m
        JOIN profiles p ON p.user_id = m.sender_user_id
@@ -174,6 +177,33 @@ export class JamService implements JamOperations {
     const user = await this.auth.getProfile(accessToken);
     await this.requireMember(user.id, groupId);
     return this.insertMessage(this.pool, groupId, user.id, user.username, body, "text");
+  }
+
+  async sendJamVoiceMessage(accessToken: string, groupId: string, audio: Buffer, durationMs: number): Promise<JamMessage> {
+    const user = await this.auth.getProfile(accessToken);
+    await this.requireMember(user.id, groupId);
+    const file = await this.voiceStore.save(audio);
+    try {
+      return await this.insertMessage(this.pool, groupId, user.id, user.username, VOICE_MESSAGE_LABEL, "voice", {
+        file,
+        durationMs
+      });
+    } catch (error) {
+      await this.voiceStore.remove(file);
+      throw error;
+    }
+  }
+
+  async getJamVoice(accessToken: string, messageId: string): Promise<Buffer | null> {
+    const user = await this.auth.getProfile(accessToken);
+    const result = await this.pool.query<{ voice_file: string }>(
+      `SELECT m.voice_file FROM jam_group_messages m
+       JOIN jam_group_members me ON me.group_id = m.group_id AND me.user_id = $1 AND me.left_at IS NULL
+       WHERE m.id = $2 AND m.voice_file IS NOT NULL AND ${noBlockBetween("m.sender_user_id")}`,
+      [user.id, messageId]
+    );
+    const row = result.rows[0];
+    return row ? this.voiceStore.read(row.voice_file) : null;
   }
 
   /**
@@ -302,12 +332,13 @@ export class JamService implements JamOperations {
     senderUserId: string,
     senderUsername: string,
     body: string,
-    kind: "text" | "system"
+    kind: "text" | "system" | "voice",
+    voice?: { file: string; durationMs: number }
   ): Promise<JamMessage> {
     const inserted = await client.query<{ id: string; created_at: Date }>(
-      `INSERT INTO jam_group_messages (group_id, sender_user_id, body, kind)
-       VALUES ($1, $2, $3, $4) RETURNING id, created_at`,
-      [groupId, senderUserId, body, kind]
+      `INSERT INTO jam_group_messages (group_id, sender_user_id, body, kind, voice_file, voice_duration_ms)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at`,
+      [groupId, senderUserId, body, kind, voice?.file ?? null, voice?.durationMs ?? null]
     );
     const message: JamMessage = {
       id: inserted.rows[0]!.id,
@@ -316,6 +347,7 @@ export class JamService implements JamOperations {
       senderUsername,
       body,
       kind,
+      voiceDurationMs: voice?.durationMs ?? null,
       createdAt: inserted.rows[0]!.created_at.toISOString(),
       senderDistanceMeters: null
     };
@@ -379,6 +411,7 @@ function toMessage(row: MessageRow): JamMessage {
     senderUsername: row.sender_username,
     body: row.body,
     kind: row.kind,
+    voiceDurationMs: row.voice_duration_ms,
     createdAt: row.created_at.toISOString(),
     senderDistanceMeters: row.sender_distance_meters
   };

@@ -3,6 +3,8 @@ import { AuthService } from "./auth/service.js";
 import { ChatService } from "./chat/service.js";
 import { GameService } from "./games/service.js";
 import { JamService } from "./jams/service.js";
+import { VoiceStore } from "./voice/store.js";
+import { VoiceCleanupJob } from "./voice/cleanup-job.js";
 import { JamDetectionJob } from "./jams/detection-job.js";
 import { loadServerConfig } from "./config.js";
 import { createDatabasePool } from "./db/pool.js";
@@ -15,9 +17,10 @@ const config = loadServerConfig();
 const pool = createDatabasePool();
 const realtimeEvents = new RealtimeEventBus();
 const authService = new AuthService(pool, realtimeEvents);
-const chatService = new ChatService(pool, authService, realtimeEvents);
+const voiceStore = new VoiceStore();
+const chatService = new ChatService(pool, authService, realtimeEvents, voiceStore);
 const gameService = new GameService(pool, authService, realtimeEvents);
-const jamService = new JamService(pool, authService, realtimeEvents);
+const jamService = new JamService(pool, authService, realtimeEvents, voiceStore);
 const server = createApp({ auth: authService, chat: chatService, games: gameService, jams: jamService });
 const socketServer = new TrafficJamSocketServer(server, authService, realtimeEvents);
 const pushNotifications = PushNotificationService.create(pool);
@@ -49,6 +52,8 @@ realtimeEvents.onJamJoined((event) => {
 const locationCleanup = new LocationCleanupJob(pool);
 const jamDetection = new JamDetectionJob(jamService);
 jamDetection.start();
+const voiceCleanup = new VoiceCleanupJob(pool, voiceStore);
+voiceCleanup.start();
 
 locationCleanup.start();
 
@@ -60,6 +65,7 @@ function shutDown(signal: string): void {
   console.log(`${signal} received, shutting down`);
   locationCleanup.stop();
   jamDetection.stop();
+  voiceCleanup.stop();
   socketServer.stop();
   server.close(async (error) => {
     if (error) {

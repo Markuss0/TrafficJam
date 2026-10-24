@@ -24,6 +24,7 @@ import {
 import { GAME_TYPES, InvalidMoveError, isGameType } from "./games/logic.js";
 import { type Game, type GameOperations, GameStateError } from "./games/types.js";
 import { type JamOperations, NotJamMemberError } from "./jams/types.js";
+import { MAX_VOICE_BYTES, MAX_VOICE_DURATION_MS } from "./voice/store.js";
 import { AuthRateLimiter, RateLimitExceededError } from "./rate-limit.js";
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -497,6 +498,39 @@ async function routeChatRequest(
     return true;
   }
 
+  const voiceUploadMatch = path.match(/^\/(conversations|jam-groups)\/([^/]+)\/voice$/);
+  if (request.method === "POST" && voiceUploadMatch) {
+    const token = requireAccessToken(request);
+    const targetId = requireUuid(voiceUploadMatch[2], voiceUploadMatch[1] === "conversations" ? "conversationId" : "groupId");
+    const { audio, durationMs } = await readVoiceUpload(request);
+    if (voiceUploadMatch[1] === "conversations") {
+      sendJson(response, 201, {
+        message: await requireChatService(dependencies).sendVoiceMessage(token, targetId, audio, durationMs)
+      }, true);
+    } else {
+      sendJson(response, 201, {
+        message: await requireJamService(dependencies).sendJamVoiceMessage(token, targetId, audio, durationMs)
+      }, true);
+    }
+    return true;
+  }
+
+  const voiceMatch = path.match(/^\/voice\/([^/]+)$/);
+  if (request.method === "GET" && voiceMatch) {
+    const token = requireAccessToken(request);
+    const messageId = requireUuid(voiceMatch[1], "messageId");
+    const audio = await requireChatService(dependencies).getVoice(token, messageId) ??
+      await dependencies.jams?.getJamVoice(token, messageId) ?? null;
+    if (!audio) throw new NotFoundError("Voice message not found");
+    response.writeHead(200, {
+      "content-type": "audio/mp4",
+      "content-length": audio.length,
+      "cache-control": "private, no-store"
+    });
+    response.end(audio);
+    return true;
+  }
+
   if (request.method === "POST" && path === "/reports") {
     const token = requireAccessToken(request);
     const input = validateReportInput(await readJsonBody(request));
@@ -558,6 +592,21 @@ async function readBinaryBody(request: IncomingMessage, maximumBytes: number): P
     chunks.push(buffer);
   }
   return Buffer.concat(chunks);
+}
+
+const VOICE_CONTENT_TYPES = new Set(["audio/mp4", "audio/m4a", "audio/aac", "audio/x-m4a"]);
+
+/** Voice uploads are the raw AAC/M4A bytes; the duration comes in the x-duration-ms header. */
+async function readVoiceUpload(request: IncomingMessage): Promise<{ audio: Buffer; durationMs: number }> {
+  const contentType = request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (!VOICE_CONTENT_TYPES.has(contentType)) throw new RequestError(415, "Voice messages must be AAC/M4A audio");
+  const durationMs = Number(request.headers["x-duration-ms"]);
+  if (!Number.isInteger(durationMs) || durationMs < 500 || durationMs > MAX_VOICE_DURATION_MS) {
+    throw new RequestError(400, `x-duration-ms must be between 500 and ${MAX_VOICE_DURATION_MS}`);
+  }
+  const audio = await readBinaryBody(request, MAX_VOICE_BYTES);
+  if (audio.length < 100) throw new RequestError(400, "Voice message is empty");
+  return { audio, durationMs };
 }
 
 function validateRegisterInput(value: unknown): RegisterInput {

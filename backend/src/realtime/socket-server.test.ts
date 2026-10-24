@@ -111,6 +111,7 @@ test("chat participants receive new messages in real time", async () => {
         senderUserId: "33333333-3333-4333-8333-333333333333",
         body: "Hallo aus dem Stau",
         kind: "text",
+        voiceDurationMs: null,
         createdAt: "2030-01-01T00:00:00.000Z"
       }
     });

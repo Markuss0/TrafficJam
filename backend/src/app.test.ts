@@ -133,6 +133,7 @@ const sampleMessage = {
   senderUserId: ownUserId,
   body: "Hallo",
   kind: "text" as const,
+  voiceDurationMs: null,
   createdAt: "2030-01-01T00:00:00.000Z"
 };
 const sampleConversation = {
@@ -184,6 +185,13 @@ const chat: ChatOperations = {
   },
   async markConversationRead(_token, id) {
     chatCalls.push({ method: "markRead", args: [id] });
+  },
+  async sendVoiceMessage(_token, id, audio, durationMs) {
+    chatCalls.push({ method: "voice", args: [id, audio.length, durationMs] });
+    return { ...sampleMessage, kind: "voice", body: "🎤 Sprachnachricht", voiceDurationMs: durationMs };
+  },
+  async getVoice(_token, id) {
+    return id === sampleMessage.id ? Buffer.from("audio") : null;
   },
   async blockUser(_token, userId) {
     chatCalls.push({ method: "blockUser", args: [userId] });
@@ -264,10 +272,17 @@ const jams: JamOperations = {
   },
   async getJamMessages() { return { messages: [], nextBefore: null }; },
   async markJamGroupRead(_token, id) { jamCalls.push({ method: "read", args: [id] }); },
+  async sendJamVoiceMessage(_token, id, _audio, durationMs) {
+    return { id: "17171717-1717-4717-8717-171717171717", groupId: id, senderUserId: ownUserId, senderUsername: "TestDriver",
+      body: "🎤 Sprachnachricht", kind: "voice", voiceDurationMs: durationMs, createdAt: "2030-01-01T00:00:00.000Z",
+      senderDistanceMeters: null };
+  },
+  async getJamVoice() { return null; },
   async sendJamMessage(_token, id, body) {
     jamCalls.push({ method: "send", args: [id, body] });
     return { id: "16161616-1616-4616-8616-161616161616", groupId: id, senderUserId: ownUserId,
-      senderUsername: "TestDriver", body, kind: "text", createdAt: "2030-01-01T00:00:00.000Z", senderDistanceMeters: null };
+      senderUsername: "TestDriver", body, kind: "text", voiceDurationMs: null, createdAt: "2030-01-01T00:00:00.000Z",
+      senderDistanceMeters: null };
   }
 };
 const server = createApp({ auth, chat, games, jams });
@@ -842,4 +857,35 @@ test("POST /jam-groups/:id/join, messages and leave reach the jam service", asyn
     method: "POST", headers: authHeaders
   });
   assert.equal(notMember.status, 403);
+});
+
+test("POST /conversations/:id/voice stores a voice message and GET /voice/:id returns the audio", async () => {
+  const upload = await fetch(`${baseUrl}/conversations/${conversationId}/voice`, {
+    method: "POST",
+    headers: { authorization: authHeaders.authorization, "content-type": "audio/mp4", "x-duration-ms": "7000" },
+    body: Buffer.alloc(2_000, 1)
+  });
+  assert.equal(upload.status, 201);
+  assert.deepEqual(chatCalls.at(-1), { method: "voice", args: [conversationId, 2_000, 7_000] });
+  const audio = await fetch(`${baseUrl}/voice/${sampleMessage.id}`, { headers: authHeaders });
+  assert.equal(audio.status, 200);
+  assert.equal(audio.headers.get("content-type"), "audio/mp4");
+  const missing = await fetch(`${baseUrl}/voice/18181818-1818-4818-8818-181818181818`, { headers: authHeaders });
+  assert.equal(missing.status, 404);
+});
+
+test("voice uploads reject wrong types, missing durations and long recordings", async () => {
+  const cases: Array<[Record<string, string>, number]> = [
+    [{ "content-type": "text/plain", "x-duration-ms": "5000" }, 415],
+    [{ "content-type": "audio/mp4" }, 400],
+    [{ "content-type": "audio/mp4", "x-duration-ms": "61000" }, 400]
+  ];
+  for (const [headers, status] of cases) {
+    const response = await fetch(`${baseUrl}/jam-groups/${jamGroupId}/voice`, {
+      method: "POST",
+      headers: { authorization: authHeaders.authorization, ...headers },
+      body: Buffer.alloc(2_000, 1)
+    });
+    assert.equal(response.status, status);
+  }
 });

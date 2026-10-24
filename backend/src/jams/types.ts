@@ -28,7 +28,8 @@ export interface JamMessage {
   senderUserId: string;
   senderUsername: string;
   body: string;
-  kind: "text" | "system";
+  kind: "text" | "system" | "voice";
+  voiceDurationMs: number | null;
   createdAt: string;
   /** Approximate distance between sender and reader, filled per reader. */
   senderDistanceMeters: number | null;
@@ -47,6 +48,9 @@ export interface JamOperations {
   getJamMessages(accessToken: string, groupId: string, options: { before?: string; limit: number }): Promise<JamMessagePage>;
   sendJamMessage(accessToken: string, groupId: string, body: string): Promise<JamMessage>;
   markJamGroupRead(accessToken: string, groupId: string): Promise<void>;
+  sendJamVoiceMessage(accessToken: string, groupId: string, audio: Buffer, durationMs: number): Promise<JamMessage>;
+  /** Audio of a voice message in a group the user belongs to, or null. */
+  getJamVoice(accessToken: string, messageId: string): Promise<Buffer | null>;
 }
 
 /** The user is not (or no longer) a member of this jam group. */

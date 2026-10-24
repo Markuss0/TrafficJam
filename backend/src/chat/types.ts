@@ -21,7 +21,9 @@ export interface ChatMessage {
   senderUserId: string;
   body: string;
   /** "system" messages are written by the server, e.g. game results. */
-  kind: "text" | "system";
+  kind: "text" | "system" | "voice";
+  /** Voice messages only; the audio is served by GET /voice/:messageId. */
+  voiceDurationMs: number | null;
   createdAt: string;
 }
 
@@ -68,6 +70,9 @@ export interface ChatOperations {
   ): Promise<MessagePage>;
   sendMessage(accessToken: string, conversationId: string, body: string): Promise<ChatMessage>;
   markConversationRead(accessToken: string, conversationId: string): Promise<void>;
+  sendVoiceMessage(accessToken: string, conversationId: string, audio: Buffer, durationMs: number): Promise<ChatMessage>;
+  /** Audio of a voice message the user may read, or null when there is none. */
+  getVoice(accessToken: string, messageId: string): Promise<Buffer | null>;
   blockUser(accessToken: string, userId: string): Promise<void>;
   listBlockedUsers(accessToken: string): Promise<ChatUser[]>;
   unblockUser(accessToken: string, userId: string): Promise<void>;

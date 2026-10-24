@@ -1,6 +1,7 @@
 import { DatabaseError, type Pool } from "pg";
 import type { AuthOperations } from "../auth/types.js";
 import type { RealtimeEventBus } from "../realtime/events.js";
+import { VOICE_MESSAGE_LABEL, VoiceStore } from "../voice/store.js";
 import {
   type ChatMessage,
   type ChatOperations,
@@ -31,7 +32,8 @@ interface MessageRow {
   conversation_id: string;
   sender_user_id: string;
   body: string;
-  kind: "text" | "system";
+  kind: "text" | "system" | "voice";
+  voice_duration_ms: number | null;
   created_at: Date;
 }
 
@@ -43,7 +45,8 @@ interface ConversationRow {
   message_id: string | null;
   message_sender_user_id: string | null;
   message_body: string | null;
-  message_kind: "text" | "system" | null;
+  message_kind: "text" | "system" | "voice" | null;
+  message_voice_duration_ms: number | null;
   message_created_at: Date | null;
   unread_count: number;
 }
@@ -52,7 +55,8 @@ export class ChatService implements ChatOperations {
   constructor(
     private readonly pool: Pool,
     private readonly auth: AuthOperations,
-    private readonly realtimeEvents?: RealtimeEventBus
+    private readonly realtimeEvents?: RealtimeEventBus,
+    private readonly voiceStore: VoiceStore = new VoiceStore()
   ) {}
 
   async listMessageRequests(accessToken: string): Promise<MessageRequestLists> {
@@ -187,7 +191,7 @@ export class ChatService implements ChatOperations {
     // Loading the newest page means the user has seen the conversation.
     if (!options.before) await markRead(this.pool, user.id, conversationId);
     const result = await this.pool.query<MessageRow>(
-      `SELECT id, conversation_id, sender_user_id, body, kind, created_at
+      `SELECT id, conversation_id, sender_user_id, body, kind, voice_duration_ms, created_at
        FROM messages
        WHERE conversation_id = $1
          AND ($2::uuid IS NULL OR (created_at, id) < (
@@ -209,7 +213,7 @@ export class ChatService implements ChatOperations {
       `WITH inserted AS (
          INSERT INTO messages (conversation_id, sender_user_id, body)
          VALUES ($1, $2, $3)
-         RETURNING id, conversation_id, sender_user_id, body, kind, created_at
+         RETURNING id, conversation_id, sender_user_id, body, kind, voice_duration_ms, created_at
        ), touched AS (
          UPDATE conversations SET last_message_at = (SELECT created_at FROM inserted)
          WHERE id = $1
@@ -224,6 +228,51 @@ export class ChatService implements ChatOperations {
       message
     });
     return message;
+  }
+
+  async sendVoiceMessage(
+    accessToken: string,
+    conversationId: string,
+    audio: Buffer,
+    durationMs: number
+  ): Promise<ChatMessage> {
+    const user = await this.auth.getProfile(accessToken);
+    const recipientUserId = await this.requireConversation(user.id, conversationId);
+    const file = await this.voiceStore.save(audio);
+    try {
+      const result = await this.pool.query<MessageRow>(
+        `WITH inserted AS (
+           INSERT INTO messages (conversation_id, sender_user_id, body, kind, voice_file, voice_duration_ms)
+           VALUES ($1, $2, $3, 'voice', $4, $5)
+           RETURNING id, conversation_id, sender_user_id, body, kind, voice_duration_ms, created_at
+         ), touched AS (
+           UPDATE conversations SET last_message_at = (SELECT created_at FROM inserted)
+           WHERE id = $1
+         )
+         SELECT * FROM inserted`,
+        [conversationId, user.id, VOICE_MESSAGE_LABEL, file, durationMs]
+      );
+      const message = toChatMessage(result.rows[0]!);
+      this.realtimeEvents?.publishMessageCreated({ recipientUserId, senderUsername: user.username, message });
+      return message;
+    } catch (error) {
+      await this.voiceStore.remove(file);
+      throw error;
+    }
+  }
+
+  async getVoice(accessToken: string, messageId: string): Promise<Buffer | null> {
+    const user = await this.auth.getProfile(accessToken);
+    const result = await this.pool.query<{ conversation_id: string; voice_file: string }>(
+      `SELECT m.conversation_id, m.voice_file FROM messages m
+       JOIN conversations c ON c.id = m.conversation_id
+       WHERE m.id = $1 AND m.voice_file IS NOT NULL AND $2 IN (c.user_low_id, c.user_high_id)`,
+      [messageId, user.id]
+    );
+    const row = result.rows[0];
+    if (!row) return null;
+    await this.requireConversation(user.id, row.conversation_id);
+    return this.voiceStore.read(row.voice_file);
   }
 
   async markConversationRead(accessToken: string, conversationId: string): Promise<void> {
@@ -317,11 +366,12 @@ export class ChatService implements ChatOperations {
     const result = await this.pool.query<ConversationRow>(
       `SELECT c.id, c.created_at, other.user_id AS other_id, other.username AS other_username,
               m.id AS message_id, m.sender_user_id AS message_sender_user_id,
-              m.body AS message_body, m.kind AS message_kind, m.created_at AS message_created_at,
+              m.body AS message_body, m.kind AS message_kind, m.voice_duration_ms AS message_voice_duration_ms,
+              m.created_at AS message_created_at,
               (SELECT count(*)::int FROM messages unread
                WHERE unread.conversation_id = c.id
                  AND unread.sender_user_id <> $1
-                 AND unread.kind = 'text'
+                 AND unread.kind <> 'system'
                  AND unread.created_at > COALESCE(
                    (SELECT last_read_at FROM conversation_reads r
                     WHERE r.conversation_id = c.id AND r.user_id = $1),
@@ -330,7 +380,7 @@ export class ChatService implements ChatOperations {
        FROM conversations c
        JOIN profiles other ON other.user_id = ${otherId}
        LEFT JOIN LATERAL (
-         SELECT id, sender_user_id, body, kind, created_at
+         SELECT id, sender_user_id, body, kind, voice_duration_ms, created_at
          FROM messages
          WHERE conversation_id = c.id
          ORDER BY created_at DESC, id DESC
@@ -354,6 +404,7 @@ export class ChatService implements ChatOperations {
             senderUserId: row.message_sender_user_id!,
             body: row.message_body!,
             kind: row.message_kind!,
+            voiceDurationMs: row.message_voice_duration_ms,
             createdAt: row.message_created_at!.toISOString()
           }
         : null,
@@ -390,6 +441,7 @@ function toChatMessage(row: MessageRow): ChatMessage {
     senderUserId: row.sender_user_id,
     body: row.body,
     kind: row.kind,
+    voiceDurationMs: row.voice_duration_ms,
     createdAt: row.created_at.toISOString()
   };
 }

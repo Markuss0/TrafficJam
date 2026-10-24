@@ -20,3 +20,6 @@ local.properties
 /backend/.env
 /app/google-services.json
 /backend/firebase-service-account*.json
+
+# Uploaded voice messages (local storage)
+/backend/uploads/
