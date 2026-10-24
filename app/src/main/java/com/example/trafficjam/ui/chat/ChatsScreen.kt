@@ -234,6 +234,7 @@ private fun JamRow(group: JamGroup, onClick: () -> Unit) {
                 Text(rememberJamName(group), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(jamStats(group), color = colors.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
             }
+            CountBadge(group.unreadCount, colors.accent)
         }
     }
 }

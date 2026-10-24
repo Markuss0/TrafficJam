@@ -40,6 +40,7 @@ class TrafficJamFirebaseMessagingService : FirebaseMessagingService() {
             putExtra("notification_type", message.data["type"])
             putExtra("request_id", message.data["requestId"])
             putExtra("conversation_id", message.data["conversationId"])
+            putExtra("group_id", message.data["groupId"])
         }
         val notificationId = message.messageId?.hashCode() ?: System.currentTimeMillis().toInt()
         val pendingIntent = PendingIntent.getActivity(

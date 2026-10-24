@@ -85,6 +85,9 @@ class AuthRepository(
     suspend fun joinJamGroup(groupId: String): JamGroup =
         withStoredToken { token -> remote.joinJamGroup(token, groupId) }
 
+    suspend fun markJamGroupRead(groupId: String) =
+        withStoredToken { token -> remote.markJamGroupRead(token, groupId) }
+
     suspend fun leaveJamGroup(groupId: String) =
         withStoredToken { token -> remote.leaveJamGroup(token, groupId) }
 

@@ -41,6 +41,7 @@ interface GroupRow {
   started_at: Date;
   distance_meters: number | null;
   membership: JamMembership;
+  unread_count: number;
   members: Array<{ id: string; username: string }> | null;
 }
 
@@ -62,6 +63,12 @@ const GROUP_SELECT = `
          g.path, g.member_count, g.length_meters, g.average_speed_kmh::float8 AS average_speed_kmh, g.started_at,
          (round(ST_Distance(g.center, own.position) / 100) * 100)::int AS distance_meters,
          CASE WHEN me.user_id IS NULL THEN 'none' WHEN me.left_at IS NULL THEN 'member' ELSE 'left' END AS membership,
+         CASE WHEN me.user_id IS NULL OR me.left_at IS NOT NULL THEN 0 ELSE (
+           SELECT count(*)::int FROM jam_group_messages unread
+           WHERE unread.group_id = g.id AND unread.kind = 'text' AND unread.sender_user_id <> $1
+             AND unread.created_at > COALESCE(me.last_read_at, me.joined_at)
+             AND ${noBlockBetween("unread.sender_user_id")}
+         ) END AS unread_count,
          (SELECT json_agg(json_build_object('id', p.user_id, 'username', p.username) ORDER BY m.joined_at)
           FROM jam_group_members m JOIN profiles p ON p.user_id = m.user_id
           WHERE m.group_id = g.id AND m.left_at IS NULL AND ${noBlockBetween("m.user_id")}) AS members
@@ -127,6 +134,8 @@ export class JamService implements JamOperations {
   ): Promise<JamMessagePage> {
     const user = await this.auth.getProfile(accessToken);
     await this.requireMember(user.id, groupId);
+    // Loading the newest page means the member has seen the chat.
+    if (!options.before) await this.markRead(user.id, groupId);
     const result = await this.pool.query<MessageRow>(
       `SELECT m.id, m.group_id, m.sender_user_id, p.username AS sender_username, m.body, m.kind, m.created_at,
               (round(ST_Distance(own.position, sender.position) / 100) * 100)::int AS sender_distance_meters
@@ -146,6 +155,19 @@ export class JamService implements JamOperations {
     const hasMore = result.rows.length > options.limit;
     const page = result.rows.slice(0, options.limit).reverse().map(toMessage);
     return { messages: page, nextBefore: hasMore ? page[0]!.id : null };
+  }
+
+  async markJamGroupRead(accessToken: string, groupId: string): Promise<void> {
+    const user = await this.auth.getProfile(accessToken);
+    await this.requireMember(user.id, groupId);
+    await this.markRead(user.id, groupId);
+  }
+
+  private async markRead(userId: string, groupId: string): Promise<void> {
+    await this.pool.query(
+      "UPDATE jam_group_members SET last_read_at = clock_timestamp() WHERE group_id = $1 AND user_id = $2",
+      [groupId, userId]
+    );
   }
 
   async sendJamMessage(accessToken: string, groupId: string, body: string): Promise<JamMessage> {
@@ -344,6 +366,7 @@ function toSummary(row: GroupRow): JamGroupSummary {
     startedAt: row.started_at.toISOString(),
     distanceMeters: row.distance_meters,
     membership: row.membership,
+    unreadCount: row.unread_count,
     members: row.members ?? []
   };
 }

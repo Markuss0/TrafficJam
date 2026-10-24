@@ -11,6 +11,12 @@ class NotificationTargetTest {
     }
 
     @Test
+    fun jamJoinedOpensTheJamGroup() {
+        assertEquals(NotificationTarget.JamGroup("g-1"), NotificationTarget.from("jam_joined", null, "g-1"))
+        assertEquals(null, NotificationTarget.from("jam_joined", null, null))
+    }
+
+    @Test
     fun chatRelatedNotificationsOpenTheConversation() {
         for (type in listOf("new_message", "message_request_accepted", "game_invite")) {
             assertEquals(

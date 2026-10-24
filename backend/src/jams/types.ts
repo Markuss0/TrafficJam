@@ -16,6 +16,8 @@ export interface JamGroupSummary {
   /** Approximate distance from the requesting driver, null without a current position. */
   distanceMeters: number | null;
   membership: JamMembership;
+  /** Messages from others since the member last opened the chat (0 for non-members). */
+  unreadCount: number;
   /** Visible members (blocked users removed). */
   members: ChatUser[];
 }
@@ -44,6 +46,7 @@ export interface JamOperations {
   leaveJamGroup(accessToken: string, groupId: string): Promise<void>;
   getJamMessages(accessToken: string, groupId: string, options: { before?: string; limit: number }): Promise<JamMessagePage>;
   sendJamMessage(accessToken: string, groupId: string, body: string): Promise<JamMessage>;
+  markJamGroupRead(accessToken: string, groupId: string): Promise<void>;
 }
 
 /** The user is not (or no longer) a member of this jam group. */

@@ -112,7 +112,11 @@ fun JamChatScreen(
         }
     }
     LaunchedEffect(realtimeClient, group.id) {
-        realtimeClient.jamMessages.collect { if (it.groupId == group.id) merge(listOf(it)) }
+        realtimeClient.jamMessages.collect { message ->
+            if (message.groupId != group.id) return@collect
+            merge(listOf(message))
+            if (message.senderUserId != ownUserId) runCatching { authRepository.markJamGroupRead(group.id) }
+        }
     }
     LaunchedEffect(messages.lastOrNull()?.id) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)

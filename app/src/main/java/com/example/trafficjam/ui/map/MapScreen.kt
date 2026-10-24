@@ -553,8 +553,9 @@ fun MapScreen(
                 }
                 Marker(
                     state = rememberUpdatedMarkerState(LatLng(group.centerLatitude, group.centerLongitude)),
-                    icon = remember(group.memberCount, colors) {
-                        markerFactory.label("Stau · ${group.memberCount}", androidx.compose.ui.graphics.Color.White, colors.danger)
+                    icon = remember(group.memberCount, group.unreadCount, colors) {
+                        val unread = if (group.unreadCount > 0) " · ${group.unreadCount} neu" else ""
+                        markerFactory.label("Stau · ${group.memberCount}$unread", androidx.compose.ui.graphics.Color.White, colors.danger)
                     },
                     anchor = Offset(0.5f, 1.4f),
                     zIndex = 4f,

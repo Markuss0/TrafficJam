@@ -163,6 +163,9 @@ internal fun MainShell(
         }
     }
     LaunchedEffect(realtimeClient, loggedInProfile.id) {
+        realtimeClient.jamMessages.collect { if (it.groupId != openJamGroupId) jamReloadKey++ }
+    }
+    LaunchedEffect(realtimeClient, loggedInProfile.id) {
         realtimeClient.jamJoined.collect {
             jamReloadKey++
             snackbarHostState.showSnackbar("Du stehst im Stau – du wurdest automatisch zur Stau-Gruppe hinzugefügt.")
@@ -188,6 +191,11 @@ internal fun MainShell(
         val target = pendingNotificationTarget ?: return@LaunchedEffect
         onNotificationTargetHandled()
         when (target) {
+            is NotificationTarget.JamGroup -> {
+                chatConversationId = null
+                openJamGroupId = target.groupId
+                jamReloadKey++
+            }
             NotificationTarget.Requests -> {
                 chatConversationId = null
                 tab = MainTab.CHATS
@@ -357,7 +365,7 @@ internal fun MainShell(
             }
             TabBar(
                 selected = tab,
-                chatsBadge = overview.badgeCount,
+                chatsBadge = overview.badgeCount + jamGroups.filter { it.isMember }.sumOf { it.unreadCount },
                 onSelect = { tab = it }
             )
         }
@@ -381,7 +389,10 @@ internal fun MainShell(
                     openJamGroupId = null
                     jamReloadKey++
                 },
-                onBack = { openJamGroupId = null }
+                onBack = {
+                    openJamGroupId = null
+                    jamReloadKey++
+                }
             )
         }
 

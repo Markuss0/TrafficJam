@@ -16,6 +16,7 @@ data class JamGroup(
     val distanceMeters: Int?,
     /** "member", "left" or "none". */
     val membership: String?,
+    val unreadCount: Int = 0,
     val members: List<ChatUser>? = emptyList()
 ) {
     val isMember: Boolean get() = membership == "member"

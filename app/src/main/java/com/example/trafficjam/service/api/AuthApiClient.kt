@@ -60,6 +60,7 @@ interface AuthRemoteDataSource {
     suspend fun getJamGroups(accessToken: String): List<JamGroup>
     suspend fun joinJamGroup(accessToken: String, groupId: String): JamGroup
     suspend fun leaveJamGroup(accessToken: String, groupId: String)
+    suspend fun markJamGroupRead(accessToken: String, groupId: String)
     suspend fun getJamMessages(accessToken: String, groupId: String, before: String?): JamMessagePage
     suspend fun sendJamMessage(accessToken: String, groupId: String, body: String): JamMessage
     suspend fun getCurrentGame(accessToken: String, conversationId: String): Game?
@@ -180,6 +181,10 @@ class AuthApiClient private constructor(
 
     override suspend fun joinJamGroup(accessToken: String, groupId: String): JamGroup =
         api.joinJamGroup(authorizationHeader(accessToken), groupId).group
+
+    override suspend fun markJamGroupRead(accessToken: String, groupId: String) {
+        api.markJamGroupRead(authorizationHeader(accessToken), groupId)
+    }
 
     override suspend fun leaveJamGroup(accessToken: String, groupId: String) {
         api.leaveJamGroup(authorizationHeader(accessToken), groupId)

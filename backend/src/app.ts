@@ -443,6 +443,15 @@ async function routeChatRequest(
     return true;
   }
 
+  const jamReadMatch = path.match(/^\/jam-groups\/([^/]+)\/read$/);
+  if (request.method === "POST" && jamReadMatch) {
+    const token = requireAccessToken(request);
+    await requireJamService(dependencies).markJamGroupRead(token, requireUuid(jamReadMatch[1], "groupId"));
+    response.writeHead(204, { "cache-control": "no-store" });
+    response.end();
+    return true;
+  }
+
   const jamActionMatch = path.match(/^\/jam-groups\/([^/]+)\/(join|leave)$/);
   if (request.method === "POST" && jamActionMatch) {
     const token = requireAccessToken(request);

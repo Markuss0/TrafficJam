@@ -252,7 +252,7 @@ const sampleJam = {
   id: jamGroupId, name: "Stau bei Oberwart", centerLatitude: 47.29, centerLongitude: 16.2,
   path: [[47.29, 16.199], [47.29, 16.201]] as Array<[number, number]>, memberCount: 4, lengthMeters: 800,
   averageSpeedKmh: 6, startedAt: "2030-01-01T00:00:00.000Z", distanceMeters: 300,
-  membership: "member" as const, members: [{ id: otherUserId, username: "Other" }]
+  membership: "member" as const, unreadCount: 2, members: [{ id: otherUserId, username: "Other" }]
 };
 const jams: JamOperations = {
   async listJamGroups() { return [sampleJam]; },
@@ -263,6 +263,7 @@ const jams: JamOperations = {
     if (id === "15151515-1515-4515-8515-151515151515") throw new NotJamMemberError("no");
   },
   async getJamMessages() { return { messages: [], nextBefore: null }; },
+  async markJamGroupRead(_token, id) { jamCalls.push({ method: "read", args: [id] }); },
   async sendJamMessage(_token, id, body) {
     jamCalls.push({ method: "send", args: [id, body] });
     return { id: "16161616-1616-4616-8616-161616161616", groupId: id, senderUserId: ownUserId,
