@@ -48,3 +48,24 @@ zuletzt aktiven Fahrer und hält sie aktiv. Entfernen: `npm.cmd run dev:jam-seed
 - Ungelesen-Zähler für Stau-Gruppen (bisher nur für private Chats).
 - Push-Tipp „Du stehst im Stau“ öffnet bisher nur die App, nicht direkt die Gruppe.
 - Später: Sprachnachrichten während der Fahrt.
+
+## Nachtrag 24.10. abends
+
+- Stau-Gruppen: Ungelesen-Zähler (`jam_group_members.last_read_at`, Migration 000015) im Chats-Tab,
+  im Tab-Badge und an der roten Stau-Blase („Stau · 7 · 2 neu“). Push „Du stehst im Stau“ öffnet
+  direkt den Gruppenchat. Kartenfix (Start auf eigener Position) am Handy bestätigt.
+- Sprachnachrichten (Migration 000016) in privaten Chats und Stau-Gruppen:
+  - Android: 🎤-Knopf „gedrückt halten, loslassen zum Senden“ (AAC/M4A, mono, 32 kbit/s, max. 60 s,
+    Mikrofon-Erlaubnis beim ersten Drücken). Während der Fahrt ersetzt ein großer oranger
+    Sprechknopf das Tippen („Du fährst gerade. Tippen ist gesperrt, antworte per Sprache.“).
+    Abspielen in der Blase mit Play/Pause und Dauer „0:07“.
+  - Backend: `POST /conversations/:id/voice` bzw. `/jam-groups/:id/voice` (rohe Audio-Bytes,
+    Header `x-duration-ms`, max. 1 MB / 60 s), `GET /voice/:messageId` nur für Chatpartner bzw.
+    Gruppenmitglieder (Blockierungen beachtet). Dateien unter `backend/uploads/voice` (nicht in Git,
+    `VOICE_UPLOAD_DIR` überschreibbar). Push zeigt „🎤 Sprachnachricht“.
+  - Datenschutz: stündlicher Job löscht Sprachnachrichten nach 30 Tagen und Dateien, deren
+    Nachricht nicht mehr existiert (z. B. nach Löschen von Chat oder Konto).
+  - Statt Multipart werden die Audio-Bytes direkt gesendet (einfacher, gleiche Wirkung).
+- Noch nicht am Handy getestet: Sprachnachrichten (Handy war nicht mehr per USB verbunden).
+  Die APK ist gebaut: `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
+- Testfahrerin „Lena Stau“ antwortet auf Sprachnachrichten mit Text (kein Mikrofon am PC).
