@@ -10,7 +10,7 @@ Stand: 24.10.2026
 - Migrationen 000012 und 000013 sind auf der lokalen DB angewendet.
 - Android: `./gradlew.bat testDebugUnitTest assembleDebug` grün, APK unter
   `app/build/outputs/apk/debug/app-debug.apk`.
-- Noch nicht auf dem Handy getestet (war nicht per USB verbunden).
+- Am 24.10. auf dem Galaxy S21+ installiert: Karte, Chats-Tab und Profil sehen wie im Entwurf aus.
 
 ## Erledigt
 
@@ -38,7 +38,7 @@ Android
 
 ## Offen
 
-- Auf dem Handy testen (Darstellung, Marker, Spiele zu zweit) und Feinschliff nach Screenshot.
+- Mit zweitem Gerät testen: Fahrer-Marker, Sheet, Anfragen, Spiele zu zweit; danach Feinschliff.
 - Kennzeichen-Liste ist deutsch; falls Österreich gewünscht ist, in `rounds.ts` tauschen.
 - Später, eigene Schritte: automatische Stau-Gruppen mit roter Stau-Markierung (Phase 5),
   Sprachnachrichten während der Fahrt.
