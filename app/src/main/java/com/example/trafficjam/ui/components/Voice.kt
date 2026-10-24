@@ -1,0 +1,271 @@
+package com.example.trafficjam.ui.components
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.example.trafficjam.service.voice.VoicePlayer
+import com.example.trafficjam.service.voice.VoiceRecorder
+import com.example.trafficjam.service.voice.VoiceRecording
+import com.example.trafficjam.service.voice.formatVoiceDuration
+import com.example.trafficjam.ui.theme.OverpassMono
+import com.example.trafficjam.ui.theme.TrafficJamTheme
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.io.File
+
+/**
+ * Hold to record, release to send. Asks for the microphone permission on the first press and
+ * stops automatically after 60 seconds.
+ */
+@Composable
+fun HoldToTalkButton(
+    onRecorded: (VoiceRecording) -> Unit,
+    large: Boolean,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val colors = TrafficJamTheme.colors
+    val recorder = remember(context) { VoiceRecorder(context.applicationContext) }
+    var recording by remember { mutableStateOf(false) }
+    var elapsedMs by remember { mutableIntStateOf(0) }
+    var hint by remember { mutableStateOf<String?>(null) }
+    val latestOnRecorded by rememberUpdatedState(onRecorded)
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        hint = if (granted) "Jetzt gedrückt halten und sprechen." else "Ohne Mikrofon-Erlaubnis gehen keine Sprachnachrichten."
+    }
+    DisposableEffect(recorder) { onDispose { recorder.cancel() } }
+
+    fun finish() {
+        recording = false
+        val result = recorder.stop()
+        if (result != null) latestOnRecorded(result) else if (elapsedMs < VoiceRecorder.MIN_DURATION_MS) {
+            hint = "Zu kurz – länger gedrückt halten."
+        }
+    }
+
+    LaunchedEffect(recording) {
+        if (!recording) return@LaunchedEffect
+        elapsedMs = 0
+        while (recording) {
+            delay(200)
+            elapsedMs += 200
+            if (elapsedMs >= VoiceRecorder.MAX_DURATION_MS) finish()
+        }
+    }
+
+    val pressModifier = Modifier.pointerInput(enabled) {
+        if (!enabled) return@pointerInput
+        detectTapGestures(onPress = {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                return@detectTapGestures
+            }
+            hint = null
+            if (!recorder.start()) {
+                hint = "Aufnahme konnte nicht gestartet werden."
+                return@detectTapGestures
+            }
+            recording = true
+            tryAwaitRelease()
+            if (recording) finish()
+        })
+    }
+
+    val color = if (recording) colors.danger else colors.warning
+    if (large) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .clip(RoundedCornerShape(32.dp))
+                    .background(if (enabled) color else colors.panel2)
+                    .then(pressModifier)
+            ) {
+                Text(
+                    if (recording) "● Aufnahme ${formatVoiceDuration(elapsedMs)} – loslassen zum Senden"
+                    else "🎤 Gedrückt halten zum Sprechen",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+            }
+            hint?.let {
+                Text(it, color = colors.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+    } else {
+        Box(contentAlignment = Alignment.Center, modifier = modifier) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(if (recording) colors.danger else colors.panel2)
+                    .then(pressModifier)
+            ) {
+                Text(
+                    if (recording) formatVoiceDuration(elapsedMs) else "🎤",
+                    color = if (recording) Color.White else colors.text,
+                    fontFamily = if (recording) OverpassMono else null,
+                    fontSize = if (recording) 12.sp else 20.sp
+                )
+            }
+        }
+    }
+}
+
+/** Replaces the text field while driving: big orange push-to-talk button. */
+@Composable
+fun DrivingVoiceBar(onRecorded: (VoiceRecording) -> Unit, onPassenger: () -> Unit, sending: Boolean) {
+    val colors = TrafficJamTheme.colors
+    Surface(
+        color = colors.warning.copy(alpha = 0.10f),
+        border = BorderStroke(2.dp, colors.warning),
+        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(12.dp)
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(14.dp)) {
+            Text(
+                "Du fährst gerade. Tippen ist gesperrt, antworte per Sprache.",
+                style = MaterialTheme.typography.titleSmall,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(bottom = 10.dp)
+            )
+            HoldToTalkButton(onRecorded = onRecorded, large = true, enabled = !sending)
+            TextButton(onClick = onPassenger) { Text("Ich bin Beifahrer", color = colors.warning) }
+        }
+    }
+}
+
+/** Play/pause with the duration, shown inside a message bubble. */
+@Composable
+fun VoiceMessageContent(
+    messageId: String,
+    durationMs: Int,
+    isOwn: Boolean,
+    loadAudio: suspend (String) -> ByteArray
+) {
+    val context = LocalContext.current
+    val colors = TrafficJamTheme.colors
+    val scope = rememberCoroutineScope()
+    val playingId by VoicePlayer.playingId.collectAsState()
+    val playing = playingId == messageId
+    var loading by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    var positionMs by remember { mutableIntStateOf(0) }
+    LaunchedEffect(playing) {
+        positionMs = 0
+        while (playing) {
+            positionMs = VoicePlayer.positionMs()
+            delay(200)
+        }
+    }
+    val tint = if (isOwn) Color.White else colors.accent
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = if (isOwn) Color.White.copy(alpha = 0.2f) else colors.accent.copy(alpha = 0.12f),
+            onClick = {
+                if (playing) {
+                    VoicePlayer.stop()
+                    return@Surface
+                }
+                if (loading) return@Surface
+                scope.launch {
+                    loading = true
+                    failed = false
+                    try {
+                        val file = File(context.cacheDir, "voice-$messageId.m4a")
+                        if (!file.exists()) file.writeBytes(loadAudio(messageId))
+                        VoicePlayer.play(messageId, file)
+                    } catch (_: Exception) {
+                        failed = true
+                    } finally {
+                        loading = false
+                    }
+                }
+            },
+            modifier = Modifier.size(36.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                if (loading) CircularProgressIndicator(strokeWidth = 2.dp, color = tint, modifier = Modifier.size(16.dp))
+                else Text(if (playing) "❚❚" else "▶", color = tint, fontSize = 14.sp)
+            }
+        }
+        val progress = if (playing && durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+        Box(
+            Modifier
+                .padding(horizontal = 10.dp)
+                .width(110.dp)
+                .height(4.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(tint.copy(alpha = 0.3f))
+        ) {
+            Box(
+                Modifier
+                    .width((110 * progress).dp)
+                    .height(4.dp)
+                    .background(tint)
+            )
+        }
+        Text(
+            if (failed) "Fehler" else formatVoiceDuration(if (playing) positionMs else durationMs),
+            fontFamily = OverpassMono,
+            fontSize = 13.sp,
+            color = if (isOwn) Color.White else colors.text
+        )
+    }
+}

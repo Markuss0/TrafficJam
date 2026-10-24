@@ -31,9 +31,11 @@ data class JamMessage(
     val body: String,
     val kind: String?,
     val createdAt: String,
-    val senderDistanceMeters: Int? = null
+    val senderDistanceMeters: Int? = null,
+    val voiceDurationMs: Int? = null
 ) {
     val isSystem: Boolean get() = kind == "system"
+    val isVoice: Boolean get() = kind == "voice"
 }
 
 data class JamGroupsResponse(val groups: List<JamGroup>)

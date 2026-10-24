@@ -198,6 +198,22 @@ internal interface TrafficJamApi {
         @Body request: SendChatMessageRequest
     ): JamMessageResponse
 
+    /** `target` is "conversations" or "jam-groups". */
+    @POST("{target}/{id}/voice")
+    suspend fun sendVoice(
+        @Header("Authorization") authorization: String,
+        @Path("target") target: String,
+        @Path("id") id: String,
+        @Header("x-duration-ms") durationMs: Int,
+        @Body audio: RequestBody
+    ): ResponseBody
+
+    @GET("voice/{id}")
+    suspend fun getVoice(
+        @Header("Authorization") authorization: String,
+        @Path("id") messageId: String
+    ): ResponseBody
+
     @POST("reports")
     suspend fun reportUser(
         @Header("Authorization") authorization: String,

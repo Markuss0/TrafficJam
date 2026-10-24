@@ -28,6 +28,9 @@ import com.example.trafficjam.model.chat.SendChatMessageRequest
 import com.example.trafficjam.model.jam.JamGroup
 import com.example.trafficjam.model.jam.JamMessage
 import com.example.trafficjam.model.jam.JamMessagePage
+import com.example.trafficjam.model.jam.JamMessageResponse
+import com.example.trafficjam.model.chat.ChatMessageResponse
+import com.google.gson.Gson
 import okhttp3.OkHttpClient
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -61,6 +64,9 @@ interface AuthRemoteDataSource {
     suspend fun joinJamGroup(accessToken: String, groupId: String): JamGroup
     suspend fun leaveJamGroup(accessToken: String, groupId: String)
     suspend fun markJamGroupRead(accessToken: String, groupId: String)
+    suspend fun sendVoiceMessage(accessToken: String, conversationId: String, audio: ByteArray, durationMs: Int): ChatMessage
+    suspend fun sendJamVoiceMessage(accessToken: String, groupId: String, audio: ByteArray, durationMs: Int): JamMessage
+    suspend fun getVoiceAudio(accessToken: String, messageId: String): ByteArray
     suspend fun getJamMessages(accessToken: String, groupId: String, before: String?): JamMessagePage
     suspend fun sendJamMessage(accessToken: String, groupId: String, body: String): JamMessage
     suspend fun getCurrentGame(accessToken: String, conversationId: String): Game?
@@ -181,6 +187,33 @@ class AuthApiClient private constructor(
 
     override suspend fun joinJamGroup(accessToken: String, groupId: String): JamGroup =
         api.joinJamGroup(authorizationHeader(accessToken), groupId).group
+
+    override suspend fun sendVoiceMessage(
+        accessToken: String,
+        conversationId: String,
+        audio: ByteArray,
+        durationMs: Int
+    ): ChatMessage {
+        val body = api.sendVoice(authorizationHeader(accessToken), "conversations", conversationId, durationMs, audio.toAudioBody())
+        return gson.fromJson(body.string(), ChatMessageResponse::class.java).message
+    }
+
+    override suspend fun sendJamVoiceMessage(
+        accessToken: String,
+        groupId: String,
+        audio: ByteArray,
+        durationMs: Int
+    ): JamMessage {
+        val body = api.sendVoice(authorizationHeader(accessToken), "jam-groups", groupId, durationMs, audio.toAudioBody())
+        return gson.fromJson(body.string(), JamMessageResponse::class.java).message
+    }
+
+    override suspend fun getVoiceAudio(accessToken: String, messageId: String): ByteArray =
+        api.getVoice(authorizationHeader(accessToken), messageId).bytes()
+
+    private fun ByteArray.toAudioBody() = toRequestBody("audio/mp4".toMediaType())
+
+    private val gson = Gson()
 
     override suspend fun markJamGroupRead(accessToken: String, groupId: String) {
         api.markJamGroupRead(authorizationHeader(accessToken), groupId)

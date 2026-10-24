@@ -96,7 +96,8 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
                     senderUserId = payload.optString("senderUserId"),
                     body = payload.optString("body"),
                     createdAt = payload.optString("createdAt"),
-                    kind = payload.optString("kind", "text")
+                    kind = payload.optString("kind", "text"),
+                    voiceDurationMs = if (payload.isNull("voiceDurationMs")) null else payload.optInt("voiceDurationMs")
                 )
                 if (message.id.isNotBlank() && message.conversationId.isNotBlank()) {
                     mutableChatMessages.tryEmit(message)
@@ -115,7 +116,8 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
                     senderUsername = payload.optString("senderUsername"),
                     body = payload.optString("body"),
                     kind = payload.optString("kind", "text"),
-                    createdAt = payload.optString("createdAt")
+                    createdAt = payload.optString("createdAt"),
+                    voiceDurationMs = if (payload.isNull("voiceDurationMs")) null else payload.optInt("voiceDurationMs")
                 )
                 if (message.id.isNotBlank() && message.groupId.isNotBlank()) mutableJamMessages.tryEmit(message)
             }

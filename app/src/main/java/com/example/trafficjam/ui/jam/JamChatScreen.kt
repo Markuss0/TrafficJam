@@ -55,7 +55,10 @@ import com.example.trafficjam.service.auth.AuthRepository
 import com.example.trafficjam.service.location.ChatInputPolicy
 import com.example.trafficjam.service.location.DrivingModeController
 import com.example.trafficjam.service.realtime.TrafficJamRealtimeClient
-import com.example.trafficjam.ui.chat.DrivingLockBar
+import com.example.trafficjam.service.voice.VoiceRecording
+import com.example.trafficjam.ui.components.DrivingVoiceBar
+import com.example.trafficjam.ui.components.HoldToTalkButton
+import com.example.trafficjam.ui.components.VoiceMessageContent
 import com.example.trafficjam.ui.chat.SystemLine
 import com.example.trafficjam.ui.components.TjIcon
 import com.example.trafficjam.ui.components.formatDistance
@@ -125,6 +128,23 @@ fun JamChatScreen(
         while (true) {
             nowMillis = System.currentTimeMillis()
             delay(2_000L)
+        }
+    }
+
+    fun sendVoice(recording: VoiceRecording) {
+        if (sending) return
+        sending = true
+        scope.launch {
+            try {
+                merge(listOf(authRepository.sendJamVoiceMessage(group.id, recording.audio, recording.durationMs)))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (error is HttpException && error.code() == 403) onLeft()
+                else snackbarHostState.showSnackbar("Sprachnachricht konnte nicht gesendet werden.")
+            } finally {
+                sending = false
+            }
         }
     }
 
@@ -203,7 +223,8 @@ fun JamChatScreen(
                                     message = message,
                                     isOwn = message.senderUserId == ownUserId,
                                     distanceMeters = message.senderDistanceMeters
-                                        ?: nearbyDrivers.firstOrNull { it.id == message.senderUserId }?.approximateDistanceMeters
+                                        ?: nearbyDrivers.firstOrNull { it.id == message.senderUserId }?.approximateDistanceMeters,
+                                    loadVoice = authRepository::getVoiceAudio
                                 )
                             }
                         }
@@ -235,7 +256,9 @@ fun JamChatScreen(
                         ),
                         modifier = Modifier.weight(1f)
                     )
-                    Surface(
+                    if (draft.isBlank()) {
+                        HoldToTalkButton(onRecorded = ::sendVoice, large = false, enabled = !sending)
+                    } else Surface(
                         shape = CircleShape,
                         color = if (draft.isNotBlank() && !sending) colors.accent else colors.panel2,
                         enabled = !sending && draft.isNotBlank(),
@@ -248,7 +271,11 @@ fun JamChatScreen(
                     }
                 }
             } else {
-                DrivingLockBar(onPassenger = { DrivingModeController.setPassengerMode(true) })
+                DrivingVoiceBar(
+                    onRecorded = ::sendVoice,
+                    onPassenger = { DrivingModeController.setPassengerMode(true) },
+                    sending = sending
+                )
             }
         }
     }
@@ -279,7 +306,12 @@ fun JamChatScreen(
 }
 
 @Composable
-private fun JamBubble(message: JamMessage, isOwn: Boolean, distanceMeters: Int?) {
+private fun JamBubble(
+    message: JamMessage,
+    isOwn: Boolean,
+    distanceMeters: Int?,
+    loadVoice: suspend (String) -> ByteArray
+) {
     val colors = TrafficJamTheme.colors
     Column(
         horizontalAlignment = if (isOwn) Alignment.End else Alignment.Start,
@@ -305,7 +337,11 @@ private fun JamBubble(message: JamMessage, isOwn: Boolean, distanceMeters: Int?)
             shadowElevation = if (isOwn) 0.dp else 1.dp,
             modifier = Modifier.widthIn(max = 300.dp)
         ) {
-            Text(message.body, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp))
+            if (message.isVoice) {
+                VoiceMessageContent(message.id, message.voiceDurationMs ?: 0, isOwn, loadVoice)
+            } else {
+                Text(message.body, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp))
+            }
         }
     }
 }

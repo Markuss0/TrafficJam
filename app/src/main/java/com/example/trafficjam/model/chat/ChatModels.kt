@@ -23,10 +23,12 @@ data class ChatMessage(
     val senderUserId: String,
     val body: String,
     val createdAt: String,
-    /** "system" for server messages such as game results. */
-    val kind: String? = "text"
+    /** "system" for server messages such as game results, "voice" for voice messages. */
+    val kind: String? = "text",
+    val voiceDurationMs: Int? = null
 ) {
     val isSystem: Boolean get() = kind == "system"
+    val isVoice: Boolean get() = kind == "voice"
 }
 
 data class ConversationSummary(

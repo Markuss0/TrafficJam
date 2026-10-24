@@ -85,6 +85,15 @@ class AuthRepository(
     suspend fun joinJamGroup(groupId: String): JamGroup =
         withStoredToken { token -> remote.joinJamGroup(token, groupId) }
 
+    suspend fun sendVoiceMessage(conversationId: String, audio: ByteArray, durationMs: Int): ChatMessage =
+        withStoredToken { token -> remote.sendVoiceMessage(token, conversationId, audio, durationMs) }
+
+    suspend fun sendJamVoiceMessage(groupId: String, audio: ByteArray, durationMs: Int): JamMessage =
+        withStoredToken { token -> remote.sendJamVoiceMessage(token, groupId, audio, durationMs) }
+
+    suspend fun getVoiceAudio(messageId: String): ByteArray =
+        withStoredToken { token -> remote.getVoiceAudio(token, messageId) }
+
     suspend fun markJamGroupRead(groupId: String) =
         withStoredToken { token -> remote.markJamGroupRead(token, groupId) }
 

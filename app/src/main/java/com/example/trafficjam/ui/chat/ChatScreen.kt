@@ -58,7 +58,11 @@ import com.example.trafficjam.service.auth.AuthRepository
 import com.example.trafficjam.service.location.ChatInputPolicy
 import com.example.trafficjam.service.location.DrivingModeController
 import com.example.trafficjam.service.realtime.TrafficJamRealtimeClient
+import com.example.trafficjam.service.voice.VoiceRecording
 import com.example.trafficjam.ui.components.Avatar
+import com.example.trafficjam.ui.components.DrivingVoiceBar
+import com.example.trafficjam.ui.components.HoldToTalkButton
+import com.example.trafficjam.ui.components.VoiceMessageContent
 import com.example.trafficjam.ui.components.TjIcon
 import com.example.trafficjam.ui.components.formatDistance
 import com.example.trafficjam.ui.theme.TrafficJamTheme
@@ -205,6 +209,24 @@ fun ChatScreen(
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size + 1)
     }
 
+    fun sendVoice(recording: VoiceRecording) {
+        if (sending) return
+        sending = true
+        scope.launch {
+            try {
+                val message = authRepository.sendVoiceMessage(conversationId, recording.audio, recording.durationMs)
+                messages = mergeMessages(messages, listOf(message))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (error is HttpException && error.code() == 403) onBlocked()
+                else snackbarHostState.showSnackbar("Sprachnachricht konnte nicht gesendet werden.")
+            } finally {
+                sending = false
+            }
+        }
+    }
+
     fun send() {
         val body = draft.trim()
         if (body.isEmpty() || sending || !canType) return
@@ -286,7 +308,7 @@ fun ChatScreen(
                         }
                         items(messages, key = { it.id }) { message ->
                             if (message.isSystem) SystemLine(message.body)
-                            else MessageBubble(message, isOwn = message.senderUserId == ownUserId)
+                            else MessageBubble(message, isOwn = message.senderUserId == ownUserId, loadVoice = authRepository::getVoiceAudio)
                         }
                         item {
                             if (showInviteCard && currentGame != null) {
@@ -335,7 +357,9 @@ fun ChatScreen(
                         ),
                         modifier = Modifier.weight(1f)
                     )
-                    Surface(
+                    if (draft.isBlank()) {
+                        HoldToTalkButton(onRecorded = ::sendVoice, large = false, enabled = !sending)
+                    } else Surface(
                         shape = CircleShape,
                         color = if (draft.isNotBlank() && !sending) colors.accent else colors.panel2,
                         enabled = !sending && draft.isNotBlank(),
@@ -348,7 +372,11 @@ fun ChatScreen(
                     }
                 }
             } else {
-                DrivingLockBar(onPassenger = { DrivingModeController.setPassengerMode(true) })
+                DrivingVoiceBar(
+                    onRecorded = ::sendVoice,
+                    onPassenger = { DrivingModeController.setPassengerMode(true) },
+                    sending = sending
+                )
             }
         }
     }
@@ -536,7 +564,7 @@ internal fun SystemLine(text: String) {
 }
 
 @Composable
-private fun MessageBubble(message: ChatMessage, isOwn: Boolean) {
+private fun MessageBubble(message: ChatMessage, isOwn: Boolean, loadVoice: suspend (String) -> ByteArray) {
     val colors = TrafficJamTheme.colors
     Box(Modifier.fillMaxWidth()) {
         Surface(
@@ -553,7 +581,11 @@ private fun MessageBubble(message: ChatMessage, isOwn: Boolean) {
                 .align(if (isOwn) Alignment.CenterEnd else Alignment.CenterStart)
                 .widthIn(max = 300.dp)
         ) {
-            Text(message.body, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp))
+            if (message.isVoice) {
+                VoiceMessageContent(message.id, message.voiceDurationMs ?: 0, isOwn, loadVoice)
+            } else {
+                Text(message.body, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp))
+            }
         }
     }
 }
