@@ -18,6 +18,9 @@ import com.example.trafficjam.model.chat.MessagePage
 import com.example.trafficjam.model.chat.MessageRequestAnswer
 import com.example.trafficjam.model.chat.MessageRequestLists
 import com.example.trafficjam.model.chat.ReportReason
+import com.example.trafficjam.model.jam.JamGroup
+import com.example.trafficjam.model.jam.JamMessage
+import com.example.trafficjam.model.jam.JamMessagePage
 import com.example.trafficjam.service.api.AuthRemoteDataSource
 import kotlinx.coroutines.flow.Flow
 import retrofit2.HttpException
@@ -76,6 +79,20 @@ class AuthRepository(
 
     suspend fun sendChatMessage(conversationId: String, body: String): ChatMessage =
         withStoredToken { token -> remote.sendChatMessage(token, conversationId, body) }
+
+    suspend fun getJamGroups(): List<JamGroup> = withStoredToken(remote::getJamGroups)
+
+    suspend fun joinJamGroup(groupId: String): JamGroup =
+        withStoredToken { token -> remote.joinJamGroup(token, groupId) }
+
+    suspend fun leaveJamGroup(groupId: String) =
+        withStoredToken { token -> remote.leaveJamGroup(token, groupId) }
+
+    suspend fun getJamMessages(groupId: String, before: String? = null): JamMessagePage =
+        withStoredToken { token -> remote.getJamMessages(token, groupId, before) }
+
+    suspend fun sendJamMessage(groupId: String, body: String): JamMessage =
+        withStoredToken { token -> remote.sendJamMessage(token, groupId, body) }
 
     suspend fun markConversationRead(conversationId: String) =
         withStoredToken { token -> remote.markConversationRead(token, conversationId) }

@@ -60,7 +60,10 @@ import com.example.trafficjam.ui.chat.ChatScreen
 import com.example.trafficjam.ui.chat.ChatsScreen
 import com.example.trafficjam.ui.components.CountBadge
 import com.example.trafficjam.ui.components.TjIcon
+import com.example.trafficjam.model.jam.JamGroup
+import com.example.trafficjam.ui.jam.JamChatScreen
 import com.example.trafficjam.ui.map.MapScreen
+import kotlinx.coroutines.delay
 import com.example.trafficjam.ui.profile.ProfileScreen
 import com.example.trafficjam.ui.theme.TrafficJamTheme
 import kotlinx.coroutines.CancellationException
@@ -102,6 +105,9 @@ internal fun MainShell(
     var overviewReloadKey by remember { mutableIntStateOf(0) }
     var nearbyDrivers by remember { mutableStateOf<List<NearbyDriver>>(emptyList()) }
     var answeringRequestId by remember { mutableStateOf<String?>(null) }
+    var jamGroups by remember { mutableStateOf<List<JamGroup>>(emptyList()) }
+    var jamReloadKey by remember { mutableIntStateOf(0) }
+    var openJamGroupId by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun openChat(conversation: ConversationSummary, startGame: Boolean = false) {
         chatConversationId = conversation.id
@@ -145,6 +151,36 @@ internal fun MainShell(
     }
     LaunchedEffect(realtimeClient, loggedInProfile.id) {
         realtimeClient.chatMessages.collect { overviewReloadKey++ }
+    }
+
+    LaunchedEffect(loggedInProfile.id, jamReloadKey) {
+        // Jam groups change slowly; the server detects them every 30 seconds.
+        while (true) {
+            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                runCatching { authRepository.getJamGroups() }.onSuccess { jamGroups = it }
+            }
+            delay(15_000L)
+        }
+    }
+    LaunchedEffect(realtimeClient, loggedInProfile.id) {
+        realtimeClient.jamJoined.collect {
+            jamReloadKey++
+            snackbarHostState.showSnackbar("Du stehst im Stau – du wurdest automatisch zur Stau-Gruppe hinzugefügt.")
+        }
+    }
+
+    fun joinJam(group: JamGroup) {
+        scope.launch {
+            try {
+                authRepository.joinJamGroup(group.id)
+                jamReloadKey++
+                openJamGroupId = group.id
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                snackbarHostState.showSnackbar("Beitreten hat nicht funktioniert.")
+            }
+        }
     }
 
     val pendingNotificationTarget by notificationTarget.collectAsState()
@@ -266,6 +302,9 @@ internal fun MainShell(
             onOpenChat = { openChat(it) },
             onStartGame = { openChat(it, startGame = true) },
             onOpenProfile = { tab = MainTab.ME },
+            jamGroups = jamGroups,
+            onOpenJam = { openJamGroupId = it.id },
+            onJoinJam = ::joinJam,
             drivingModeActive = drivingModeActive,
             onStartDriving = { DrivingModeController.start(context) },
             onStopDriving = { DrivingModeController.stop(context) },
@@ -288,6 +327,8 @@ internal fun MainShell(
                     onOpenChat = { openChat(it) },
                     onAnswerRequest = ::answerRequest,
                     onRetry = { overviewReloadKey++ },
+                    jamGroups = jamGroups,
+                    onOpenJam = { openJamGroupId = it.id },
                     contentPadding = PaddingValues(bottom = TAB_BAR_HEIGHT + navigationBarPadding + 16.dp)
                 )
             }
@@ -326,6 +367,21 @@ internal fun MainShell(
                 Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = 160.dp, start = 8.dp, end = 8.dp)
+            )
+        }
+
+        jamGroups.firstOrNull { it.id == openJamGroupId }?.let { group ->
+            JamChatScreen(
+                authRepository = authRepository,
+                realtimeClient = realtimeClient,
+                group = group,
+                ownUserId = profile.id,
+                nearbyDrivers = nearbyDrivers,
+                onLeft = {
+                    openJamGroupId = null
+                    jamReloadKey++
+                },
+                onBack = { openJamGroupId = null }
             )
         }
 

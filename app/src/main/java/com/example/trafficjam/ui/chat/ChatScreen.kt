@@ -490,7 +490,7 @@ private fun ChatHeader(
 }
 
 @Composable
-private fun DrivingLockBar(onPassenger: () -> Unit) {
+internal fun DrivingLockBar(onPassenger: () -> Unit) {
     val colors = TrafficJamTheme.colors
     Surface(
         color = colors.warning.copy(alpha = 0.10f),
@@ -520,7 +520,7 @@ private fun DrivingLockBar(onPassenger: () -> Unit) {
 }
 
 @Composable
-private fun SystemLine(text: String) {
+internal fun SystemLine(text: String) {
     val colors = TrafficJamTheme.colors
     Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
         Text(

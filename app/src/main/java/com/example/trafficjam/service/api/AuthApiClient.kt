@@ -25,6 +25,9 @@ import com.example.trafficjam.model.chat.MessageRequestLists
 import com.example.trafficjam.model.chat.ReportReason
 import com.example.trafficjam.model.chat.ReportUserRequest
 import com.example.trafficjam.model.chat.SendChatMessageRequest
+import com.example.trafficjam.model.jam.JamGroup
+import com.example.trafficjam.model.jam.JamMessage
+import com.example.trafficjam.model.jam.JamMessagePage
 import okhttp3.OkHttpClient
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -54,6 +57,11 @@ interface AuthRemoteDataSource {
     suspend fun getBlockedUsers(accessToken: String): List<ChatUser>
     suspend fun unblockUser(accessToken: String, userId: String)
     suspend fun markConversationRead(accessToken: String, conversationId: String)
+    suspend fun getJamGroups(accessToken: String): List<JamGroup>
+    suspend fun joinJamGroup(accessToken: String, groupId: String): JamGroup
+    suspend fun leaveJamGroup(accessToken: String, groupId: String)
+    suspend fun getJamMessages(accessToken: String, groupId: String, before: String?): JamMessagePage
+    suspend fun sendJamMessage(accessToken: String, groupId: String, body: String): JamMessage
     suspend fun getCurrentGame(accessToken: String, conversationId: String): Game?
     suspend fun inviteToGame(accessToken: String, conversationId: String, type: GameType): Game
     suspend fun answerGameInvite(accessToken: String, gameId: String, accept: Boolean): Game
@@ -166,6 +174,22 @@ class AuthApiClient private constructor(
 
     override suspend fun getBlockedUsers(accessToken: String): List<ChatUser> =
         api.getBlockedUsers(authorizationHeader(accessToken)).users
+
+    override suspend fun getJamGroups(accessToken: String): List<JamGroup> =
+        api.getJamGroups(authorizationHeader(accessToken)).groups
+
+    override suspend fun joinJamGroup(accessToken: String, groupId: String): JamGroup =
+        api.joinJamGroup(authorizationHeader(accessToken), groupId).group
+
+    override suspend fun leaveJamGroup(accessToken: String, groupId: String) {
+        api.leaveJamGroup(authorizationHeader(accessToken), groupId)
+    }
+
+    override suspend fun getJamMessages(accessToken: String, groupId: String, before: String?): JamMessagePage =
+        api.getJamMessages(authorizationHeader(accessToken), groupId, before, MESSAGE_PAGE_SIZE)
+
+    override suspend fun sendJamMessage(accessToken: String, groupId: String, body: String): JamMessage =
+        api.sendJamMessage(authorizationHeader(accessToken), groupId, SendChatMessageRequest(body)).message
 
     override suspend fun markConversationRead(accessToken: String, conversationId: String) {
         api.markConversationRead(authorizationHeader(accessToken), conversationId)

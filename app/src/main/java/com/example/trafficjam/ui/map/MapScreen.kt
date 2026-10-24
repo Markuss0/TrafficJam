@@ -72,7 +72,16 @@ import com.example.trafficjam.service.simulation.DefaultNearbyDriverSimulator
 import com.example.trafficjam.ui.chat.ChatOverview
 import com.example.trafficjam.ui.chat.ConfirmBlockDialog
 import com.example.trafficjam.ui.chat.ReportUserDialog
+import com.example.trafficjam.model.jam.JamGroup
+import com.example.trafficjam.ui.components.formatDistance
 import com.example.trafficjam.ui.components.initialsOf
+import com.example.trafficjam.ui.jam.JamSheet
+import com.example.trafficjam.ui.jam.jamStats
+import com.example.trafficjam.ui.jam.rememberJamName
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.google.android.gms.maps.model.JointType
+import com.google.android.gms.maps.model.RoundCap
+import com.google.maps.android.compose.Polyline
 import com.example.trafficjam.ui.theme.TrafficJamTheme
 import com.example.trafficjam.ui.theme.avatarColorFor
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -113,6 +122,9 @@ fun MapScreen(
     onOpenChat: (ConversationSummary) -> Unit = {},
     onStartGame: (ConversationSummary) -> Unit = {},
     onOpenProfile: () -> Unit = {},
+    jamGroups: List<JamGroup> = emptyList(),
+    onOpenJam: (JamGroup) -> Unit = {},
+    onJoinJam: (JamGroup) -> Unit = {},
     drivingModeActive: Boolean = false,
     onStartDriving: (() -> Unit)? = null,
     onStopDriving: (() -> Unit)? = null,
@@ -152,6 +164,7 @@ fun MapScreen(
     var onlyOnline by rememberSaveable { mutableStateOf(true) }
     var onlyStationary by rememberSaveable { mutableStateOf(false) }
     var onlyChats by rememberSaveable { mutableStateOf(false) }
+    var selectedJamId by rememberSaveable { mutableStateOf<String?>(null) }
     var radiusKm by remember(profile.nearbyRadiusMeters) {
         mutableFloatStateOf((profile.nearbyRadiusMeters / 1_000f).roundToInt().coerceIn(1, 50).toFloat())
     }
@@ -374,9 +387,10 @@ fun MapScreen(
             .orEmpty()
     }
     val allDrivers = if (onNearbyDriversLoad == null) simulatedDrivers else nearbyDrivers
+    val jamMemberIds = jamGroups.flatMap { it.memberIds }.toSet()
     val displayedDrivers = allDrivers.filter { driver ->
         (!onlyOnline || driver.online) &&
-            (!onlyStationary || driver.stationary) &&
+            (!onlyStationary || driver.stationary || driver.id in jamMemberIds) &&
             (!onlyChats || overview.conversationWith(driver.id) != null)
     }
     val markerFactory = remember(context) { MapMarkerFactory(context) }
@@ -521,6 +535,33 @@ fun MapScreen(
                     title = "Du"
                 )
             }
+            jamGroups.forEach { group ->
+                val points = group.path.mapNotNull { point ->
+                    if (point.size == 2) LatLng(point[0], point[1]) else null
+                }
+                if (points.size >= 2) {
+                    Polyline(
+                        points = points,
+                        color = colors.danger.copy(alpha = 0.55f),
+                        width = with(density) { 10.dp.toPx() },
+                        jointType = JointType.ROUND,
+                        startCap = RoundCap(),
+                        endCap = RoundCap()
+                    )
+                }
+                Marker(
+                    state = rememberUpdatedMarkerState(LatLng(group.centerLatitude, group.centerLongitude)),
+                    icon = remember(group.memberCount, colors) {
+                        markerFactory.label("Stau · ${group.memberCount}", androidx.compose.ui.graphics.Color.White, colors.danger)
+                    },
+                    anchor = Offset(0.5f, 1.4f),
+                    zIndex = 4f,
+                    onClick = {
+                        selectedJamId = group.id
+                        true
+                    }
+                )
+            }
             displayedDrivers.forEach { driver ->
                 val conversation = overview.conversationWith(driver.id)
                 Marker(
@@ -584,6 +625,8 @@ fun MapScreen(
                 onToggleChats = { onlyChats = !onlyChats }
             )
             val accuracy = currentLocation?.accuracy ?: 0f
+            val ownJam = jamGroups.firstOrNull { it.isMember }
+            val nextJam = jamGroups.filter { !it.isMember }.minByOrNull { it.distanceMeters ?: Int.MAX_VALUE }
             when {
                 !hasLocationPermission -> {
                     val permissionPermanentlyDenied = permissionRequested && activity != null &&
@@ -625,6 +668,25 @@ fun MapScreen(
                         }
                     )
                 }
+                ownJam != null -> MapBanner(
+                    title = "Du stehst im Stau · ${rememberJamName(ownJam)}",
+                    text = jamStats(ownJam),
+                    tone = BannerTone.DANGER,
+                    action = {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = androidx.compose.ui.graphics.Color.White,
+                            contentColor = colors.danger,
+                            onClick = { onOpenJam(ownJam) }
+                        ) {
+                            Text(
+                                "Gruppe",
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                )
                 nearbyConnectionLost -> MapBanner(
                     title = "Keine Verbindung",
                     text = "Angezeigte Fahrer können veraltet sein.",
@@ -642,8 +704,12 @@ fun MapScreen(
                 )
                 else -> MapBanner(
                     title = "Freie Fahrt",
-                    text = if (drivingModeActive) "Fahrmodus aktiv – Tippen nur als Beifahrer."
-                    else "Kein Stau in deiner Nähe erkannt.",
+                    text = when {
+                        nextJam != null -> "Nächster Stau: ${rememberJamName(nextJam)}" +
+                            (nextJam.distanceMeters?.let { " in ${formatDistance(it)}" } ?: "")
+                        drivingModeActive -> "Fahrmodus aktiv – Tippen nur als Beifahrer."
+                        else -> "Kein Stau in deiner Nähe erkannt."
+                    },
                     tone = BannerTone.CALM
                 )
             }
@@ -730,6 +796,15 @@ fun MapScreen(
                 }
             )
         }
+    }
+
+    jamGroups.firstOrNull { it.id == selectedJamId }?.let { group ->
+        JamSheet(
+            group = group,
+            onJoin = { selectedJamId = null; onJoinJam(group) },
+            onOpen = { selectedJamId = null; onOpenJam(group) },
+            onDismiss = { selectedJamId = null }
+        )
     }
 
     val driver = selectedDriver

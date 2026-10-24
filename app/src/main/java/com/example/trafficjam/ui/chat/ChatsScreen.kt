@@ -34,7 +34,10 @@ import androidx.compose.ui.unit.dp
 import com.example.trafficjam.model.NearbyDriver
 import com.example.trafficjam.model.chat.ConversationSummary
 import com.example.trafficjam.model.chat.MessageRequestSummary
+import com.example.trafficjam.model.jam.JamGroup
 import com.example.trafficjam.ui.components.Avatar
+import com.example.trafficjam.ui.jam.jamStats
+import com.example.trafficjam.ui.jam.rememberJamName
 import com.example.trafficjam.ui.components.CountBadge
 import com.example.trafficjam.ui.components.PanelCard
 import com.example.trafficjam.ui.theme.TrafficJamTheme
@@ -48,6 +51,8 @@ fun ChatsScreen(
     onOpenChat: (ConversationSummary) -> Unit,
     onAnswerRequest: (MessageRequestSummary, Boolean) -> Unit,
     onRetry: () -> Unit,
+    jamGroups: List<JamGroup> = emptyList(),
+    onOpenJam: (JamGroup) -> Unit = {},
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues()
 ) {
@@ -79,6 +84,11 @@ fun ChatsScreen(
                         style = MaterialTheme.typography.headlineMedium,
                         modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
                     )
+                }
+                val myJams = jamGroups.filter { it.isMember }
+                if (myJams.isNotEmpty()) {
+                    item { SectionTitle("Stau-Gruppen · automatisch") }
+                    items(myJams, key = { "jam-${it.id}" }) { group -> JamRow(group, onClick = { onOpenJam(group) }) }
                 }
                 val incoming = overview.requests.incoming
                 if (incoming.isNotEmpty()) {
@@ -202,6 +212,28 @@ private fun ConversationRow(
                 )
             }
             CountBadge(conversation.unreadCount, colors.accent)
+        }
+    }
+}
+
+@Composable
+private fun JamRow(group: JamGroup, onClick: () -> Unit) {
+    val colors = TrafficJamTheme.colors
+    PanelCard(shadow = 2.dp, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .clickable(onClick = onClick)
+                .padding(12.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(colors.danger)
+            ) { Text("${group.memberCount}", color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.titleMedium) }
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(rememberJamName(group), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(jamStats(group), color = colors.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            }
         }
     }
 }

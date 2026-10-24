@@ -32,6 +32,10 @@ import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.DELETE
+import com.example.trafficjam.model.jam.JamGroupResponse
+import com.example.trafficjam.model.jam.JamGroupsResponse
+import com.example.trafficjam.model.jam.JamMessagePage
+import com.example.trafficjam.model.jam.JamMessageResponse
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
 
@@ -157,6 +161,36 @@ internal interface TrafficJamApi {
         @Path("id") gameId: String,
         @Body request: GameMoveRequest
     ): GameResponse
+
+    @GET("jam-groups")
+    suspend fun getJamGroups(@Header("Authorization") authorization: String): JamGroupsResponse
+
+    @POST("jam-groups/{id}/join")
+    suspend fun joinJamGroup(
+        @Header("Authorization") authorization: String,
+        @Path("id") groupId: String
+    ): JamGroupResponse
+
+    @POST("jam-groups/{id}/leave")
+    suspend fun leaveJamGroup(
+        @Header("Authorization") authorization: String,
+        @Path("id") groupId: String
+    )
+
+    @GET("jam-groups/{id}/messages")
+    suspend fun getJamMessages(
+        @Header("Authorization") authorization: String,
+        @Path("id") groupId: String,
+        @Query("before") before: String?,
+        @Query("limit") limit: Int
+    ): JamMessagePage
+
+    @POST("jam-groups/{id}/messages")
+    suspend fun sendJamMessage(
+        @Header("Authorization") authorization: String,
+        @Path("id") groupId: String,
+        @Body request: SendChatMessageRequest
+    ): JamMessageResponse
 
     @POST("reports")
     suspend fun reportUser(

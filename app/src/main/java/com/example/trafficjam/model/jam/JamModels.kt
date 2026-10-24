@@ -1,0 +1,44 @@
+package com.example.trafficjam.model.jam
+
+import com.example.trafficjam.model.chat.ChatUser
+
+/** Automatically detected traffic jam with its group chat. Positions are coarse (about 100 m). */
+data class JamGroup(
+    val id: String,
+    val name: String,
+    val centerLatitude: Double,
+    val centerLongitude: Double,
+    val path: List<List<Double>> = emptyList(),
+    val memberCount: Int,
+    val lengthMeters: Int,
+    val averageSpeedKmh: Int,
+    val startedAt: String,
+    val distanceMeters: Int?,
+    /** "member", "left" or "none". */
+    val membership: String?,
+    val members: List<ChatUser>? = emptyList()
+) {
+    val isMember: Boolean get() = membership == "member"
+    val memberIds: Set<String> get() = members.orEmpty().map { it.id }.toSet()
+}
+
+data class JamMessage(
+    val id: String,
+    val groupId: String,
+    val senderUserId: String,
+    val senderUsername: String,
+    val body: String,
+    val kind: String?,
+    val createdAt: String,
+    val senderDistanceMeters: Int? = null
+) {
+    val isSystem: Boolean get() = kind == "system"
+}
+
+data class JamGroupsResponse(val groups: List<JamGroup>)
+
+data class JamGroupResponse(val group: JamGroup)
+
+data class JamMessagePage(val messages: List<JamMessage>, val nextBefore: String?)
+
+data class JamMessageResponse(val message: JamMessage)

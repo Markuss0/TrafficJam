@@ -4,6 +4,7 @@ import com.example.trafficjam.model.chat.ChatMessage
 import com.example.trafficjam.model.chat.Game
 import com.example.trafficjam.model.chat.GameScores
 import com.example.trafficjam.model.chat.QuizQuestion
+import com.example.trafficjam.model.jam.JamMessage
 import io.socket.client.IO
 import io.socket.client.Socket
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,6 +25,8 @@ data class AnsweredMessageRequest(
     val conversationId: String?
 )
 
+data class JamJoined(val groupId: String, val groupName: String)
+
 class TrafficJamRealtimeClient(private val serverUrl: String) {
     private val mutableIncomingMessageRequests = MutableSharedFlow<IncomingMessageRequest>(
         extraBufferCapacity = 16
@@ -37,6 +40,11 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
     val chatMessages: SharedFlow<ChatMessage> = mutableChatMessages
     private val mutableGameUpdates = MutableSharedFlow<Game>(extraBufferCapacity = 32)
     val gameUpdates: SharedFlow<Game> = mutableGameUpdates
+    private val mutableJamMessages = MutableSharedFlow<JamMessage>(extraBufferCapacity = 64)
+    val jamMessages: SharedFlow<JamMessage> = mutableJamMessages
+    private val mutableJamJoined = MutableSharedFlow<JamJoined>(extraBufferCapacity = 8)
+    /** The server added this user automatically to a jam group. */
+    val jamJoined: SharedFlow<JamJoined> = mutableJamJoined
 
     private var socket: Socket? = null
 
@@ -97,6 +105,24 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
             newSocket.on("game:updated") { arguments ->
                 val payload = arguments.firstOrNull() as? JSONObject ?: return@on
                 payload.toGame()?.let(mutableGameUpdates::tryEmit)
+            }
+            newSocket.on("jam-message:created") { arguments ->
+                val payload = arguments.firstOrNull() as? JSONObject ?: return@on
+                val message = JamMessage(
+                    id = payload.optString("id"),
+                    groupId = payload.optString("groupId"),
+                    senderUserId = payload.optString("senderUserId"),
+                    senderUsername = payload.optString("senderUsername"),
+                    body = payload.optString("body"),
+                    kind = payload.optString("kind", "text"),
+                    createdAt = payload.optString("createdAt")
+                )
+                if (message.id.isNotBlank() && message.groupId.isNotBlank()) mutableJamMessages.tryEmit(message)
+            }
+            newSocket.on("jam:joined") { arguments ->
+                val payload = arguments.firstOrNull() as? JSONObject ?: return@on
+                val groupId = payload.optString("groupId")
+                if (groupId.isNotBlank()) mutableJamJoined.tryEmit(JamJoined(groupId, payload.optString("groupName")))
             }
             newSocket.connect()
         }
