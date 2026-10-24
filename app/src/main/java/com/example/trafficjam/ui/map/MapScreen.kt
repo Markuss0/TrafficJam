@@ -435,7 +435,7 @@ fun MapScreen(
     }
 
     val density = LocalDensity.current
-    fun fitRadius(location: Location) {
+    fun fitRadius(location: Location, animated: Boolean = true) {
         val radiusMeters = radiusKm * 1_000.0
         val latitudeDelta = radiusMeters / METERS_PER_DEGREE
         val longitudeDelta = radiusMeters / (METERS_PER_DEGREE * cos(location.latitude * PI / 180))
@@ -443,19 +443,21 @@ fun MapScreen(
             LatLng(location.latitude - latitudeDelta, location.longitude - longitudeDelta),
             LatLng(location.latitude + latitudeDelta, location.longitude + longitudeDelta)
         )
-        coroutineScope.launch {
-            runCatching {
-                cameraPositionState.animate(
-                    CameraUpdateFactory.newLatLngBounds(bounds, with(density) { 48.dp.roundToPx() })
-                )
+        val update = CameraUpdateFactory.newLatLngBounds(bounds, with(density) { 48.dp.roundToPx() })
+        // The first centering jumps directly: an animation can be cancelled by the map loading.
+        if (!animated) {
+            runCatching { cameraPositionState.move(update) }.onFailure {
+                cameraPositionState.move(CameraUpdateFactory.newLatLngZoom(LatLng(location.latitude, location.longitude), 13f))
             }
+            return
         }
+        coroutineScope.launch { runCatching { cameraPositionState.animate(update) } }
     }
 
     LaunchedEffect(currentLocation, cameraCentered, mapLoaded) {
         val location = currentLocation ?: return@LaunchedEffect
         if (!cameraCentered && mapLoaded) {
-            fitRadius(location)
+            fitRadius(location, animated = false)
             cameraCentered = true
         }
     }
@@ -669,8 +671,8 @@ fun MapScreen(
                     )
                 }
                 ownJam != null -> MapBanner(
-                    title = "Du stehst im Stau · ${rememberJamName(ownJam)}",
-                    text = jamStats(ownJam),
+                    title = "Du stehst im Stau",
+                    text = "${rememberJamName(ownJam).removePrefix("Stau ")}\n${jamStats(ownJam)}",
                     tone = BannerTone.DANGER,
                     action = {
                         Surface(
