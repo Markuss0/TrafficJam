@@ -321,6 +321,11 @@ private fun scoresFor(game: Game, ownUserId: String): Pair<Int, Int> {
     }
 }
 
+private val COUNTRY_NAMES = mapOf(
+    "A" to "Österreich", "D" to "Deutschland", "CH" to "Schweiz", "I" to "Italien",
+    "SLO" to "Slowenien", "SK" to "Slowakei"
+)
+
 private val RPS_LABELS = listOf("✊" to "Stein", "✋" to "Papier", "✌" to "Schere")
 
 @Composable
@@ -431,7 +436,13 @@ private fun PlateDuel(
         color = colors.muted,
         style = MaterialTheme.typography.labelMedium
     )
-    LicencePlate(question.code, Modifier.padding(vertical = 14.dp))
+    Text(
+        if (question.asksForCountry) "Welches Land hat dieses Kennzeichen?"
+        else "Welcher Bezirk? (${COUNTRY_NAMES[question.country] ?: question.country})",
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.padding(top = 6.dp)
+    )
+    LicencePlate(question.code, question.country, Modifier.padding(vertical = 14.dp))
     if (picked) {
         WaitingFor(otherUsername, null)
     } else {
@@ -447,7 +458,21 @@ private fun PlateDuel(
 }
 
 @Composable
-private fun LicencePlate(code: String, modifier: Modifier = Modifier) {
+private fun LicencePlate(code: String, country: String?, modifier: Modifier = Modifier) {
+    // Country questions show the oval international sticker, district questions a plate with EU strip.
+    if (country == "INT") {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = modifier
+                .size(width = 140.dp, height = 84.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color.White)
+                .border(3.dp, Color(0xFF1B2230), RoundedCornerShape(50))
+        ) {
+            Text(code, color = Color(0xFF1B2230), fontFamily = OverpassMono, fontWeight = FontWeight.Bold, fontSize = 34.sp)
+        }
+        return
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -459,10 +484,16 @@ private fun LicencePlate(code: String, modifier: Modifier = Modifier) {
             contentAlignment = Alignment.BottomCenter,
             modifier = Modifier.width(28.dp).height(64.dp).background(Color(0xFF1F4FBF))
         ) {
-            Text("D", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
+            Text(
+                country ?: "A",
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = if ((country?.length ?: 1) > 2) 9.sp else 13.sp,
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
         }
         Text(
-            "$code · ??",
+            code,
             color = Color(0xFF1B2230),
             fontFamily = OverpassMono,
             fontWeight = FontWeight.Bold,

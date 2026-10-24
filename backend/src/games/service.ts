@@ -268,6 +268,7 @@ function toGame(row: GameRow): Game {
     board: isTurnGame(row.game_type) ? row.board : maskPendingPicks(row.board),
     scores: isTurnGame(row.game_type) ? null : toScores(row),
     quiz: row.quiz?.map((question, index) => ({
+      country: question.country ?? "A",
       code: question.code,
       options: question.options,
       answer: index < completedRounds(row.board) ? question.answer : null

@@ -136,7 +136,8 @@ private fun JSONObject.toGame(): Game? {
                 QuizQuestion(
                     code = question.optString("code"),
                     options = (0 until options.length()).map(options::optString),
-                    answer = if (question.isNull("answer")) null else question.optInt("answer")
+                    answer = if (question.isNull("answer")) null else question.optInt("answer"),
+                    country = question.optString("country", "A")
                 )
             }
         }

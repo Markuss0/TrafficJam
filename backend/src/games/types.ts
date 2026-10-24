@@ -17,7 +17,7 @@ export interface Game {
   /** Round games only: points so far. */
   scores: { inviter: number; invitee: number } | null;
   /** Plate duel only. `answer` stays null until both players answered that question. */
-  quiz: Array<{ code: string; options: string[]; answer: number | null }> | null;
+  quiz: Array<{ country: string; code: string; options: string[]; answer: number | null }> | null;
   currentTurnUserId: string | null;
   winnerUserId: string | null;
   result: "win" | "draw" | null;

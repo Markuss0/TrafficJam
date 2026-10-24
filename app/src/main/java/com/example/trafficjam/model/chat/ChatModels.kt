@@ -87,7 +87,10 @@ enum class GameType(val apiValue: String, val label: String, val tagline: String
 data class GameScores(val inviter: Int, val invitee: Int)
 
 /** `answer` stays null until both players answered the question. */
-data class QuizQuestion(val code: String, val options: List<String>, val answer: Int?)
+data class QuizQuestion(val code: String, val options: List<String>, val answer: Int?, val country: String? = "A") {
+    /** True when the question asks for the country of an international code such as "SK". */
+    val asksForCountry: Boolean get() = country == "INT"
+}
 
 /**
  * Mirrors the backend game. Turn games: `board` is row by row, "." empty, "1" inviter,

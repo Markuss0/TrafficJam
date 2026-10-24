@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import { NEIGHBOUR_POOLS, PLATE_CODES, type PlateCountry } from "./plates.js";
 import { type GameOutcome, InvalidMoveError, type Player, type RoundGameType } from "./logic.js";
 
 /**
@@ -16,40 +17,40 @@ export const PLATE_DUEL_ROUNDS = 6;
 const PLATE_DUEL_OPTIONS = 4;
 
 export interface QuizQuestion {
+  /** Country shown on the plate; "INT" asks for the country of an international code. */
+  country: PlateCountry;
   code: string;
   options: string[];
   answer: number;
 }
 
-/** German licence plate districts used by the plate duel. */
-export const PLATE_DISTRICTS: ReadonlyArray<readonly [code: string, name: string]> = [
-  ["B", "Berlin"], ["HH", "Hamburg"], ["M", "München"], ["K", "Köln"], ["F", "Frankfurt am Main"],
-  ["S", "Stuttgart"], ["D", "Düsseldorf"], ["DO", "Dortmund"], ["E", "Essen"], ["HB", "Bremen"],
-  ["H", "Hannover"], ["L", "Leipzig"], ["DD", "Dresden"], ["N", "Nürnberg"], ["DU", "Duisburg"],
-  ["BO", "Bochum"], ["W", "Wuppertal"], ["BI", "Bielefeld"], ["BN", "Bonn"], ["MS", "Münster"],
-  ["KA", "Karlsruhe"], ["MA", "Mannheim"], ["A", "Augsburg"], ["WI", "Wiesbaden"], ["BS", "Braunschweig"],
-  ["C", "Chemnitz"], ["KI", "Kiel"], ["AC", "Aachen"], ["HAL", "Halle (Saale)"], ["MD", "Magdeburg"],
-  ["FR", "Freiburg im Breisgau"], ["HL", "Lübeck"], ["EF", "Erfurt"], ["MZ", "Mainz"], ["HRO", "Rostock"],
-  ["KS", "Kassel"], ["SB", "Saarbrücken"], ["P", "Potsdam"], ["OL", "Oldenburg"], ["OS", "Osnabrück"],
-  ["HD", "Heidelberg"], ["R", "Regensburg"], ["IN", "Ingolstadt"], ["WÜ", "Würzburg"], ["UL", "Ulm"],
-  ["WOB", "Wolfsburg"], ["GÖ", "Göttingen"], ["TR", "Trier"], ["J", "Jena"], ["CB", "Cottbus"],
-  ["SN", "Schwerin"], ["KO", "Koblenz"], ["ER", "Erlangen"], ["BT", "Bayreuth"], ["PA", "Passau"],
-  ["FL", "Flensburg"], ["LG", "Lüneburg"], ["GE", "Gelsenkirchen"], ["MG", "Mönchengladbach"], ["LEV", "Leverkusen"]
-];
-
 export function createRoundBoard(): string {
   return NO_PICK + NO_PICK;
 }
 
+/**
+ * Half of the questions are Austrian districts, the rest come from neighbouring countries or ask
+ * for international country codes. Wrong answers come from the same country.
+ */
 export function createQuiz(random: (maximum: number) => number = randomInt): QuizQuestion[] {
-  const districts = pickDistinct(PLATE_DISTRICTS.length, PLATE_DUEL_ROUNDS, random);
-  return districts.map((districtIndex) => {
-    const wrong = pickDistinct(PLATE_DISTRICTS.length - 1, PLATE_DUEL_OPTIONS - 1, random)
-      .map((index) => (index >= districtIndex ? index + 1 : index));
+  const austrian = Math.ceil(PLATE_DUEL_ROUNDS / 2);
+  const countries: PlateCountry[] = [
+    ...Array.from({ length: austrian }, () => "A" as const),
+    ...pickDistinct(NEIGHBOUR_POOLS.length, PLATE_DUEL_ROUNDS - austrian, random).map((index) => NEIGHBOUR_POOLS[index]!)
+  ];
+  const order = pickDistinct(countries.length, countries.length, random).map((index) => countries[index]!);
+  const used = new Set<string>();
+  return order.map((country) => {
+    const pool = PLATE_CODES[country];
+    let index: number;
+    do index = random(pool.length); while (used.has(`${country}:${index}`));
+    used.add(`${country}:${index}`);
+    const wrong = pickDistinct(pool.length - 1, PLATE_DUEL_OPTIONS - 1, random)
+      .map((other) => (other >= index ? other + 1 : other));
     const answer = random(PLATE_DUEL_OPTIONS);
-    const options = wrong.map((index) => PLATE_DISTRICTS[index]![1]);
-    options.splice(answer, 0, PLATE_DISTRICTS[districtIndex]![1]);
-    return { code: PLATE_DISTRICTS[districtIndex]![0], options, answer };
+    const options = wrong.map((other) => pool[other]![1]);
+    options.splice(answer, 0, pool[index]![1]);
+    return { country, code: pool[index]![0], options, answer };
   });
 }
 

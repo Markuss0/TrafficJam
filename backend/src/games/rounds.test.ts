@@ -12,6 +12,7 @@ import {
   type QuizQuestion,
   scoreRounds
 } from "./rounds.js";
+import { PLATE_CODES } from "./plates.js";
 
 const ROCK = 0;
 const PAPER = 1;
@@ -63,7 +64,7 @@ test("plate duel scores correct answers and ends after six questions", () => {
     assert.equal(new Set(question.options).size, 4);
     assert.ok(question.answer >= 0 && question.answer < 4);
   }
-  assert.equal(new Set(quiz.map((question) => question.code)).size, PLATE_DUEL_ROUNDS);
+  assert.equal(new Set(quiz.map((question) => `${question.country}:${question.code}`)).size, PLATE_DUEL_ROUNDS);
 
   const rounds = quiz.map((question, index): [number, number] =>
     [question.answer, index < 2 ? question.answer : (question.answer + 1) % 4]);
@@ -73,4 +74,25 @@ test("plate duel scores correct answers and ends after six questions", () => {
 
   const halfway = playRounds("plate_duel", rounds.slice(0, 3), quiz);
   assert.deepEqual(halfway.outcome, { winner: null, draw: false });
+});
+
+test("plate tables have unique codes and names per country and enough entries for four options", () => {
+  for (const [country, entries] of Object.entries(PLATE_CODES)) {
+    assert.ok(entries.length >= 6, `${country} needs at least 6 entries`);
+    assert.equal(new Set(entries.map(([code]) => code)).size, entries.length, `${country} codes`);
+    assert.equal(new Set(entries.map(([, name]) => name)).size, entries.length, `${country} names`);
+  }
+});
+
+test("plate duel is half Austrian and answers come from the same country", () => {
+  for (let run = 0; run < 50; run++) {
+    const quiz = createQuiz();
+    assert.equal(quiz.filter((question) => question.country === "A").length, 3);
+    for (const question of quiz) {
+      const names = PLATE_CODES[question.country].map(([, name]) => name);
+      assert.ok(question.options.every((option) => names.includes(option)));
+      assert.equal(PLATE_CODES[question.country].find(([code]) => code === question.code)?.[1],
+        question.options[question.answer]);
+    }
+  }
 });
