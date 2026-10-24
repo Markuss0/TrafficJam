@@ -110,6 +110,12 @@ internal interface TrafficJamApi {
         @Body request: SendChatMessageRequest
     ): ChatMessageResponse
 
+    @POST("conversations/{id}/read")
+    suspend fun markConversationRead(
+        @Header("Authorization") authorization: String,
+        @Path("id") conversationId: String
+    )
+
     @POST("blocks")
     suspend fun blockUser(
         @Header("Authorization") authorization: String,

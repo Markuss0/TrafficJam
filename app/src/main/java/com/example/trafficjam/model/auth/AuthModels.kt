@@ -11,10 +11,15 @@ data class LoginRequest(
     val password: String
 )
 
+/** Null fields are not sent. An empty string clears car, plate district or status. */
 data class UpdateProfileRequest(
     val username: String? = null,
     val visibilityEnabled: Boolean? = null,
-    val nearbyRadiusMeters: Int? = null
+    val nearbyRadiusMeters: Int? = null,
+    val chatRequestsEnabled: Boolean? = null,
+    val car: String? = null,
+    val plateDistrict: String? = null,
+    val statusText: String? = null
 )
 
 data class UserProfile(
@@ -22,7 +27,11 @@ data class UserProfile(
     val email: String,
     val username: String,
     val visibilityEnabled: Boolean,
-    val nearbyRadiusMeters: Int = 500
+    val nearbyRadiusMeters: Int = 500,
+    val chatRequestsEnabled: Boolean = true,
+    val car: String? = null,
+    val plateDistrict: String? = null,
+    val statusText: String? = null
 )
 
 data class AuthResponse(

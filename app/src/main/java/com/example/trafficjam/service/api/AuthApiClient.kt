@@ -53,6 +53,7 @@ interface AuthRemoteDataSource {
     suspend fun reportUser(accessToken: String, userId: String, reason: ReportReason, conversationId: String?)
     suspend fun getBlockedUsers(accessToken: String): List<ChatUser>
     suspend fun unblockUser(accessToken: String, userId: String)
+    suspend fun markConversationRead(accessToken: String, conversationId: String)
     suspend fun getCurrentGame(accessToken: String, conversationId: String): Game?
     suspend fun inviteToGame(accessToken: String, conversationId: String, type: GameType): Game
     suspend fun answerGameInvite(accessToken: String, gameId: String, accept: Boolean): Game
@@ -165,6 +166,10 @@ class AuthApiClient private constructor(
 
     override suspend fun getBlockedUsers(accessToken: String): List<ChatUser> =
         api.getBlockedUsers(authorizationHeader(accessToken)).users
+
+    override suspend fun markConversationRead(accessToken: String, conversationId: String) {
+        api.markConversationRead(authorizationHeader(accessToken), conversationId)
+    }
 
     override suspend fun unblockUser(accessToken: String, userId: String) {
         api.unblockUser(authorizationHeader(accessToken), userId)

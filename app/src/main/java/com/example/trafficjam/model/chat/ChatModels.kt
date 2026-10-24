@@ -22,14 +22,19 @@ data class ChatMessage(
     val conversationId: String,
     val senderUserId: String,
     val body: String,
-    val createdAt: String
-)
+    val createdAt: String,
+    /** "system" for server messages such as game results. */
+    val kind: String? = "text"
+) {
+    val isSystem: Boolean get() = kind == "system"
+}
 
 data class ConversationSummary(
     val id: String,
     val otherUser: ChatUser,
     val createdAt: String,
-    val lastMessage: ChatMessage?
+    val lastMessage: ChatMessage?,
+    val unreadCount: Int = 0
 )
 
 data class MessageRequestAnswer(
@@ -65,16 +70,29 @@ data class ReportUserRequest(
 
 data class BlockedUsersResponse(val users: List<ChatUser>)
 
-enum class GameType(val apiValue: String, val label: String) {
-    TIC_TAC_TOE("tic_tac_toe", "Tic-Tac-Toe"),
-    CONNECT_FOUR("connect_four", "Vier gewinnt");
+enum class GameType(val apiValue: String, val label: String, val tagline: String) {
+    TIC_TAC_TOE("tic_tac_toe", "Tic-Tac-Toe", "Drei in einer Reihe"),
+    CONNECT_FOUR("connect_four", "Vier gewinnt", "Vier in einer Reihe"),
+    ROCK_PAPER_SCISSORS("rock_paper_scissors", "Schere, Stein, Papier", "Best of 5 – wer zuerst 3 hat"),
+    PLATE_DUEL("plate_duel", "Kennzeichen-Duell", "Wer kennt mehr Bezirke?");
+
+    /** Both players pick at the same time each round instead of taking turns. */
+    val simultaneous: Boolean get() = this == ROCK_PAPER_SCISSORS || this == PLATE_DUEL
 
     companion object {
         fun fromApiValue(value: String): GameType? = entries.firstOrNull { it.apiValue == value }
     }
 }
 
-/** Mirrors the backend game. `board` is row by row: "." empty, "1" inviter, "2" invitee. */
+data class GameScores(val inviter: Int, val invitee: Int)
+
+/** `answer` stays null until both players answered the question. */
+data class QuizQuestion(val code: String, val options: List<String>, val answer: Int?)
+
+/**
+ * Mirrors the backend game. Turn games: `board` is row by row, "." empty, "1" inviter,
+ * "2" invitee. Round games: two pick slots ("." open, "x" picked) followed by revealed rounds.
+ */
 data class Game(
     val id: String,
     val conversationId: String,
@@ -88,7 +106,9 @@ data class Game(
     val result: String?,
     val moveCount: Int,
     val createdAt: String,
-    val updatedAt: String
+    val updatedAt: String,
+    val scores: GameScores? = null,
+    val quiz: List<QuizQuestion>? = null
 ) {
     val gameType: GameType? get() = GameType.fromApiValue(type)
 }

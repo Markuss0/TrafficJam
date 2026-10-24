@@ -45,11 +45,6 @@ import com.example.trafficjam.service.push.PushTokenManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import com.example.trafficjam.ui.auth.AuthScreen
-import com.example.trafficjam.ui.chat.ChatListScreen
-import com.example.trafficjam.ui.chat.ChatScreen
-import com.example.trafficjam.ui.chat.RequestsScreen
-import com.example.trafficjam.ui.home.HomeScreen
-import com.example.trafficjam.ui.profile.ProfileScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -124,162 +119,14 @@ fun TrafficJamApp(
             authRepository = authRepository,
             noticeMessage = (authState as AuthGateState.LoggedOut).message
         )
-        is AuthGateState.LoggedIn -> {
-            val lifecycleOwner = LocalLifecycleOwner.current
-            val loggedInProfile = (authState as AuthGateState.LoggedIn).profile
-            var screen by rememberSaveable { mutableStateOf(AppScreen.HOME) }
-            var chatConversationId by rememberSaveable { mutableStateOf<String?>(null) }
-            var chatOtherUserId by rememberSaveable { mutableStateOf<String?>(null) }
-            var chatOtherUsername by rememberSaveable { mutableStateOf<String?>(null) }
-            var profile by remember(loggedInProfile.id) {
-                mutableStateOf(loggedInProfile)
-            }
-            var incomingRequest by remember { mutableStateOf<IncomingMessageRequest?>(null) }
-            var answeredRequest by remember { mutableStateOf<AnsweredMessageRequest?>(null) }
-            var pendingRequestCount by remember { mutableIntStateOf(0) }
-            var requestCountReloadKey by remember { mutableIntStateOf(0) }
-            fun openChat(conversation: ConversationSummary) {
-                chatConversationId = conversation.id
-                chatOtherUserId = conversation.otherUser.id
-                chatOtherUsername = conversation.otherUser.username
-                screen = AppScreen.CHAT
-            }
-
-            val pendingNotificationTarget by notificationTarget.collectAsState()
-            LaunchedEffect(pendingNotificationTarget, loggedInProfile.id) {
-                val target = pendingNotificationTarget ?: return@LaunchedEffect
-                onNotificationTargetHandled()
-                when (target) {
-                    NotificationTarget.Requests -> screen = AppScreen.REQUESTS
-                    is NotificationTarget.Conversation -> {
-                        val conversation = runCatching { authRepository.getConversations() }
-                            .getOrNull()
-                            ?.firstOrNull { it.id == target.conversationId }
-                        if (conversation != null) openChat(conversation) else screen = AppScreen.CHATS
-                    }
-                }
-            }
-
-            LaunchedEffect(loggedInProfile.id, requestCountReloadKey, screen) {
-                if (screen != AppScreen.HOME) return@LaunchedEffect
-                pendingRequestCount = runCatching { authRepository.getMessageRequests().incoming.size }
-                    .getOrDefault(pendingRequestCount)
-            }
-            LaunchedEffect(realtimeClient, loggedInProfile.id) {
-                realtimeClient.answeredMessageRequests.collect { answeredRequest = it }
-            }
-
-            LaunchedEffect(loggedInProfile.id, firebaseEnabled) {
-                if (firebaseEnabled) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                    PushTokenManager.registerCurrentDevice()
-                }
-            }
-
-            LaunchedEffect(realtimeClient, loggedInProfile.id) {
-                realtimeClient.incomingMessageRequests.collect {
-                    incomingRequest = it
-                    requestCountReloadKey++
-                }
-            }
-            DisposableEffect(lifecycleOwner, realtimeClient, loggedInProfile.id) {
-                var connectJob: kotlinx.coroutines.Job? = null
-                fun connect() {
-                    connectJob?.cancel()
-                    connectJob = scope.launch {
-                        authRepository.getStoredAccessToken()?.let(realtimeClient::connect)
-                    }
-                }
-                val observer = LifecycleEventObserver { _, event ->
-                    when (event) {
-                        Lifecycle.Event.ON_START -> connect()
-                        Lifecycle.Event.ON_STOP -> realtimeClient.disconnect()
-                        else -> Unit
-                    }
-                }
-                lifecycleOwner.lifecycle.addObserver(observer)
-                if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) connect()
-                onDispose {
-                    connectJob?.cancel()
-                    lifecycleOwner.lifecycle.removeObserver(observer)
-                    realtimeClient.disconnect()
-                }
-            }
-            val conversationId = chatConversationId
-            val otherUserId = chatOtherUserId
-            val otherUsername = chatOtherUsername
-            if (screen == AppScreen.REQUESTS) {
-                RequestsScreen(
-                    authRepository = authRepository,
-                    realtimeClient = realtimeClient,
-                    onOpenChat = ::openChat,
-                    onBack = { screen = AppScreen.HOME }
-                )
-            } else if (screen == AppScreen.CHATS) {
-                ChatListScreen(
-                    authRepository = authRepository,
-                    realtimeClient = realtimeClient,
-                    ownUserId = profile.id,
-                    onOpenChat = ::openChat,
-                    onBack = { screen = AppScreen.HOME }
-                )
-            } else if (screen == AppScreen.CHAT &&
-                conversationId != null && otherUserId != null && otherUsername != null
-            ) {
-                ChatScreen(
-                    authRepository = authRepository,
-                    realtimeClient = realtimeClient,
-                    conversationId = conversationId,
-                    otherUser = ChatUser(otherUserId, otherUsername),
-                    ownUserId = profile.id,
-                    onBlocked = { screen = AppScreen.CHATS },
-                    onBack = { screen = AppScreen.CHATS }
-                )
-            } else if (screen == AppScreen.PROFILE) {
-                ProfileScreen(
-                    profile = profile,
-                    authRepository = authRepository,
-                    onProfileUpdated = { updatedProfile ->
-                        if (profile.visibilityEnabled && !updatedProfile.visibilityEnabled) {
-                            DrivingModeController.stop(context)
-                            scope.launch { runCatching { authRepository.deleteLocation() } }
-                        }
-                        profile = updatedProfile
-                    },
-                    onBack = { screen = AppScreen.HOME }
-                )
-            } else {
-                HomeScreen(
-                    incomingMessageRequest = incomingRequest,
-                    visibilityEnabled = profile.visibilityEnabled,
-                    onLocationUpload = authRepository::updateLocation,
-                    onNearbyDriversLoad = authRepository::getNearbyDrivers,
-                    onMessageRequestSend = { recipientUserId ->
-                        authRepository.sendMessageRequest(recipientUserId)
-                    },
-                    drivingModeActive = drivingModeActive,
-                    onStartDriving = { DrivingModeController.start(context) },
-                    onStopDriving = { DrivingModeController.stop(context) },
-                    onOpenProfile = { screen = AppScreen.PROFILE },
-                    pendingRequestCount = pendingRequestCount,
-                    answeredMessageRequest = answeredRequest,
-                    onOpenRequests = { screen = AppScreen.REQUESTS },
-                    onOpenChats = { screen = AppScreen.CHATS },
-                    onBlockUser = authRepository::blockUser,
-                    onReportUser = { userId, reason -> authRepository.reportUser(userId, reason) },
-                    onLogout = {
-                        DrivingModeController.stop(context)
-                        scope.launch {
-                            runCatching { authRepository.deleteLocation() }
-                            PushTokenManager.unregisterCurrentDevice()
-                            authRepository.logout()
-                        }
-                    }
-                )
-            }
-        }
+        is AuthGateState.LoggedIn -> MainShell(
+            loggedInProfile = (authState as AuthGateState.LoggedIn).profile,
+            authRepository = authRepository,
+            realtimeClient = realtimeClient,
+            firebaseEnabled = firebaseEnabled,
+            notificationTarget = notificationTarget,
+            onNotificationTargetHandled = onNotificationTargetHandled
+        )
         is AuthGateState.ValidationFailed -> Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center

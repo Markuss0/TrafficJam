@@ -94,6 +94,7 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
     override suspend fun getBlockedUsers(accessToken: String) =
         emptyList<com.example.trafficjam.model.chat.ChatUser>()
     override suspend fun unblockUser(accessToken: String, userId: String) = Unit
+    override suspend fun markConversationRead(accessToken: String, conversationId: String) = Unit
     override suspend fun getCurrentGame(accessToken: String, conversationId: String) = null
     override suspend fun inviteToGame(
         accessToken: String,

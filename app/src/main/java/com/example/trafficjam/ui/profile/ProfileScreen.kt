@@ -8,26 +8,34 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,32 +45,46 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.example.trafficjam.model.auth.UpdateProfileRequest
 import com.example.trafficjam.model.auth.UserProfile
-import com.example.trafficjam.service.auth.AuthRepository
 import com.example.trafficjam.model.chat.ChatUser
+import com.example.trafficjam.service.auth.AuthRepository
+import com.example.trafficjam.service.location.DrivingModeController
+import com.example.trafficjam.ui.components.Avatar
+import com.example.trafficjam.ui.components.PanelCard
+import com.example.trafficjam.ui.theme.TrafficJamTheme
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+
+private val PLATE_DISTRICT_PATTERN = Regex("^[A-ZÄÖÜ]{0,3}$")
 
 @Composable
 fun ProfileScreen(
     profile: UserProfile,
     authRepository: AuthRepository,
     onProfileUpdated: (UserProfile) -> Unit,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    onLogout: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues()
 ) {
+    val colors = TrafficJamTheme.colors
     var isSaving by rememberSaveable { mutableStateOf(false) }
     var isImageLoading by rememberSaveable { mutableStateOf(true) }
     var profileImage by remember { mutableStateOf<Bitmap?>(null) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var car by rememberSaveable(profile.car) { mutableStateOf(profile.car.orEmpty()) }
+    var plateDistrict by rememberSaveable(profile.plateDistrict) { mutableStateOf(profile.plateDistrict.orEmpty()) }
+    var statusText by rememberSaveable(profile.statusText) { mutableStateOf(profile.statusText.orEmpty()) }
+    val passengerMode by DrivingModeController.passengerMode.collectAsState()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -95,155 +117,244 @@ fun ProfileScreen(
         }
     }
 
+    fun save(request: UpdateProfileRequest, failure: String) {
+        scope.launch {
+            isSaving = true
+            errorMessage = null
+            try {
+                onProfileUpdated(authRepository.updateProfile(request).user)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                errorMessage = failure
+            } finally {
+                isSaving = false
+            }
+        }
+    }
+
+    val detailsChanged = car.trim() != profile.car.orEmpty() ||
+        plateDistrict != profile.plateDistrict.orEmpty() ||
+        statusText.trim() != profile.statusText.orEmpty()
+
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(colors.background)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+            .statusBarsPadding()
+            .padding(contentPadding)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        TextButton(onClick = onBack) {
-            Text("Zurück zur Karte")
-        }
-        Text("Profil", style = MaterialTheme.typography.headlineMedium)
+        Text("Ich", style = MaterialTheme.typography.headlineMedium)
 
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            when {
-                isImageLoading -> CircularProgressIndicator(modifier = Modifier.size(48.dp))
-                profileImage != null -> Image(
-                    bitmap = profileImage!!.asImageBitmap(),
-                    contentDescription = "Profilbild",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(120.dp).clip(CircleShape)
-                )
-                else -> Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(120.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.secondaryContainer)
-                ) {
-                    Text(profile.username.take(1).uppercase(), style = MaterialTheme.typography.displaySmall)
-                }
-            }
-            Button(
-                enabled = !isImageLoading,
-                onClick = { imagePicker.launch("image/*") }
+        PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth().padding(20.dp)
             ) {
-                Text(if (profileImage == null) "Profilbild auswählen" else "Profilbild ändern")
-            }
-            if (profileImage != null) {
-                TextButton(
-                    enabled = !isImageLoading,
-                    onClick = {
-                        scope.launch {
-                            isImageLoading = true
-                            errorMessage = null
-                            try {
-                                authRepository.deleteProfileImage()
-                                profileImage = null
-                            } catch (_: Exception) {
-                                errorMessage = "Das Profilbild konnte nicht gelöscht werden."
-                            } finally {
-                                isImageLoading = false
-                            }
-                        }
+                when {
+                    isImageLoading -> Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(Modifier.size(32.dp))
                     }
-                ) { Text("Profilbild entfernen") }
-            }
-            Text("Das Bild wird verkleinert; EXIF-Metadaten werden nicht hochgeladen.", style = MaterialTheme.typography.bodySmall)
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Benutzername", style = MaterialTheme.typography.labelMedium)
-            Text(profile.username, style = MaterialTheme.typography.bodyLarge)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("E-Mail-Adresse", style = MaterialTheme.typography.labelMedium)
-            Text(profile.email, style = MaterialTheme.typography.bodyLarge)
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Nearby-Radius", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "In diesem Umkreis werden später aktive Fahrer gesucht.",
-                style = MaterialTheme.typography.bodySmall
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(250 to "250 m", 500 to "500 m", 1000 to "1 km").forEach { (radius, label) ->
-                    FilterChip(
-                        selected = profile.nearbyRadiusMeters == radius,
-                        enabled = !isSaving,
-                        onClick = {
-                            if (profile.nearbyRadiusMeters != radius) {
+                    profileImage != null -> Image(
+                        bitmap = profileImage!!.asImageBitmap(),
+                        contentDescription = "Profilbild",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(96.dp).clip(CircleShape)
+                    )
+                    else -> Avatar(profile.id, profile.username, size = 96.dp, online = profile.visibilityEnabled)
+                }
+                Text(profile.username, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 10.dp))
+                Text(
+                    listOfNotNull(profile.car, profile.plateDistrict?.let { "Bezirk $it" })
+                        .joinToString(" · ")
+                        .ifEmpty { profile.email },
+                    color = colors.muted,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 6.dp)) {
+                    TextButton(enabled = !isImageLoading, onClick = { imagePicker.launch("image/*") }) {
+                        Text(if (profileImage == null) "Profilbild wählen" else "Bild ändern")
+                    }
+                    if (profileImage != null) {
+                        TextButton(
+                            enabled = !isImageLoading,
+                            onClick = {
                                 scope.launch {
-                                    isSaving = true
+                                    isImageLoading = true
                                     errorMessage = null
                                     try {
-                                        val updated = authRepository.updateProfile(
-                                            UpdateProfileRequest(nearbyRadiusMeters = radius)
-                                        )
-                                        onProfileUpdated(updated.user)
+                                        authRepository.deleteProfileImage()
+                                        profileImage = null
                                     } catch (_: Exception) {
-                                        errorMessage = "Der Nearby-Radius konnte nicht gespeichert werden."
+                                        errorMessage = "Das Profilbild konnte nicht gelöscht werden."
                                     } finally {
-                                        isSaving = false
+                                        isImageLoading = false
                                     }
                                 }
                             }
-                        },
-                        label = { Text(label) }
-                    )
+                        ) { Text("Entfernen", color = colors.muted) }
+                    }
                 }
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                Text("Auf der Karte sichtbar", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "Andere aktive Fahrer können deine ungefähre Position sehen.",
-                    style = MaterialTheme.typography.bodySmall
+        PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Mein Auto", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(
+                    value = car,
+                    onValueChange = { car = it.take(40) },
+                    label = { Text("Auto") },
+                    placeholder = { Text("z. B. VW Golf, blau") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
                 )
+                OutlinedTextField(
+                    value = plateDistrict,
+                    onValueChange = { value ->
+                        val upper = value.uppercase().filter { !it.isWhitespace() }
+                        if (PLATE_DISTRICT_PATTERN.matches(upper)) plateDistrict = upper
+                    },
+                    label = { Text("Kennzeichen-Bezirk") },
+                    placeholder = { Text("z. B. M oder HH") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = statusText,
+                    onValueChange = { statusText = it.take(80) },
+                    label = { Text("Status") },
+                    placeholder = { Text("z. B. Auf dem Weg in den Urlaub") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedButton(
+                    enabled = detailsChanged && !isSaving,
+                    shape = RoundedCornerShape(14.dp),
+                    onClick = {
+                        save(
+                            // Empty strings clear the fields on the server.
+                            UpdateProfileRequest(
+                                car = car.trim(),
+                                plateDistrict = plateDistrict,
+                                statusText = statusText.trim()
+                            ),
+                            "Die Angaben konnten nicht gespeichert werden."
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Speichern") }
             }
-            if (isSaving) {
-                CircularProgressIndicator()
-            } else {
-                Switch(
+        }
+
+        PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(vertical = 6.dp)) {
+                SettingSwitch(
+                    title = "Für andere sichtbar",
+                    text = "Andere Fahrer sehen deine ungefähre Position.",
                     checked = profile.visibilityEnabled,
-                    onCheckedChange = { enabled ->
-                        scope.launch {
-                            isSaving = true
-                            errorMessage = null
-                            try {
-                                val updated = authRepository.updateProfile(
-                                    UpdateProfileRequest(visibilityEnabled = enabled)
-                                )
-                                onProfileUpdated(updated.user)
-                            } catch (_: Exception) {
-                                errorMessage = "Die Sichtbarkeit konnte nicht gespeichert werden."
-                            } finally {
-                                isSaving = false
-                            }
-                        }
+                    enabled = !isSaving,
+                    onCheckedChange = {
+                        save(UpdateProfileRequest(visibilityEnabled = it), "Die Sichtbarkeit konnte nicht gespeichert werden.")
+                    }
+                )
+                SettingSwitch(
+                    title = "Chat-Anfragen erlauben",
+                    text = "Wenn aus, kann dir niemand eine neue Anfrage schicken.",
+                    checked = profile.chatRequestsEnabled,
+                    enabled = !isSaving,
+                    onCheckedChange = {
+                        save(UpdateProfileRequest(chatRequestsEnabled = it), "Die Einstellung konnte nicht gespeichert werden.")
                     }
                 )
             }
         }
 
-        errorMessage?.let {
-            Text(it, color = MaterialTheme.colorScheme.error)
+        PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Fahrsicherheit", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Als Fahrer ist Tippen während der Fahrt gesperrt.",
+                    color = colors.muted,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 2.dp, bottom = 12.dp)
+                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.panel2)
+                        .padding(4.dp)
+                ) {
+                    SegmentButton("Ich fahre", selected = !passengerMode, Modifier.weight(1f)) {
+                        DrivingModeController.setPassengerMode(false)
+                    }
+                    SegmentButton("Beifahrer", selected = passengerMode, Modifier.weight(1f)) {
+                        DrivingModeController.setPassengerMode(true)
+                    }
+                }
+            }
         }
 
-        BlockedUsersSection(authRepository)
+        errorMessage?.let { Text(it, color = colors.danger) }
+
+        PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                BlockedUsersSection(authRepository)
+            }
+        }
+
+        TextButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
+            Text("Abmelden", color = colors.danger)
+        }
+    }
+}
+
+@Composable
+private fun SettingSwitch(
+    title: String,
+    text: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val colors = TrafficJamTheme.colors
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(text, color = colors.muted, style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(
+            checked = checked,
+            enabled = enabled,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(checkedTrackColor = colors.online, checkedThumbColor = Color.White)
+        )
+    }
+}
+
+@Composable
+private fun SegmentButton(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val colors = TrafficJamTheme.colors
+    Surface(
+        color = if (selected) colors.panel else Color.Transparent,
+        contentColor = if (selected) colors.accent else colors.muted,
+        shape = RoundedCornerShape(11.dp),
+        shadowElevation = if (selected) 2.dp else 0.dp,
+        onClick = onClick,
+        modifier = modifier.height(42.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) { Text(label, style = MaterialTheme.typography.labelLarge) }
     }
 }
 

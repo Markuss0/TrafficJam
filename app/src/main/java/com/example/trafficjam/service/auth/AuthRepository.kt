@@ -77,6 +77,9 @@ class AuthRepository(
     suspend fun sendChatMessage(conversationId: String, body: String): ChatMessage =
         withStoredToken { token -> remote.sendChatMessage(token, conversationId, body) }
 
+    suspend fun markConversationRead(conversationId: String) =
+        withStoredToken { token -> remote.markConversationRead(token, conversationId) }
+
     suspend fun blockUser(userId: String) =
         withStoredToken { token -> remote.blockUser(token, userId) }
 

@@ -2,6 +2,8 @@ package com.example.trafficjam.service.realtime
 
 import com.example.trafficjam.model.chat.ChatMessage
 import com.example.trafficjam.model.chat.Game
+import com.example.trafficjam.model.chat.GameScores
+import com.example.trafficjam.model.chat.QuizQuestion
 import io.socket.client.IO
 import io.socket.client.Socket
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -85,7 +87,8 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
                     conversationId = payload.optString("conversationId"),
                     senderUserId = payload.optString("senderUserId"),
                     body = payload.optString("body"),
-                    createdAt = payload.optString("createdAt")
+                    createdAt = payload.optString("createdAt"),
+                    kind = payload.optString("kind", "text")
                 )
                 if (message.id.isNotBlank() && message.conversationId.isNotBlank()) {
                     mutableChatMessages.tryEmit(message)
@@ -124,7 +127,19 @@ private fun JSONObject.toGame(): Game? {
         result = optNullableString("result"),
         moveCount = optInt("moveCount"),
         createdAt = optString("createdAt"),
-        updatedAt = optString("updatedAt")
+        updatedAt = optString("updatedAt"),
+        scores = optJSONObject("scores")?.let { GameScores(it.optInt("inviter"), it.optInt("invitee")) },
+        quiz = optJSONArray("quiz")?.let { questions ->
+            (0 until questions.length()).mapNotNull { index ->
+                val question = questions.optJSONObject(index) ?: return@mapNotNull null
+                val options = question.optJSONArray("options") ?: return@mapNotNull null
+                QuizQuestion(
+                    code = question.optString("code"),
+                    options = (0 until options.length()).map(options::optString),
+                    answer = if (question.isNull("answer")) null else question.optInt("answer")
+                )
+            }
+        }
     )
     return game.takeIf { it.id.isNotBlank() && it.conversationId.isNotBlank() && it.board.isNotBlank() }
 }

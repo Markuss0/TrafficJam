@@ -12,6 +12,16 @@ object DrivingModeController {
     private val mutableLastDrivingAtMillis = MutableStateFlow<Long?>(null)
     /** Time of the last location sample classified as driving, or null when stationary. */
     val lastDrivingAtMillis = mutableLastDrivingAtMillis.asStateFlow()
+    private val mutablePassengerMode = MutableStateFlow(false)
+    /**
+     * The user confirmed being a passenger, which unlocks typing while the car moves. Kept only in
+     * memory so every app start begins in the safe "Ich fahre" mode.
+     */
+    val passengerMode = mutablePassengerMode.asStateFlow()
+
+    fun setPassengerMode(enabled: Boolean) {
+        mutablePassengerMode.value = enabled
+    }
 
     fun start(context: Context) {
         ContextCompat.startForegroundService(

@@ -2,9 +2,6 @@ package com.example.trafficjam.ui.map
 
 import android.Manifest
 import android.app.Activity
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Color
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
@@ -13,81 +10,109 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.net.Uri
-import android.provider.Settings
 import android.os.Build
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.ActivityCompat
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
-import com.example.trafficjam.R
 import com.example.trafficjam.BuildConfig
+import com.example.trafficjam.R
 import com.example.trafficjam.model.GeoPosition
 import com.example.trafficjam.model.NearbyDriver
+import com.example.trafficjam.model.auth.UserProfile
+import com.example.trafficjam.model.chat.ConversationSummary
+import com.example.trafficjam.model.chat.MessageRequestSummary
+import com.example.trafficjam.model.chat.ReportReason
 import com.example.trafficjam.model.location.DriverLocationRequest
+import com.example.trafficjam.service.location.DebugLocationSimulator
 import com.example.trafficjam.service.location.DriverLocationPolicy
 import com.example.trafficjam.service.location.DriverLocationSample
 import com.example.trafficjam.service.location.DriverMotionState
 import com.example.trafficjam.service.location.DrivingModeController
-import com.example.trafficjam.model.chat.ReportReason
-import com.example.trafficjam.ui.chat.ConfirmBlockDialog
-import com.example.trafficjam.ui.chat.ReportUserDialog
-import com.example.trafficjam.service.location.DebugLocationSimulator
 import com.example.trafficjam.service.location.SimulatedPosition
 import com.example.trafficjam.service.simulation.DefaultNearbyDriverSimulator
+import com.example.trafficjam.ui.chat.ChatOverview
+import com.example.trafficjam.ui.chat.ConfirmBlockDialog
+import com.example.trafficjam.ui.chat.ReportUserDialog
+import com.example.trafficjam.ui.components.initialsOf
+import com.example.trafficjam.ui.theme.TrafficJamTheme
+import com.example.trafficjam.ui.theme.avatarColorFor
 import com.google.android.gms.maps.CameraUpdateFactory
-import com.google.android.gms.maps.MapsInitializer
-import com.google.android.gms.maps.model.BitmapDescriptor
-import com.google.android.gms.maps.model.BitmapDescriptorFactory
+import com.google.android.gms.maps.model.Dash
+import com.google.android.gms.maps.model.Gap
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.LatLngBounds
+import com.google.android.gms.maps.model.MapStyleOptions
+import com.google.maps.android.compose.Circle
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import java.time.Instant
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 @Composable
 fun MapScreen(
+    profile: UserProfile,
     modifier: Modifier = Modifier,
-    visibilityEnabled: Boolean = false,
+    overview: ChatOverview = ChatOverview(),
+    contentPadding: PaddingValues = PaddingValues(),
+    visibilityEnabled: Boolean = profile.visibilityEnabled,
     onLocationUpload: (suspend (DriverLocationRequest) -> Unit)? = null,
     onNearbyDriversLoad: (suspend () -> List<NearbyDriver>)? = null,
+    onNearbyDriversChanged: (List<NearbyDriver>) -> Unit = {},
     onMessageRequestSend: (suspend (String) -> Unit)? = null,
+    onAcceptRequest: (MessageRequestSummary) -> Unit = {},
+    onRadiusChange: (Int) -> Unit = {},
+    onOpenChat: (ConversationSummary) -> Unit = {},
+    onStartGame: (ConversationSummary) -> Unit = {},
+    onOpenProfile: () -> Unit = {},
     drivingModeActive: Boolean = false,
     onStartDriving: (() -> Unit)? = null,
     onStopDriving: (() -> Unit)? = null,
@@ -97,17 +122,19 @@ fun MapScreen(
     val context = LocalContext.current
     val activity = context.findActivity()
     val lifecycleOwner = activity as? LifecycleOwner
+    val colors = TrafficJamTheme.colors
     var hasLocationPermission by remember {
         mutableStateOf(context.hasLocationPermission())
     }
     var permissionRequested by rememberSaveable { mutableStateOf(false) }
     var currentLocation by remember { mutableStateOf<Location?>(null) }
     var cameraCentered by remember { mutableStateOf(false) }
+    var mapLoaded by remember { mutableStateOf(false) }
     var selectedDriverId by rememberSaveable { mutableStateOf<String?>(null) }
     var isAppVisible by remember { mutableStateOf(lifecycleOwner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == true) }
     var uploadInProgress by remember { mutableStateOf(false) }
     var uploadErrorShown by remember { mutableStateOf(false) }
-    var messageRequestInProgress by remember { mutableStateOf(false) }
+    var messageRequestTargetId by remember { mutableStateOf<String?>(null) }
     var blockCandidate by remember { mutableStateOf<NearbyDriver?>(null) }
     var reportCandidate by remember { mutableStateOf<NearbyDriver?>(null) }
     var nearbyDrivers by remember { mutableStateOf<List<NearbyDriver>>(emptyList()) }
@@ -122,12 +149,19 @@ fun MapScreen(
     var debugBearing by rememberSaveable { mutableFloatStateOf(90f) }
     var debugSpeed by rememberSaveable { mutableFloatStateOf(8.33f) }
     var debugAccuracy by rememberSaveable { mutableFloatStateOf(5f) }
+    var onlyOnline by rememberSaveable { mutableStateOf(true) }
+    var onlyStationary by rememberSaveable { mutableStateOf(false) }
+    var onlyChats by rememberSaveable { mutableStateOf(false) }
+    var radiusKm by remember(profile.nearbyRadiusMeters) {
+        mutableFloatStateOf((profile.nearbyRadiusMeters / 1_000f).roundToInt().coerceIn(1, 50).toFloat())
+    }
     val locationPolicy = remember { DriverLocationPolicy() }
     val latestVisibilityEnabled by rememberUpdatedState(visibilityEnabled)
     val latestAppVisible by rememberUpdatedState(isAppVisible)
     val latestUploadCallback by rememberUpdatedState(onLocationUpload)
     val latestNearbyCallback by rememberUpdatedState(onNearbyDriversLoad)
     val latestDebugModeEnabled by rememberUpdatedState(debugModeEnabled)
+    val latestNearbyChanged by rememberUpdatedState(onNearbyDriversChanged)
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val accuracyUnusable = (currentLocation?.accuracy ?: 0f) > 100f
@@ -339,11 +373,19 @@ fun MapScreen(
             ?.let(DefaultNearbyDriverSimulator()::createNearbyDrivers)
             .orEmpty()
     }
-    val displayedDrivers = if (onNearbyDriversLoad == null) simulatedDrivers else nearbyDrivers
-    val carMarkerIcons = remember(context) { createCarMarkerIcons(context) }
-    val selectedDriver = displayedDrivers.firstOrNull { it.id == selectedDriverId }
+    val allDrivers = if (onNearbyDriversLoad == null) simulatedDrivers else nearbyDrivers
+    val displayedDrivers = allDrivers.filter { driver ->
+        (!onlyOnline || driver.online) &&
+            (!onlyStationary || driver.stationary) &&
+            (!onlyChats || overview.conversationWith(driver.id) != null)
+    }
+    val markerFactory = remember(context) { MapMarkerFactory(context) }
+    val selectedDriver = allDrivers.firstOrNull { it.id == selectedDriverId }
+    LaunchedEffect(allDrivers) { latestNearbyChanged(allDrivers) }
 
-    LaunchedEffect(isAppVisible, visibilityEnabled, onNearbyDriversLoad, nearbyPausedForAccuracy) {
+    LaunchedEffect(
+        isAppVisible, visibilityEnabled, onNearbyDriversLoad, nearbyPausedForAccuracy, profile.nearbyRadiusMeters
+    ) {
         if (!isAppVisible || !visibilityEnabled || onNearbyDriversLoad == null || nearbyPausedForAccuracy) {
             if (!visibilityEnabled) nearbyDrivers = emptyList()
             if (nearbyPausedForAccuracy) {
@@ -378,25 +420,56 @@ fun MapScreen(
         }
     }
 
-    LaunchedEffect(currentLocation, cameraCentered) {
-        val location = currentLocation ?: return@LaunchedEffect
-        if (!cameraCentered) {
-            cameraPositionState.animate(
-                CameraUpdateFactory.newLatLngZoom(
-                    LatLng(location.latitude, location.longitude),
-                    16f
+    val density = LocalDensity.current
+    fun fitRadius(location: Location) {
+        val radiusMeters = radiusKm * 1_000.0
+        val latitudeDelta = radiusMeters / METERS_PER_DEGREE
+        val longitudeDelta = radiusMeters / (METERS_PER_DEGREE * cos(location.latitude * PI / 180))
+        val bounds = LatLngBounds(
+            LatLng(location.latitude - latitudeDelta, location.longitude - longitudeDelta),
+            LatLng(location.latitude + latitudeDelta, location.longitude + longitudeDelta)
+        )
+        coroutineScope.launch {
+            runCatching {
+                cameraPositionState.animate(
+                    CameraUpdateFactory.newLatLngBounds(bounds, with(density) { 48.dp.roundToPx() })
                 )
-            )
+            }
+        }
+    }
+
+    LaunchedEffect(currentLocation, cameraCentered, mapLoaded) {
+        val location = currentLocation ?: return@LaunchedEffect
+        if (!cameraCentered && mapLoaded) {
+            fitRadius(location)
             cameraCentered = true
         }
+    }
+
+    val ownLatLng = currentLocation?.let { LatLng(it.latitude, it.longitude) }
+    val pulse by rememberInfiniteTransition(label = "halo").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1_800, easing = LinearEasing), RepeatMode.Restart),
+        label = "halo"
+    )
+    val darkMap = isSystemInDarkTheme()
+    val mapStyle = remember(darkMap) {
+        if (darkMap) MapStyleOptions.loadRawResourceStyle(context, R.raw.map_style_dark) else null
     }
 
     Box(modifier = modifier.fillMaxSize()) {
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,
-            properties = MapProperties(isMyLocationEnabled = hasLocationPermission && !debugModeEnabled),
-            uiSettings = MapUiSettings(myLocationButtonEnabled = hasLocationPermission && !debugModeEnabled),
+            properties = MapProperties(isMyLocationEnabled = false, mapStyleOptions = mapStyle),
+            uiSettings = MapUiSettings(
+                myLocationButtonEnabled = false,
+                zoomControlsEnabled = false,
+                mapToolbarEnabled = false,
+                compassEnabled = false
+            ),
+            onMapLoaded = { mapLoaded = true },
             onMapClick = { position ->
                 if (BuildConfig.DEBUG && debugModeEnabled && !debugRunning) {
                     debugStartLatitude = position.latitude
@@ -410,24 +483,65 @@ fun MapScreen(
                 }
             }
         ) {
-            if (BuildConfig.DEBUG && debugModeEnabled) {
-                currentLocation?.let { location ->
+            if (ownLatLng != null) {
+                if (visibilityEnabled) {
+                    val radiusMeters = radiusKm * 1_000.0
+                    Circle(
+                        center = ownLatLng,
+                        radius = radiusMeters,
+                        strokeColor = colors.accent,
+                        strokeWidth = with(density) { 2.dp.toPx() },
+                        strokePattern = listOf(Dash(30f), Gap(20f)),
+                        fillColor = colors.accent.copy(alpha = 0.06f)
+                    )
                     Marker(
-                        state = rememberUpdatedMarkerState(LatLng(location.latitude, location.longitude)),
-                        title = "Mein Teststandort",
-                        icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)
+                        state = rememberUpdatedMarkerState(
+                            LatLng(ownLatLng.latitude + radiusMeters / METERS_PER_DEGREE, ownLatLng.longitude)
+                        ),
+                        icon = remember(radiusKm.toInt(), colors) {
+                            markerFactory.label("${radiusKm.toInt()} km", colors.accent, colors.panel)
+                        },
+                        anchor = Offset(0.5f, 0.5f),
+                        zIndex = 1f
                     )
                 }
+                val metersPerDp = 156_543.03 * cos(ownLatLng.latitude * PI / 180) /
+                    2.0.pow(cameraPositionState.position.zoom.toDouble())
+                Circle(
+                    center = ownLatLng,
+                    radius = metersPerDp * (10 + 22 * pulse),
+                    strokeWidth = 0f,
+                    fillColor = colors.accent.copy(alpha = 0.28f * (1f - pulse))
+                )
+                Marker(
+                    state = rememberUpdatedMarkerState(ownLatLng),
+                    icon = remember(colors) { markerFactory.ownPosition(colors.accent) },
+                    anchor = Offset(0.5f, 0.5f),
+                    zIndex = 3f,
+                    title = "Du"
+                )
             }
-            displayedDrivers.forEachIndexed { index, driver ->
+            displayedDrivers.forEach { driver ->
+                val conversation = overview.conversationWith(driver.id)
                 Marker(
                     state = rememberUpdatedMarkerState(
                         position = LatLng(driver.position.latitude, driver.position.longitude)
                     ),
-                    icon = carMarkerIcons[index % carMarkerIcons.size],
+                    icon = markerFactory.driver(
+                        DriverMarkerStyle(
+                            initials = initialsOf(driver.username),
+                            color = avatarColorFor(driver.id),
+                            online = driver.online,
+                            hasChat = conversation != null,
+                            unread = conversation?.unreadCount ?: 0,
+                            accent = colors.accent,
+                            onlineColor = colors.online,
+                            offlineColor = colors.offline,
+                            dangerColor = colors.danger
+                        )
+                    ),
                     anchor = Offset(0.5f, 0.5f),
-                    title = driver.username,
-                    snippet = if (onNearbyDriversLoad == null) "Simulierter Fahrer" else "Aktiver Fahrer",
+                    zIndex = if (driver.online) 2f else 1f,
                     onClick = {
                         selectedDriverId = driver.id
                         coroutineScope.launch {
@@ -443,214 +557,235 @@ fun MapScreen(
             }
         }
 
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
-
-        if (hasLocationPermission && (currentLocation?.accuracy ?: 0f) > 50f) {
-            Card(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 12.dp, end = 12.dp, top = 104.dp)
-            ) {
-                Text(
-                    text = if ((currentLocation?.accuracy ?: 0f) > 100f) {
-                        "Standort zu ungenau – Nearby wird vorübergehend pausiert."
-                    } else {
-                        "Standort derzeit ungenau – Fahrer werden nur grob angezeigt."
-                    },
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
-        }
-
-        if (nearbyConnectionLost) {
-            Card(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(
-                        start = 12.dp,
-                        end = 12.dp,
-                        top = if ((currentLocation?.accuracy ?: 0f) > 50f) 164.dp else 104.dp
-                    )
-            ) {
-                Text(
-                    text = "Keine Verbindung – angezeigte Fahrer können veraltet sein.",
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
-        }
-
-        if (onStartDriving != null && onStopDriving != null || BuildConfig.DEBUG) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)
-            ) {
-                if (onStartDriving != null && onStopDriving != null) {
-                    FilledTonalButton(
-                        onClick = {
-                            if (drivingModeActive) {
-                                onStopDriving()
-                            } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                                ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.POST_NOTIFICATIONS
-                                ) == PackageManager.PERMISSION_GRANTED
-                            ) {
-                                onStartDriving()
-                            } else {
-                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                        },
-                        enabled = drivingModeActive || (visibilityEnabled && hasLocationPermission)
-                    ) {
-                        Text(if (drivingModeActive) "Fahrt beenden" else "Fahrt starten")
-                    }
-                }
-                if (BuildConfig.DEBUG) {
-                    DebugLocationControls(
-                        enabled = debugModeEnabled,
-                        running = debugRunning,
-                        hasStart = debugStartLatitude != null && debugStartLongitude != null,
-                        bearing = debugBearing,
-                        speed = debugSpeed,
-                        accuracy = debugAccuracy,
-                        onToggleEnabled = {
-                            debugModeEnabled = !debugModeEnabled
-                            debugRunning = false
-                            if (debugModeEnabled && debugStartLatitude == null) {
-                                currentLocation?.let {
-                                    debugStartLatitude = it.latitude
-                                    debugStartLongitude = it.longitude
-                                }
-                            }
-                        },
-                        onBearingChanged = { debugBearing = it },
-                        onSpeedChanged = { debugSpeed = it },
-                        onAccuracyChanged = { debugAccuracy = it },
-                        onToggleRunning = {
-                            if (debugRunning) {
-                                currentLocation?.let { lastPosition ->
-                                    debugStartLatitude = lastPosition.latitude
-                                    debugStartLongitude = lastPosition.longitude
-                                }
-                            }
-                            debugRunning = !debugRunning
-                        }
-                    )
-                }
-            }
-        }
-
-        if (!hasLocationPermission) {
-            val permissionPermanentlyDenied = permissionRequested && activity != null &&
-                !ActivityCompat.shouldShowRequestPermissionRationale(
-                    activity,
-                    Manifest.permission.ACCESS_FINE_LOCATION
-                ) &&
-                !ActivityCompat.shouldShowRequestPermissionRationale(
-                    activity,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                )
-
-            Card(
-                modifier = Modifier.padding(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 104.dp
-                )
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        if (permissionPermanentlyDenied) {
+        val onlineCount = allDrivers.count { it.online }
+        val offlineCount = allDrivers.size - onlineCount
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 8.dp)
+        ) {
+            MapTopBar(
+                title = "Fahrer in der Nähe",
+                subtitle = if (!visibilityEnabled) "Du bist unsichtbar"
+                else "$onlineCount online im Umkreis von ${radiusKm.toInt()} km",
+                ownUserId = profile.id,
+                ownName = profile.username,
+                ownVisible = visibilityEnabled,
+                onAvatarClick = onOpenProfile
+            )
+            FilterChipRow(
+                onlyOnline = onlyOnline,
+                onlyStationary = onlyStationary,
+                onlyChats = onlyChats,
+                onToggleOnline = { onlyOnline = !onlyOnline },
+                onToggleStationary = { onlyStationary = !onlyStationary },
+                onToggleChats = { onlyChats = !onlyChats }
+            )
+            val accuracy = currentLocation?.accuracy ?: 0f
+            when {
+                !hasLocationPermission -> {
+                    val permissionPermanentlyDenied = permissionRequested && activity != null &&
+                        !ActivityCompat.shouldShowRequestPermissionRationale(
+                            activity,
+                            Manifest.permission.ACCESS_FINE_LOCATION
+                        ) &&
+                        !ActivityCompat.shouldShowRequestPermissionRationale(
+                            activity,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    MapBanner(
+                        title = "Standort benötigt",
+                        text = if (permissionPermanentlyDenied) {
                             "Der Standortzugriff ist deaktiviert. Du kannst ihn in den App-Einstellungen erlauben."
                         } else {
-                            "Standortzugriff wird benötigt, um deine Position auf der Karte anzuzeigen."
+                            "Ohne Standort kann die Karte keine Fahrer in deiner Nähe zeigen."
+                        },
+                        tone = BannerTone.WARNING,
+                        action = {
+                            TextButton(onClick = {
+                                if (permissionPermanentlyDenied) {
+                                    context.startActivity(
+                                        Intent(
+                                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                            Uri.fromParts("package", context.packageName, null)
+                                        )
+                                    )
+                                } else {
+                                    permissionRequested = true
+                                    permissionLauncher.launch(
+                                        arrayOf(
+                                            Manifest.permission.ACCESS_FINE_LOCATION,
+                                            Manifest.permission.ACCESS_COARSE_LOCATION
+                                        )
+                                    )
+                                }
+                            }) { Text(if (permissionPermanentlyDenied) "Einstellungen" else "Erlauben") }
                         }
                     )
-                    Button(
-                        modifier = Modifier.padding(top = 8.dp),
-                        onClick = {
-                            if (permissionPermanentlyDenied) {
-                                context.startActivity(
-                                    Intent(
-                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                        Uri.fromParts("package", context.packageName, null)
-                                    )
-                                )
-                            } else {
-                                permissionRequested = true
-                                permissionLauncher.launch(
-                                    arrayOf(
-                                        Manifest.permission.ACCESS_FINE_LOCATION,
-                                        Manifest.permission.ACCESS_COARSE_LOCATION
-                                    )
-                                )
+                }
+                nearbyConnectionLost -> MapBanner(
+                    title = "Keine Verbindung",
+                    text = "Angezeigte Fahrer können veraltet sein.",
+                    tone = BannerTone.WARNING
+                )
+                accuracy > 100f -> MapBanner(
+                    title = "Standort zu ungenau",
+                    text = "Fahrer in der Nähe werden vorübergehend pausiert.",
+                    tone = BannerTone.WARNING
+                )
+                accuracy > 50f -> MapBanner(
+                    title = "Standort ungenau",
+                    text = "Fahrer werden nur grob angezeigt.",
+                    tone = BannerTone.WARNING
+                )
+                else -> MapBanner(
+                    title = "Freie Fahrt",
+                    text = if (drivingModeActive) "Fahrmodus aktiv – Tippen nur als Beifahrer."
+                    else "Kein Stau in deiner Nähe erkannt.",
+                    tone = BannerTone.CALM
+                )
+            }
+        }
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(contentPadding)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            SnackbarHost(hostState = snackbarHostState)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (BuildConfig.DEBUG) {
+                        DebugLocationControls(
+                            enabled = debugModeEnabled,
+                            running = debugRunning,
+                            hasStart = debugStartLatitude != null && debugStartLongitude != null,
+                            bearing = debugBearing,
+                            speed = debugSpeed,
+                            accuracy = debugAccuracy,
+                            onToggleEnabled = {
+                                debugModeEnabled = !debugModeEnabled
+                                debugRunning = false
+                                if (debugModeEnabled && debugStartLatitude == null) {
+                                    currentLocation?.let {
+                                        debugStartLatitude = it.latitude
+                                        debugStartLongitude = it.longitude
+                                    }
+                                }
+                            },
+                            onBearingChanged = { debugBearing = it },
+                            onSpeedChanged = { debugSpeed = it },
+                            onAccuracyChanged = { debugAccuracy = it },
+                            onToggleRunning = {
+                                if (debugRunning) {
+                                    currentLocation?.let { lastPosition ->
+                                        debugStartLatitude = lastPosition.latitude
+                                        debugStartLongitude = lastPosition.longitude
+                                    }
+                                }
+                                debugRunning = !debugRunning
                             }
-                        }
-                    ) {
-                        Text(if (permissionPermanentlyDenied) "App-Einstellungen öffnen" else "Standort erlauben")
+                        )
+                    }
+                    if (onStartDriving != null && onStopDriving != null) {
+                        SmallMapButton(
+                            label = if (drivingModeActive) "Fahrt beenden" else "Fahrt starten",
+                            enabled = drivingModeActive || (visibilityEnabled && hasLocationPermission),
+                            onClick = {
+                                if (drivingModeActive) {
+                                    onStopDriving()
+                                } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                                    ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.POST_NOTIFICATIONS
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                ) {
+                                    onStartDriving()
+                                } else {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                            }
+                        )
                     }
                 }
+                Spacer(Modifier.weight(1f))
+                RoundMapButton(
+                    icon = R.drawable.ic_my_location,
+                    onClick = { currentLocation?.let(::fitRadius) }
+                )
             }
+            RadiusCard(
+                radiusKm = radiusKm,
+                onlineCount = onlineCount,
+                offlineCount = offlineCount,
+                onRadiusChange = { radiusKm = it.roundToInt().toFloat() },
+                onRadiusChangeFinished = {
+                    onRadiusChange(radiusKm.toInt() * 1_000)
+                    currentLocation?.let(::fitRadius)
+                }
+            )
         }
     }
 
-    val locationForProfile = currentLocation
-    if (selectedDriver != null && locationForProfile != null) {
-        DriverProfileBottomSheet(
-            driver = selectedDriver,
-            distanceLabel = selectedDriver.approximateDistanceMeters?.let(::distanceLabel)
-                ?: approximateDistanceLabel(locationForProfile, selectedDriver),
+    val driver = selectedDriver
+    if (driver != null) {
+        val conversation = overview.conversationWith(driver.id)
+        val incoming = overview.incomingRequestFrom(driver.id)
+        val contact = when {
+            conversation != null -> DriverContact.ChatOpen(conversation.id)
+            messageRequestTargetId == driver.id -> DriverContact.Sending
+            overview.outgoingRequestTo(driver.id) != null -> DriverContact.RequestPending
+            incoming != null -> DriverContact.RequestReceived(incoming.id)
+            else -> DriverContact.None
+        }
+        DriverSheet(
+            driver = driver,
+            distanceMeters = driver.approximateDistanceMeters
+                ?: currentLocation?.let { approximateDistanceMeters(it, driver) },
+            contact = contact,
             onDismiss = { selectedDriverId = null },
-            onWave = {
-                selectedDriverId = null
-                coroutineScope.launch {
-                    snackbarHostState.showSnackbar("Du hast ${selectedDriver.username} zugewinkt.")
-                }
-            },
-            onMessageRequest = {
-                val callback = onMessageRequestSend ?: return@DriverProfileBottomSheet
-                if (messageRequestInProgress) return@DriverProfileBottomSheet
-                messageRequestInProgress = true
+            onSendRequest = {
+                val callback = onMessageRequestSend ?: return@DriverSheet
+                if (messageRequestTargetId != null) return@DriverSheet
+                messageRequestTargetId = driver.id
                 coroutineScope.launch {
                     try {
-                        callback(selectedDriver.id)
-                        selectedDriverId = null
-                        snackbarHostState.showSnackbar(
-                            "Nachrichtenanfrage an ${selectedDriver.username} wurde gesendet."
-                        )
+                        callback(driver.id)
                     } catch (_: Exception) {
                         snackbarHostState.showSnackbar(
-                            "Nachrichtenanfrage konnte nicht gesendet werden. Möglicherweise besteht bereits eine Anfrage."
+                            "Chat-Anfrage konnte nicht gesendet werden. Vielleicht besteht schon eine Anfrage."
                         )
                     } finally {
-                        messageRequestInProgress = false
+                        messageRequestTargetId = null
                     }
                 }
             },
-            messageRequestInProgress = messageRequestInProgress,
-            onBlock = onBlockUser?.let { { blockCandidate = selectedDriver } },
-            onReport = onReportUser?.let { { reportCandidate = selectedDriver } }
+            onAcceptRequest = { incoming?.let(onAcceptRequest); selectedDriverId = null },
+            onOpenChat = { conversation?.let(onOpenChat); selectedDriverId = null },
+            onStartGame = { conversation?.let(onStartGame); selectedDriverId = null },
+            onBlock = onBlockUser?.let { { blockCandidate = driver } },
+            onReport = onReportUser?.let { { reportCandidate = driver } }
         )
     }
 
-    blockCandidate?.let { driver ->
+    blockCandidate?.let { candidate ->
         ConfirmBlockDialog(
-            username = driver.username,
+            username = candidate.username,
             onDismiss = { blockCandidate = null },
             onConfirm = {
                 blockCandidate = null
                 val callback = onBlockUser ?: return@ConfirmBlockDialog
                 coroutineScope.launch {
                     try {
-                        callback(driver.id)
+                        callback(candidate.id)
                         selectedDriverId = null
-                        nearbyDrivers = nearbyDrivers.filterNot { it.id == driver.id }
-                        snackbarHostState.showSnackbar("${driver.username} wurde blockiert.")
+                        nearbyDrivers = nearbyDrivers.filterNot { it.id == candidate.id }
+                        snackbarHostState.showSnackbar("${candidate.username} wurde blockiert.")
                     } catch (_: Exception) {
                         snackbarHostState.showSnackbar("Blockieren hat nicht funktioniert.")
                     }
@@ -659,16 +794,16 @@ fun MapScreen(
         )
     }
 
-    reportCandidate?.let { driver ->
+    reportCandidate?.let { candidate ->
         ReportUserDialog(
-            username = driver.username,
+            username = candidate.username,
             onDismiss = { reportCandidate = null },
             onReport = { reason ->
                 reportCandidate = null
                 val callback = onReportUser ?: return@ReportUserDialog
                 coroutineScope.launch {
                     val message = try {
-                        callback(driver.id, reason)
+                        callback(candidate.id, reason)
                         "Danke, deine Meldung wurde übermittelt."
                     } catch (_: Exception) {
                         "Meldung konnte nicht gesendet werden."
@@ -741,71 +876,7 @@ private fun DebugLocationControls(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DriverProfileBottomSheet(
-    driver: NearbyDriver,
-    distanceLabel: String,
-    onDismiss: () -> Unit,
-    onWave: () -> Unit,
-    onMessageRequest: () -> Unit,
-    messageRequestInProgress: Boolean,
-    onBlock: (() -> Unit)?,
-    onReport: (() -> Unit)?
-) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 8.dp)
-        ) {
-            Text(
-                text = driver.username,
-                style = MaterialTheme.typography.headlineSmall
-            )
-            Text(
-                text = "Ungefähr $distanceLabel entfernt",
-                modifier = Modifier.padding(top = 4.dp),
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(
-                text = "Bitte nur im Stillstand bedienen.",
-                modifier = Modifier.padding(top = 12.dp),
-                style = MaterialTheme.typography.labelMedium
-            )
-            Button(
-                onClick = onWave,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 20.dp)
-            ) {
-                Text("Winken")
-            }
-            OutlinedButton(
-                onClick = onMessageRequest,
-                enabled = !messageRequestInProgress,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = if (onBlock == null && onReport == null) 24.dp else 0.dp)
-            ) {
-                Text(if (messageRequestInProgress) "Wird gesendet …" else "Nachrichtenanfrage")
-            }
-            if (onBlock != null || onReport != null) {
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp, bottom = 16.dp)
-                ) {
-                    if (onReport != null) TextButton(onClick = onReport) { Text("Melden") }
-                    if (onBlock != null) TextButton(onClick = onBlock) { Text("Blockieren") }
-                }
-            }
-        }
-    }
-}
-
-private fun approximateDistanceLabel(location: Location, driver: NearbyDriver): String {
+private fun approximateDistanceMeters(location: Location, driver: NearbyDriver): Int {
     val result = FloatArray(1)
     Location.distanceBetween(
         location.latitude,
@@ -815,20 +886,8 @@ private fun approximateDistanceLabel(location: Location, driver: NearbyDriver): 
         result
     )
     val meters = result[0].coerceAtLeast(0f)
-
-    return if (meters < 1_000f) {
-        val roundedMeters = ((meters / 50f).roundToInt() * 50).coerceAtLeast(50)
-        "$roundedMeters m"
-    } else {
-        val roundedKilometers = (meters / 100f).roundToInt() / 10.0
-        "$roundedKilometers km"
-    }
-}
-
-private fun distanceLabel(meters: Int): String = if (meters < 1_000) {
-    "$meters m"
-} else {
-    "${(meters / 100.0).roundToInt() / 10.0} km"
+    return if (meters < 1_000f) ((meters / 50f).roundToInt() * 50).coerceAtLeast(50)
+    else (meters / 100f).roundToInt() * 100
 }
 
 private fun Context.hasLocationPermission(): Boolean =
@@ -843,41 +902,5 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-private fun createCarMarkerIcons(context: Context): List<BitmapDescriptor> {
-    MapsInitializer.initialize(context.applicationContext)
-    val source = BitmapFactory.decodeResource(context.resources, R.drawable.nearby_driver_car)
-    val markerSize = (56 * context.resources.displayMetrics.density).toInt()
-    val scaled = Bitmap.createScaledBitmap(source, markerSize, markerSize, true)
-    if (scaled !== source) source.recycle()
-
-    val bodyHues = listOf(195f, 5f, 115f, 285f, 40f)
-    return bodyHues.map { hue ->
-        BitmapDescriptorFactory.fromBitmap(scaled.recolorBlueBody(hue))
-    }.also {
-        scaled.recycle()
-    }
-}
-
-private fun Bitmap.recolorBlueBody(targetHue: Float): Bitmap {
-    val colored = copy(Bitmap.Config.ARGB_8888, true)
-    val pixels = IntArray(width * height)
-    colored.getPixels(pixels, 0, width, 0, 0, width, height)
-    val hsv = FloatArray(3)
-
-    pixels.indices.forEach { index ->
-        val pixel = pixels[index]
-        if (Color.alpha(pixel) == 0) return@forEach
-
-        Color.colorToHSV(pixel, hsv)
-        val isBlueBody = hsv[0] in 175f..235f && hsv[1] > 0.35f
-        if (isBlueBody) {
-            hsv[0] = targetHue
-            pixels[index] = Color.HSVToColor(Color.alpha(pixel), hsv)
-        }
-    }
-
-    colored.setPixels(pixels, 0, width, 0, 0, width, height)
-    return colored
-}
-
 private const val NEARBY_STALE_AFTER_MILLIS = 90_000L
+private const val METERS_PER_DEGREE = 111_320.0

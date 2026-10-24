@@ -15,12 +15,23 @@ data class NearbyDriverDto(
     val approximateDistanceMeters: Int,
     val bearingDegrees: Double?,
     val motionState: String,
+    val online: Boolean? = null,
+    val chatRequestsEnabled: Boolean? = null,
+    val car: String? = null,
+    val plateDistrict: String? = null,
+    val statusText: String? = null,
     val updatedAt: String
 ) {
     fun toNearbyDriver(): NearbyDriver = NearbyDriver(
         id = id,
         username = username,
         position = GeoPosition(latitude, longitude),
-        approximateDistanceMeters = approximateDistanceMeters
+        approximateDistanceMeters = approximateDistanceMeters,
+        online = online ?: true,
+        stationary = motionState == "stationary",
+        chatRequestsEnabled = chatRequestsEnabled ?: true,
+        car = car,
+        plateDistrict = plateDistrict,
+        statusText = statusText
     )
 }

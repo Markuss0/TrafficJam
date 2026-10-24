@@ -1,6 +1,8 @@
 package com.example.trafficjam.ui.chat
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,28 +10,29 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,17 +45,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.trafficjam.R
+import com.example.trafficjam.model.NearbyDriver
 import com.example.trafficjam.model.chat.ChatMessage
 import com.example.trafficjam.model.chat.ChatUser
 import com.example.trafficjam.model.chat.Game
-import com.example.trafficjam.model.chat.GameType
-import androidx.compose.material3.AlertDialog
 import com.example.trafficjam.service.auth.AuthRepository
 import com.example.trafficjam.service.location.ChatInputPolicy
 import com.example.trafficjam.service.location.DrivingModeController
 import com.example.trafficjam.service.realtime.TrafficJamRealtimeClient
+import com.example.trafficjam.ui.components.Avatar
+import com.example.trafficjam.ui.components.TjIcon
+import com.example.trafficjam.ui.components.formatDistance
+import com.example.trafficjam.ui.theme.TrafficJamTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -60,7 +69,6 @@ import retrofit2.HttpException
 
 private const val MAX_MESSAGE_LENGTH = 1000
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen(
     authRepository: AuthRepository,
@@ -69,9 +77,12 @@ fun ChatScreen(
     otherUser: ChatUser,
     ownUserId: String,
     onBlocked: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    otherDriver: NearbyDriver? = null,
+    startWithGamePicker: Boolean = false
 ) {
     BackHandler(onBack = onBack)
+    val colors = TrafficJamTheme.colors
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
@@ -82,25 +93,28 @@ fun ChatScreen(
     var loadingOlder by remember { mutableStateOf(false) }
     var draft by rememberSaveable(conversationId) { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
-    var passengerConfirmed by rememberSaveable(conversationId) { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var confirmBlock by remember { mutableStateOf(false) }
     var showReport by remember { mutableStateOf(false) }
     val lastDrivingAtMillis by DrivingModeController.lastDrivingAtMillis.collectAsState()
+    val passengerMode by DrivingModeController.passengerMode.collectAsState()
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val canType = ChatInputPolicy.canType(passengerConfirmed, lastDrivingAtMillis, nowMillis)
+    val canType = ChatInputPolicy.canType(passengerMode, lastDrivingAtMillis, nowMillis)
     var game by remember(conversationId) { mutableStateOf<Game?>(null) }
-    var dismissedGameId by rememberSaveable(conversationId) { mutableStateOf<String?>(null) }
+    var overlayDismissedGameId by rememberSaveable(conversationId) { mutableStateOf<String?>(null) }
     var gameBusy by remember { mutableStateOf(false) }
-    var showGamePicker by remember { mutableStateOf(false) }
+    var showGamePicker by rememberSaveable(conversationId) { mutableStateOf(startWithGamePicker) }
 
     LaunchedEffect(conversationId) {
         try {
-            game = authRepository.getCurrentGame(conversationId)
+            val current = authRepository.getCurrentGame(conversationId)
+            // An old result should not pop up again when the chat is opened.
+            if (current != null && current.status !in OPEN_GAME_STATUSES) overlayDismissedGameId = current.id
+            game = current
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            // The chat stays usable without the game panel.
+            // The chat stays usable without games.
         }
     }
     LaunchedEffect(realtimeClient, conversationId) {
@@ -131,6 +145,18 @@ fun ChatScreen(
             } finally {
                 gameBusy = false
             }
+        }
+    }
+
+    fun openGamePicker() {
+        val current = game
+        when {
+            current != null && current.status in OPEN_GAME_STATUSES -> {
+                overlayDismissedGameId = null
+                scope.launch { snackbarHostState.showSnackbar("Es läuft bereits ein Spiel.") }
+            }
+            !canType -> scope.launch { snackbarHostState.showSnackbar("Nur im Stillstand oder als Beifahrer") }
+            else -> showGamePicker = true
         }
     }
 
@@ -165,11 +191,18 @@ fun ChatScreen(
         realtimeClient.chatMessages.collect { message ->
             if (message.conversationId == conversationId) {
                 messages = mergeMessages(messages, listOf(message))
+                if (message.senderUserId != ownUserId) {
+                    runCatching { authRepository.markConversationRead(conversationId) }
+                }
             }
         }
     }
-    LaunchedEffect(messages.lastOrNull()?.id) {
-        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size)
+
+    val currentGame = game
+    val showInviteCard = currentGame != null && (currentGame.status == "invited" ||
+        (currentGame.status == "active" && currentGame.id == overlayDismissedGameId))
+    LaunchedEffect(messages.lastOrNull()?.id, showInviteCard) {
+        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size + 1)
     }
 
     fun send() {
@@ -195,70 +228,22 @@ fun ChatScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(otherUser.username) },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Zurück") } },
-                actions = {
-                    Box {
-                        TextButton(onClick = { menuOpen = true }) { Text("Mehr") }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            DropdownMenuItem(
-                                text = { Text("Spielen") },
-                                onClick = {
-                                    menuOpen = false
-                                    val current = game
-                                    when {
-                                        current != null && current.status in OPEN_GAME_STATUSES -> {
-                                            dismissedGameId = null
-                                            scope.launch { snackbarHostState.showSnackbar("Es läuft bereits ein Spiel.") }
-                                        }
-                                        !canType -> scope.launch {
-                                            snackbarHostState.showSnackbar("Nur im Stillstand oder als Beifahrer")
-                                        }
-                                        else -> showGamePicker = true
-                                    }
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Melden") },
-                                onClick = { menuOpen = false; showReport = true }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Blockieren") },
-                                onClick = { menuOpen = false; confirmBlock = true }
-                            )
-                        }
-                    }
-                }
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { innerPadding ->
+    Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
                 .imePadding()
         ) {
-            val currentGame = game
-            if (currentGame != null && currentGame.id != dismissedGameId) {
-                GamePanel(
-                    game = currentGame,
-                    ownUserId = ownUserId,
-                    otherUsername = otherUser.username,
-                    canPlay = canType,
-                    busy = gameBusy,
-                    onMove = { move -> runGameAction { authRepository.makeGameMove(currentGame.id, move) } },
-                    onAnswerInvite = { accept ->
-                        runGameAction { authRepository.answerGameInvite(currentGame.id, accept) }
-                    },
-                    onEnd = { runGameAction { authRepository.endGame(currentGame.id) } },
-                    onDismiss = { dismissedGameId = currentGame.id },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
+            ChatHeader(
+                otherUser = otherUser,
+                otherDriver = otherDriver,
+                onBack = onBack,
+                onGame = ::openGamePicker,
+                menuOpen = menuOpen,
+                onMenuOpenChange = { menuOpen = it },
+                onReport = { menuOpen = false; showReport = true },
+                onBlock = { menuOpen = false; confirmBlock = true }
+            )
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     !initialLoadDone && loadFailed -> ErrorWithRetry(
@@ -267,10 +252,6 @@ fun ChatScreen(
                         modifier = Modifier.align(Alignment.Center)
                     )
                     !initialLoadDone -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                    messages.isEmpty() -> Text(
-                        "Sag hallo zu ${otherUser.username}!",
-                        modifier = Modifier.align(Alignment.Center)
-                    )
                     else -> LazyColumn(
                         state = listState,
                         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -299,19 +280,46 @@ fun ChatScreen(
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) { Text(if (loadingOlder) "Wird geladen …" else "Ältere Nachrichten laden") }
+                            } else if (messages.isEmpty()) {
+                                SystemLine("Ihr seid verbunden. Sag hallo zu ${otherUser.username}!")
                             }
                         }
                         items(messages, key = { it.id }) { message ->
-                            MessageBubble(message, isOwn = message.senderUserId == ownUserId)
+                            if (message.isSystem) SystemLine(message.body)
+                            else MessageBubble(message, isOwn = message.senderUserId == ownUserId)
+                        }
+                        item {
+                            if (showInviteCard && currentGame != null) {
+                                GameInviteCard(
+                                    game = currentGame,
+                                    ownUserId = ownUserId,
+                                    otherUsername = otherUser.username,
+                                    canPlay = canType,
+                                    busy = gameBusy,
+                                    onAccept = {
+                                        overlayDismissedGameId = null
+                                        runGameAction { authRepository.answerGameInvite(currentGame.id, true) }
+                                    },
+                                    onDecline = { runGameAction { authRepository.answerGameInvite(currentGame.id, false) } },
+                                    onWithdraw = { runGameAction { authRepository.endGame(currentGame.id) } },
+                                    onOpen = { overlayDismissedGameId = null },
+                                    modifier = Modifier.padding(vertical = 8.dp)
+                                )
+                            }
                         }
                     }
                 }
+                SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
             }
             if (canType) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth().padding(12.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colors.panel)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     OutlinedTextField(
                         value = draft,
@@ -319,53 +327,59 @@ fun ChatScreen(
                         placeholder = { Text("Nachricht") },
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         maxLines = 4,
+                        shape = RoundedCornerShape(22.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedContainerColor = colors.panel2,
+                            focusedContainerColor = colors.panel2,
+                            unfocusedBorderColor = Color.Transparent
+                        ),
                         modifier = Modifier.weight(1f)
                     )
-                    Button(onClick = ::send, enabled = !sending && draft.isNotBlank()) {
-                        Text("Senden")
+                    Surface(
+                        shape = CircleShape,
+                        color = if (draft.isNotBlank() && !sending) colors.accent else colors.panel2,
+                        enabled = !sending && draft.isNotBlank(),
+                        onClick = ::send,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            TjIcon(R.drawable.ic_send, if (draft.isNotBlank()) Color.White else colors.muted, size = 20.dp)
+                        }
                     }
                 }
             } else {
-                Surface(tonalElevation = 4.dp, modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-                        Text(
-                            "Nur im Stillstand oder als Beifahrer",
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Text(
-                            "Schreiben ist während der Fahrt gesperrt. Neue Nachrichten siehst du trotzdem.",
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                        OutlinedButton(
-                            onClick = { passengerConfirmed = true },
-                            modifier = Modifier.padding(top = 8.dp)
-                        ) { Text("Ich bin Beifahrer") }
-                    }
-                }
+                DrivingLockBar(onPassenger = { DrivingModeController.setPassengerMode(true) })
             }
         }
     }
 
-    if (showGamePicker) {
-        AlertDialog(
-            onDismissRequest = { showGamePicker = false },
-            title = { Text("Spiel auswählen") },
-            text = { Text("${otherUser.username} bekommt eine Einladung und muss sie annehmen.") },
-            confirmButton = {
-                Column(horizontalAlignment = Alignment.End) {
-                    GameType.entries.forEach { type ->
-                        TextButton(onClick = {
-                            showGamePicker = false
-                            runGameAction { authRepository.inviteToGame(conversationId, type) }
-                        }) { Text(type.label) }
-                    }
-                }
+    if (currentGame != null && currentGame.id != overlayDismissedGameId &&
+        (currentGame.status == "active" || currentGame.status == "finished")
+    ) {
+        GameOverlay(
+            game = currentGame,
+            ownUserId = ownUserId,
+            otherUsername = otherUser.username,
+            canPlay = canType,
+            busy = gameBusy,
+            onMove = { move -> runGameAction { authRepository.makeGameMove(currentGame.id, move) } },
+            onEnd = { runGameAction { authRepository.endGame(currentGame.id) } },
+            onRematch = {
+                val type = currentGame.gameType ?: return@GameOverlay
+                runGameAction { authRepository.inviteToGame(conversationId, type) }
             },
-            dismissButton = { TextButton(onClick = { showGamePicker = false }) { Text("Abbrechen") } }
+            onClose = { overlayDismissedGameId = currentGame.id }
+        )
+    }
+
+    if (showGamePicker) {
+        GamePickerSheet(
+            otherUsername = otherUser.username,
+            onPick = { type ->
+                showGamePicker = false
+                runGameAction { authRepository.inviteToGame(conversationId, type) }
+            },
+            onDismiss = { showGamePicker = false }
         )
     }
 
@@ -411,22 +425,138 @@ fun ChatScreen(
 }
 
 @Composable
-private fun MessageBubble(message: ChatMessage, isOwn: Boolean) {
-    Box(Modifier.fillMaxWidth()) {
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = if (isOwn) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceVariant,
+private fun ChatHeader(
+    otherUser: ChatUser,
+    otherDriver: NearbyDriver?,
+    onBack: () -> Unit,
+    onGame: () -> Unit,
+    menuOpen: Boolean,
+    onMenuOpenChange: (Boolean) -> Unit,
+    onReport: () -> Unit,
+    onBlock: () -> Unit
+) {
+    val colors = TrafficJamTheme.colors
+    Surface(color = colors.panel, shadowElevation = 4.dp) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .align(if (isOwn) Alignment.CenterEnd else Alignment.CenterStart)
-                .widthIn(max = 300.dp)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 4.dp, vertical = 8.dp)
         ) {
-            Text(message.body, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+            Surface(shape = CircleShape, color = Color.Transparent, onClick = onBack) {
+                TjIcon(R.drawable.ic_back, colors.text, modifier = Modifier.padding(10.dp))
+            }
+            Avatar(otherUser.id, otherUser.username, size = 40.dp, online = otherDriver?.online ?: false)
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(otherUser.username, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text(
+                    when {
+                        otherDriver == null -> "Nicht in deiner Nähe"
+                        else -> buildString {
+                            append(if (otherDriver.online) "Online" else "Offline")
+                            otherDriver.approximateDistanceMeters?.let { append(" · ca. ${formatDistance(it)}") }
+                        }
+                    },
+                    color = if (otherDriver?.online == true) colors.online else colors.muted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = colors.accent.copy(alpha = 0.12f),
+                contentColor = colors.accent,
+                onClick = onGame
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    TjIcon(R.drawable.ic_game, colors.accent, size = 18.dp)
+                    Text("Spiel", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
+                }
+            }
+            Box {
+                Surface(shape = CircleShape, color = Color.Transparent, onClick = { onMenuOpenChange(true) }) {
+                    TjIcon(R.drawable.ic_more, colors.muted, modifier = Modifier.padding(10.dp))
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpenChange(false) }) {
+                    DropdownMenuItem(text = { Text("Melden") }, onClick = onReport)
+                    DropdownMenuItem(text = { Text("Blockieren", color = colors.danger) }, onClick = onBlock)
+                }
+            }
         }
     }
 }
 
-private val OPEN_GAME_STATUSES = setOf("invited", "active")
+@Composable
+private fun DrivingLockBar(onPassenger: () -> Unit) {
+    val colors = TrafficJamTheme.colors
+    Surface(
+        color = colors.warning.copy(alpha = 0.10f),
+        border = BorderStroke(2.dp, colors.warning),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(14.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text("Du fährst gerade. Tippen ist gesperrt.", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Neue Nachrichten siehst du trotzdem.",
+                    color = colors.muted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            OutlinedButton(
+                onClick = onPassenger,
+                border = BorderStroke(1.dp, colors.warning),
+                shape = RoundedCornerShape(12.dp)
+            ) { Text("Ich bin Beifahrer", color = colors.warning) }
+        }
+    }
+}
+
+@Composable
+private fun SystemLine(text: String) {
+    val colors = TrafficJamTheme.colors
+    Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+        Text(
+            text,
+            color = colors.muted,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier
+                .background(colors.panel2, RoundedCornerShape(50))
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+        )
+    }
+}
+
+@Composable
+private fun MessageBubble(message: ChatMessage, isOwn: Boolean) {
+    val colors = TrafficJamTheme.colors
+    Box(Modifier.fillMaxWidth()) {
+        Surface(
+            shape = RoundedCornerShape(
+                topStart = 18.dp,
+                topEnd = 18.dp,
+                bottomStart = if (isOwn) 18.dp else 4.dp,
+                bottomEnd = if (isOwn) 4.dp else 18.dp
+            ),
+            color = if (isOwn) colors.accent else colors.panel,
+            contentColor = if (isOwn) Color.White else colors.text,
+            shadowElevation = if (isOwn) 0.dp else 1.dp,
+            modifier = Modifier
+                .align(if (isOwn) Alignment.CenterEnd else Alignment.CenterStart)
+                .widthIn(max = 300.dp)
+        ) {
+            Text(message.body, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp))
+        }
+    }
+}
 
 /**
  * REST responses and Socket.IO events can arrive in any order; keeps the most recent state of

@@ -19,6 +19,7 @@ object GameRules {
     fun isMoveAllowed(type: GameType, board: String, move: Int): Boolean = when (type) {
         GameType.TIC_TAC_TOE -> move in board.indices && board[move] == EMPTY
         GameType.CONNECT_FOUR -> move in 0 until columns(type) && board.getOrNull(move) == EMPTY
+        else -> false
     }
 
     /** Cell indexes of the first complete line, or an empty set when nobody has won yet. */
@@ -44,5 +45,40 @@ object GameRules {
             }
         }
         return emptySet()
+    }
+}
+
+/**
+ * Round games (Schere-Stein-Papier, Kennzeichen-Duell): the board starts with the two pick slots
+ * ("." open, "x" picked but still hidden) followed by the revealed rounds as pairs.
+ */
+object RoundGameRules {
+    const val NO_PICK = '.'
+    const val ROCK = 0
+    const val PAPER = 1
+    const val SCISSORS = 2
+    private val rpsSymbols = listOf('r', 'p', 's')
+
+    fun completedRounds(board: String): Int = ((board.length - 2) / 2).coerceAtLeast(0)
+
+    fun hasPicked(board: String, isInviter: Boolean): Boolean =
+        board.getOrNull(if (isInviter) 0 else 1)?.let { it != NO_PICK } ?: false
+
+    /** Revealed rounds as (inviter pick, invitee pick); picks are choice indexes. */
+    fun rounds(type: GameType, board: String): List<Pair<Int, Int>> =
+        (0 until completedRounds(board)).map { round ->
+            choiceOf(type, board[2 + round * 2]) to choiceOf(type, board[3 + round * 2])
+        }
+
+    private fun choiceOf(type: GameType, symbol: Char): Int =
+        if (type == GameType.ROCK_PAPER_SCISSORS) rpsSymbols.indexOf(symbol) else symbol.digitToIntOrNull() ?: -1
+
+    /** 1 when the inviter wins the round, 2 for the invitee, null for a draw. */
+    fun rpsRoundWinner(inviterPick: Int, inviteePick: Int): Int? = when {
+        inviterPick == inviteePick -> null
+        (inviterPick == ROCK && inviteePick == SCISSORS) ||
+            (inviterPick == PAPER && inviteePick == ROCK) ||
+            (inviterPick == SCISSORS && inviteePick == PAPER) -> 1
+        else -> 2
     }
 }
