@@ -44,10 +44,10 @@ zuletzt aktiven Fahrer und hält sie aktiv. Entfernen: `npm.cmd run dev:jam-seed
 
 ## Offen
 
-- Kamera-Fix und Gruppenchat am Handy nochmal ansehen.
-- Ungelesen-Zähler für Stau-Gruppen (bisher nur für private Chats).
-- Push-Tipp „Du stehst im Stau“ öffnet bisher nur die App, nicht direkt die Gruppe.
-- Später: Sprachnachrichten während der Fahrt.
+- Neueste APK (Sprachnachrichten) aufs Handy installieren und Aufnahme/Abspielen prüfen.
+- Gruppenchat am Handy einmal durchklicken.
+- Erledigt (siehe Nachtrag): Ungelesen-Zähler für Stau-Gruppen, Push öffnet Gruppe, Kamera-Fix,
+  Sprachnachrichten.
 
 ## Nachtrag 24.10. abends
 
