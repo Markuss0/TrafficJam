@@ -41,6 +41,9 @@ const MAX_BODY_BYTES = 16 * 1024;
 const MAX_PROFILE_IMAGE_BYTES = 2 * 1024 * 1024;
 const PROFILE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Local testing only: RELAXED_AUTH_FOR_TESTING=true allows short usernames/passwords and any email. Off by default. */
+const relaxedAuthForTesting = () => process.env.RELAXED_AUTH_FOR_TESTING === "true";
+const minUsernameLength = () => (relaxedAuthForTesting() ? 1 : 3);
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_MESSAGE_LENGTH = 1000;
 const DEFAULT_MESSAGE_PAGE_SIZE = 30;
@@ -726,7 +729,7 @@ function validateRegisterInput(value: unknown): RegisterInput {
   const username = requireString(body.username, "username").trim();
   const password = requirePassword(body.password);
 
-  if (username.length < 1 || username.length > 30) { // TEST: Regel gelockert (vorher mind. 3)
+  if (username.length < minUsernameLength() || username.length > 30) {
     throw new RequestError(400, "Username must contain between 3 and 30 characters");
   }
   return { email, username, password };
@@ -746,7 +749,7 @@ function validateUpdateProfileInput(value: unknown): UpdateProfileInput {
 
   if (body.username !== undefined) {
     const username = requireString(body.username, "username").trim();
-    if (username.length < 1 || username.length > 30) { // TEST: Regel gelockert (vorher mind. 3)
+    if (username.length < minUsernameLength() || username.length > 30) {
       throw new RequestError(400, "Username must contain between 3 and 30 characters");
     }
     input.username = username;
@@ -924,7 +927,7 @@ function requireString(value: unknown, field: string): string {
 
 function requireEmail(value: unknown): string {
   const email = requireString(value, "email").trim().toLowerCase();
-  if (email.length > 254) { // TEST: E-Mail-Format-Pruefung entfernt
+  if (email.length > 254 || (!relaxedAuthForTesting() && !EMAIL_PATTERN.test(email))) {
     throw new RequestError(400, "Email address is invalid");
   }
   return email;
@@ -932,7 +935,7 @@ function requireEmail(value: unknown): string {
 
 function requirePassword(value: unknown): string {
   const password = requireString(value, "password");
-  if (password.length < 1 || password.length > 128) { // TEST: Regel gelockert (vorher mind. 8)
+  if (password.length < (relaxedAuthForTesting() ? 1 : 8) || password.length > 128) {
     throw new RequestError(400, "Password must contain between 8 and 128 characters");
   }
   return password;
