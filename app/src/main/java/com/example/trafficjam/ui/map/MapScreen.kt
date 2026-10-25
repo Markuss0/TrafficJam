@@ -587,7 +587,8 @@ fun MapScreen(
                         markerFactory.label("Stau · ${group.memberCount}$unread", androidx.compose.ui.graphics.Color.White, colors.danger)
                     },
                     anchor = Offset(0.5f, 1.4f),
-                    zIndex = 4f,
+                    // Below drivers and reports so a tap on an overlapping marker opens that marker.
+                    zIndex = 0.5f,
                     onClick = {
                         selectedJamId = group.id
                         true
@@ -601,7 +602,7 @@ fun MapScreen(
                         state = rememberUpdatedMarkerState(LatLng(report.latitude, report.longitude)),
                         icon = markerFactory.report(type.emoji, type.color, faded = !report.sameDirection),
                         anchor = Offset(0.5f, 1f),
-                        zIndex = 2.5f,
+                        zIndex = 3.5f,
                         onClick = {
                             selectedReportId = report.id
                             true

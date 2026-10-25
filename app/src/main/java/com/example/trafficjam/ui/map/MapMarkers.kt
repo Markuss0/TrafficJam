@@ -114,34 +114,39 @@ internal class MapMarkerFactory(private val context: Context) {
         return BitmapDescriptorFactory.fromBitmap(bitmap)
     }
 
-    /** Round traffic report icon with a small tip; reports in the other direction are faded. */
+    /**
+     * Round traffic report icon with a small tip; reports in the other direction are faded.
+     * A transparent margin enlarges the touch area, since the map hit-tests the whole bitmap.
+     */
     fun report(emoji: String, color: Color, faded: Boolean): BitmapDescriptor = reportCache.getOrPut("$emoji$color$faded") {
-        val width = dp(40f)
-        val height = dp(48f)
+        val margin = dp(8f)
+        val width = dp(40f) + 2 * margin
+        val height = dp(48f) + margin
         val bitmap = Bitmap.createBitmap(width.toInt(), height.toInt(), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val center = width / 2
+        val centerX = width / 2
+        val centerY = margin + dp(20f)
         val radius = dp(15f)
         val alpha = if (faded) 140 else 255
         paint.color = android.graphics.Color.argb(50, 0, 0, 0)
-        canvas.drawCircle(center, center + dp(1.5f), radius + dp(3f), paint)
+        canvas.drawCircle(centerX, centerY + dp(1.5f), radius + dp(3f), paint)
         val tip = android.graphics.Path().apply {
-            moveTo(center - dp(7f), center + radius - dp(2f))
-            lineTo(center + dp(7f), center + radius - dp(2f))
-            lineTo(center, height - dp(2f))
+            moveTo(centerX - dp(7f), centerY + radius - dp(2f))
+            lineTo(centerX + dp(7f), centerY + radius - dp(2f))
+            lineTo(centerX, height - dp(2f))
             close()
         }
         paint.color = android.graphics.Color.WHITE
         canvas.drawPath(tip, paint)
-        canvas.drawCircle(center, center, radius + dp(2.5f), paint)
+        canvas.drawCircle(centerX, centerY, radius + dp(2.5f), paint)
         paint.color = color.toArgb()
         paint.alpha = alpha
-        canvas.drawCircle(center, center, radius, paint)
+        canvas.drawCircle(centerX, centerY, radius, paint)
         paint.alpha = alpha
         paint.textAlign = Paint.Align.CENTER
         paint.textSize = dp(16f)
-        canvas.drawText(emoji, center, center - (paint.descent() + paint.ascent()) / 2, paint)
+        canvas.drawText(emoji, centerX, centerY - (paint.descent() + paint.ascent()) / 2, paint)
         BitmapDescriptorFactory.fromBitmap(bitmap)
     }
 
