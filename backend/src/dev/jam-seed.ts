@@ -107,12 +107,13 @@ let reportsPlaced = false;
 /** Creates the test reports once next to the driver and keeps them from expiring. */
 async function placeTestReports(ids: string[], anchor: { latitude: number; longitude: number }): Promise<void> {
   if (reportsPlaced) {
-    await pool.query(
+    const refreshed = await pool.query(
       `UPDATE traffic_reports SET expires_at = now() + interval '2 hours'
        WHERE reporter_user_id = ANY($1::uuid[]) AND expires_at > now()`,
       [ids]
     );
-    return;
+    // Expired while no real driver was active (or deleted in the app): create them again.
+    if (refreshed.rowCount === TEST_REPORTS.length) return;
   }
   await removeTestReports();
   const photo = stripJpegMetadata(await readFile(TEST_PHOTO)).data;
