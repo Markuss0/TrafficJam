@@ -23,3 +23,6 @@ local.properties
 
 # Uploaded voice messages (local storage)
 /backend/uploads/
+
+# Android Auto Desktop Head Unit (local download, not in Git)
+/tools/desktop-head-unit/
