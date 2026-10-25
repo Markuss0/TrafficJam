@@ -60,6 +60,11 @@ export class TrafficJamSocketServer {
       }),
       events.onJamJoined((event) => {
         this.io.to(userRoom(event.userId)).emit("jam:joined", { groupId: event.groupId, groupName: event.groupName });
+      }),
+      events.onTrafficReportChanged((event) => {
+        // Only a hint; the app reloads GET /traffic-reports, which applies radius and blocks per reader.
+        if (event.recipientUserIds.length === 0) return;
+        this.io.to(event.recipientUserIds.map(userRoom)).emit("traffic-report:changed", { reportId: event.reportId });
       })
     ];
   }

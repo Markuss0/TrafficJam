@@ -20,6 +20,8 @@ const DISSOLVE_AFTER = "3 minutes";
 /** Jams within this distance are listed (also used for "Nächster Stau in X km"). */
 const LIST_RADIUS_METERS = 50_000;
 const MATCH_DISTANCE_METERS = 1_500;
+/** Reports this close to a jam (plus half its length) are posted in the jam group. */
+const REPORT_NOTICE_DISTANCE_METERS = 1_000;
 
 // $1 is the reading user; `other` is the SQL expression of the other user.
 function noBlockBetween(other: string): string {
@@ -204,6 +206,26 @@ export class JamService implements JamOperations {
     );
     const row = result.rows[0];
     return row ? this.voiceStore.read(row.voice_file) : null;
+  }
+
+  /** Posts a new traffic report as a system message in active jam groups close to it. */
+  async announceTrafficReport(report: {
+    latitude: number; longitude: number; reporterUserId: string; label: string; text: string | null;
+  }): Promise<void> {
+    const groups = await this.pool.query<{ id: string }>(
+      `SELECT id FROM jam_groups
+       WHERE dissolved_at IS NULL
+         AND ST_DWithin(center, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, $3 + length_meters / 2)`,
+      [report.longitude, report.latitude, REPORT_NOTICE_DISTANCE_METERS]
+    );
+    const name = await this.pool.query<{ username: string }>(
+      "SELECT username FROM profiles WHERE user_id = $1", [report.reporterUserId]
+    );
+    const username = name.rows[0]?.username ?? "Jemand";
+    const body = `⚠️ ${username} meldet: ${report.label}${report.text ? ` – „${report.text}“` : ""}`;
+    for (const group of groups.rows) {
+      await this.insertMessage(this.pool, group.id, report.reporterUserId, username, body, "system");
+    }
   }
 
   /**

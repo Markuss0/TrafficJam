@@ -6,6 +6,10 @@ import { JamService } from "./jams/service.js";
 import { VoiceStore } from "./voice/store.js";
 import { VoiceCleanupJob } from "./voice/cleanup-job.js";
 import { JamDetectionJob } from "./jams/detection-job.js";
+import { TrafficReportService } from "./reports/service.js";
+import { ReportPhotoStore } from "./reports/photo-store.js";
+import { TrafficReportCleanupJob } from "./reports/cleanup-job.js";
+import { REPORT_LABELS } from "./reports/types.js";
 import { loadServerConfig } from "./config.js";
 import { createDatabasePool } from "./db/pool.js";
 import { LocationCleanupJob } from "./db/location-cleanup.js";
@@ -21,7 +25,11 @@ const voiceStore = new VoiceStore();
 const chatService = new ChatService(pool, authService, realtimeEvents, voiceStore);
 const gameService = new GameService(pool, authService, realtimeEvents);
 const jamService = new JamService(pool, authService, realtimeEvents, voiceStore);
-const server = createApp({ auth: authService, chat: chatService, games: gameService, jams: jamService });
+const reportPhotoStore = new ReportPhotoStore();
+const trafficReportService = new TrafficReportService(pool, authService, realtimeEvents, reportPhotoStore);
+const server = createApp({
+  auth: authService, chat: chatService, games: gameService, jams: jamService, reports: trafficReportService
+});
 const socketServer = new TrafficJamSocketServer(server, authService, realtimeEvents);
 const pushNotifications = PushNotificationService.create(pool);
 realtimeEvents.onMessageRequestCreated((event) => {
@@ -49,11 +57,18 @@ realtimeEvents.onJamJoined((event) => {
   void pushNotifications.sendJamJoined(event.userId, event.groupId, event.groupName)
     .catch((error) => console.error("Could not send push notification", error));
 });
+realtimeEvents.onTrafficReportChanged((event) => {
+  if (!event.created) return;
+  void jamService.announceTrafficReport({ ...event.created, label: REPORT_LABELS[event.created.type] })
+    .catch((error) => console.error("Could not post traffic report in jam group", error));
+});
 const locationCleanup = new LocationCleanupJob(pool);
 const jamDetection = new JamDetectionJob(jamService);
 jamDetection.start();
 const voiceCleanup = new VoiceCleanupJob(pool, voiceStore);
 voiceCleanup.start();
+const reportCleanup = new TrafficReportCleanupJob(pool, reportPhotoStore);
+reportCleanup.start();
 
 locationCleanup.start();
 
@@ -66,6 +81,7 @@ function shutDown(signal: string): void {
   locationCleanup.stop();
   jamDetection.stop();
   voiceCleanup.stop();
+  reportCleanup.stop();
   socketServer.stop();
   server.close(async (error) => {
     if (error) {

@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import type { ChatMessage } from "../chat/types.js";
 import type { Game } from "../games/types.js";
 import type { JamMessage } from "../jams/types.js";
+import type { TrafficReportType } from "../reports/types.js";
 
 export interface IncomingMessageRequest {
   id: string;
@@ -51,6 +52,20 @@ export interface JamJoinedEvent {
   userId: string;
   groupId: string;
   groupName: string;
+}
+
+export interface TrafficReportChangedEvent {
+  /** Drivers near the report; they reload their reports. */
+  recipientUserIds: string[];
+  reportId: string;
+  /** Set only for a new report (used for the notice in nearby jam groups). */
+  created?: {
+    type: TrafficReportType;
+    text: string | null;
+    latitude: number;
+    longitude: number;
+    reporterUserId: string;
+  };
 }
 
 export class RealtimeEventBus {
@@ -109,5 +124,14 @@ export class RealtimeEventBus {
   onJamJoined(listener: (event: JamJoinedEvent) => void): () => void {
     this.emitter.on("jam-joined", listener);
     return () => this.emitter.off("jam-joined", listener);
+  }
+
+  publishTrafficReportChanged(event: TrafficReportChangedEvent): void {
+    this.emitter.emit("traffic-report-changed", event);
+  }
+
+  onTrafficReportChanged(listener: (event: TrafficReportChangedEvent) => void): () => void {
+    this.emitter.on("traffic-report-changed", listener);
+    return () => this.emitter.off("traffic-report-changed", listener);
   }
 }

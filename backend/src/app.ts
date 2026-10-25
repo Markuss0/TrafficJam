@@ -26,6 +26,16 @@ import { type Game, type GameOperations, GameStateError } from "./games/types.js
 import { type JamOperations, NotJamMemberError } from "./jams/types.js";
 import { MAX_VOICE_BYTES, MAX_VOICE_DURATION_MS } from "./voice/store.js";
 import { AuthRateLimiter, RateLimitExceededError } from "./rate-limit.js";
+import { MAX_PHOTO_BYTES } from "./reports/photo.js";
+import {
+  type CreateTrafficReportInput,
+  type TrafficReportOperations,
+  InvalidPhotoError,
+  isTrafficReportType,
+  LocationRequiredError,
+  MAX_REPORT_TEXT_LENGTH,
+  TRAFFIC_REPORT_TYPES
+} from "./reports/types.js";
 
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_PROFILE_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -43,6 +53,7 @@ export interface AppDependencies {
   chat?: ChatOperations;
   games?: GameOperations;
   jams?: JamOperations;
+  reports?: TrafficReportOperations;
   rateLimiter?: AuthRateLimiter;
 }
 
@@ -98,6 +109,10 @@ export function createApp(dependencies: AppDependencies = {}): Server {
         sendJson(response, 400, { error: "This move is not allowed" });
       } else if (error instanceof NotJamMemberError) {
         sendJson(response, 403, { error: "You are not a member of this jam group" });
+      } else if (error instanceof LocationRequiredError) {
+        sendJson(response, 409, { error: "Current location required", code: "location_required" });
+      } else if (error instanceof InvalidPhotoError) {
+        sendJson(response, 400, { error: error.message });
       } else if (error instanceof GameStateError) {
         sendJson(response, 409, { error: error.message });
       } else {
@@ -263,6 +278,7 @@ async function routeRequest(
   }
 
   if (await routeChatRequest(request, response, dependencies)) return;
+  if (await routeTrafficReportRequest(request, response, dependencies)) return;
 
   sendJson(response, 404, { error: "Not found" });
 }
@@ -541,6 +557,96 @@ async function routeChatRequest(
   return false;
 }
 
+async function routeTrafficReportRequest(
+  request: IncomingMessage,
+  response: ServerResponse,
+  dependencies: AppDependencies
+): Promise<boolean> {
+  const path = new URL(request.url ?? "/", "http://localhost").pathname;
+  if (!path.startsWith("/traffic-reports")) return false;
+
+  if (path === "/traffic-reports" && request.method === "GET") {
+    const token = requireAccessToken(request);
+    sendJson(response, 200, { reports: await requireReportService(dependencies).listReports(token) }, true);
+    return true;
+  }
+
+  if (path === "/traffic-reports" && request.method === "POST") {
+    const token = requireAccessToken(request);
+    const input = validateTrafficReportInput(await readJsonBody(request));
+    sendJson(response, 201, { report: await requireReportService(dependencies).createReport(token, input) }, true);
+    return true;
+  }
+
+  const reportMatch = path.match(/^\/traffic-reports\/([^/]+)(?:\/(photo|votes|report))?$/);
+  if (!reportMatch) return false;
+  const reportId = requireUuid(reportMatch[1], "reportId");
+  const reports = requireReportService(dependencies);
+
+  switch (`${request.method} ${reportMatch[2] ?? ""}`) {
+    case "DELETE ": {
+      const token = requireAccessToken(request);
+      await reports.deleteReport(token, reportId);
+      response.writeHead(204, { "cache-control": "no-store" });
+      response.end();
+      return true;
+    }
+    case "PUT photo": {
+      const token = requireAccessToken(request);
+      const mimeType = request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase();
+      if (mimeType !== "image/jpeg") throw new RequestError(415, "Photo must be a JPEG");
+      const data = await readBinaryBody(request, MAX_PHOTO_BYTES);
+      if (data.length === 0) throw new RequestError(400, "Photo must not be empty");
+      sendJson(response, 200, { report: await reports.attachPhoto(token, reportId, data) }, true);
+      return true;
+    }
+    case "GET photo": {
+      const token = requireAccessToken(request);
+      const photo = await reports.getPhoto(token, reportId);
+      if (!photo) throw new NotFoundError("Photo not found");
+      response.writeHead(200, {
+        "content-type": "image/jpeg",
+        "content-length": photo.length,
+        "cache-control": "private, no-store"
+      });
+      response.end(photo);
+      return true;
+    }
+    case "POST votes": {
+      const token = requireAccessToken(request);
+      const vote = requireObject(await readJsonBody(request)).vote;
+      if (vote !== "still_there" && vote !== "gone") throw new RequestError(400, "vote must be still_there or gone");
+      sendJson(response, 200, { report: await reports.vote(token, reportId, vote) }, true);
+      return true;
+    }
+    case "POST report": {
+      const token = requireAccessToken(request);
+      const { reason, details } = validateReportReason(requireObject(await readJsonBody(request)));
+      sendJson(response, 201, {
+        report: await reports.reportAbuse(token, reportId, { reason, ...(details === undefined ? {} : { details }) })
+      }, true);
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+
+function validateTrafficReportInput(value: unknown): CreateTrafficReportInput {
+  const body = requireObject(value);
+  if (!isTrafficReportType(body.type)) {
+    throw new RequestError(400, `type must be one of ${TRAFFIC_REPORT_TYPES.join(", ")}`);
+  }
+  let text: string | null = null;
+  if (body.text !== undefined && body.text !== null) {
+    if (typeof body.text !== "string" || body.text.trim().length > MAX_REPORT_TEXT_LENGTH) {
+      throw new RequestError(400, `text must contain at most ${MAX_REPORT_TEXT_LENGTH} characters`);
+    }
+    text = body.text.trim() || null;
+  }
+  return { type: body.type, text };
+}
+
 function clientIdentifier(request: IncomingMessage): string {
   const address = request.socket.remoteAddress ?? "unknown";
   return address.startsWith("::ffff:") ? address.slice(7) : address;
@@ -559,6 +665,11 @@ function requireChatService(dependencies: AppDependencies): ChatOperations {
 function requireJamService(dependencies: AppDependencies): JamOperations {
   if (!dependencies.jams) throw new RequestError(503, "Jam service unavailable");
   return dependencies.jams;
+}
+
+function requireReportService(dependencies: AppDependencies): TrafficReportOperations {
+  if (!dependencies.reports) throw new RequestError(503, "Traffic report service unavailable");
+  return dependencies.reports;
 }
 
 function requireGameService(dependencies: AppDependencies): GameOperations {
@@ -588,7 +699,7 @@ async function readBinaryBody(request: IncomingMessage, maximumBytes: number): P
   for await (const chunk of request) {
     const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     size += buffer.length;
-    if (size > maximumBytes) throw new RequestError(413, "Profile image is too large");
+    if (size > maximumBytes) throw new RequestError(413, "Upload is too large");
     chunks.push(buffer);
   }
   return Buffer.concat(chunks);
@@ -743,6 +854,18 @@ function validateChatMessageInput(value: unknown): string {
 function validateReportInput(value: unknown): ReportInput {
   const body = requireObject(value);
   const userId = requireUuid(body.userId, "userId");
+  const { reason, details } = validateReportReason(body);
+  const conversationId = body.conversationId === undefined || body.conversationId === null
+    ? undefined : requireUuid(body.conversationId, "conversationId");
+  return {
+    userId,
+    reason,
+    ...(details === undefined ? {} : { details }),
+    ...(conversationId === undefined ? {} : { conversationId })
+  };
+}
+
+function validateReportReason(body: Record<string, unknown>): { reason: ReportInput["reason"]; details?: string } {
   if (typeof body.reason !== "string" || !REPORT_REASONS.has(body.reason)) {
     throw new RequestError(400, "reason must be spam, harassment, inappropriate or other");
   }
@@ -753,14 +876,7 @@ function validateReportInput(value: unknown): ReportInput {
     }
     details = body.details.trim() || undefined;
   }
-  const conversationId = body.conversationId === undefined || body.conversationId === null
-    ? undefined : requireUuid(body.conversationId, "conversationId");
-  return {
-    userId,
-    reason: body.reason as ReportInput["reason"],
-    ...(details === undefined ? {} : { details }),
-    ...(conversationId === undefined ? {} : { conversationId })
-  };
+  return { reason: body.reason as ReportInput["reason"], ...(details === undefined ? {} : { details }) };
 }
 
 function requireUuid(value: unknown, field: string): string {

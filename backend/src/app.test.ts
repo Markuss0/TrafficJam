@@ -15,6 +15,7 @@ import {
 import { InvalidMoveError } from "./games/logic.js";
 import { GameStateError, type Game, type GameOperations } from "./games/types.js";
 import { type JamOperations, NotJamMemberError } from "./jams/types.js";
+import { LocationRequiredError, type TrafficReport, type TrafficReportOperations } from "./reports/types.js";
 import { createApp } from "./app.js";
 
 let receivedRegistration: RegisterInput | undefined;
@@ -285,7 +286,38 @@ const jams: JamOperations = {
       senderDistanceMeters: null };
   }
 };
-const server = createApp({ auth, chat, games, jams });
+const trafficReportId = "19191919-1919-4919-8919-191919191919";
+const reportCalls: Array<{ method: string; args: unknown[] }> = [];
+const sampleReport: TrafficReport = {
+  id: trafficReportId, type: "accident", latitude: 47.29, longitude: 16.2, bearingDegrees: 90, text: null,
+  hasPhoto: false, reporterUsername: "TestDriver", mine: true, createdAt: "2030-01-01T00:00:00.000Z",
+  expiresAt: "2030-01-01T01:00:00.000Z", distanceMeters: 0, sameDirection: true, confirmations: 0, goneVotes: 0,
+  myVote: null
+};
+let reportLocationMissing = false;
+const reports: TrafficReportOperations = {
+  async createReport(_token, input) {
+    reportCalls.push({ method: "create", args: [input] });
+    if (reportLocationMissing) throw new LocationRequiredError("no location");
+    return { ...sampleReport, type: input.type, text: input.text };
+  },
+  async attachPhoto(_token, id, jpeg) {
+    reportCalls.push({ method: "photo", args: [id, jpeg.length] });
+    return { ...sampleReport, hasPhoto: true };
+  },
+  async listReports() { return [sampleReport]; },
+  async getPhoto(_token, id) { return id === trafficReportId ? Buffer.from("jpeg") : null; },
+  async vote(_token, id, vote) {
+    reportCalls.push({ method: "vote", args: [id, vote] });
+    return vote === "gone" ? null : { ...sampleReport, confirmations: 1 };
+  },
+  async deleteReport(_token, id) { reportCalls.push({ method: "delete", args: [id] }); },
+  async reportAbuse(_token, id, input) {
+    reportCalls.push({ method: "abuse", args: [id, input] });
+    return { id: "20202020-2020-4020-8020-202020202020" };
+  }
+};
+const server = createApp({ auth, chat, games, jams, reports });
 let baseUrl = "";
 
 before(async () => {
@@ -888,4 +920,78 @@ test("voice uploads reject wrong types, missing durations and long recordings", 
     });
     assert.equal(response.status, status);
   }
+});
+
+test("POST /traffic-reports validates the type and text", async () => {
+  const created = await fetch(`${baseUrl}/traffic-reports`, {
+    method: "POST", headers: authHeaders, body: JSON.stringify({ type: "roadworks", text: "  Rechte Spur zu  " })
+  });
+  assert.equal(created.status, 201);
+  assert.deepEqual(reportCalls.at(-1), { method: "create", args: [{ type: "roadworks", text: "Rechte Spur zu" }] });
+
+  for (const body of [{ type: "ufo" }, { type: "police", text: "x".repeat(141) }]) {
+    const response = await fetch(`${baseUrl}/traffic-reports`, {
+      method: "POST", headers: authHeaders, body: JSON.stringify(body)
+    });
+    assert.equal(response.status, 400);
+  }
+});
+
+test("POST /traffic-reports needs a current location", async () => {
+  reportLocationMissing = true;
+  try {
+    const response = await fetch(`${baseUrl}/traffic-reports`, {
+      method: "POST", headers: authHeaders, body: JSON.stringify({ type: "jam" })
+    });
+    assert.equal(response.status, 409);
+    assert.equal((await response.json() as { code: string }).code, "location_required");
+  } finally {
+    reportLocationMissing = false;
+  }
+});
+
+test("GET /traffic-reports lists reports and their photo", async () => {
+  const list = await fetch(`${baseUrl}/traffic-reports`, { headers: authHeaders });
+  assert.equal(list.status, 200);
+  assert.equal((await list.json() as { reports: TrafficReport[] }).reports[0]!.id, trafficReportId);
+
+  const photo = await fetch(`${baseUrl}/traffic-reports/${trafficReportId}/photo`, { headers: authHeaders });
+  assert.equal(photo.status, 200);
+  assert.equal(photo.headers.get("content-type"), "image/jpeg");
+  const missing = await fetch(`${baseUrl}/traffic-reports/21212121-2121-4121-8121-212121212121/photo`, { headers: authHeaders });
+  assert.equal(missing.status, 404);
+});
+
+test("PUT /traffic-reports/:id/photo accepts only JPEG", async () => {
+  const wrongType = await fetch(`${baseUrl}/traffic-reports/${trafficReportId}/photo`, {
+    method: "PUT", headers: { authorization: authHeaders.authorization, "content-type": "image/png" }, body: Buffer.alloc(100)
+  });
+  assert.equal(wrongType.status, 415);
+  const ok = await fetch(`${baseUrl}/traffic-reports/${trafficReportId}/photo`, {
+    method: "PUT", headers: { authorization: authHeaders.authorization, "content-type": "image/jpeg" }, body: Buffer.alloc(100)
+  });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(reportCalls.at(-1), { method: "photo", args: [trafficReportId, 100] });
+});
+
+test("traffic report votes, deletion and abuse reports reach the service", async () => {
+  const vote = await fetch(`${baseUrl}/traffic-reports/${trafficReportId}/votes`, {
+    method: "POST", headers: authHeaders, body: JSON.stringify({ vote: "gone" })
+  });
+  assert.equal(vote.status, 200);
+  assert.deepEqual(await vote.json(), { report: null });
+  const badVote = await fetch(`${baseUrl}/traffic-reports/${trafficReportId}/votes`, {
+    method: "POST", headers: authHeaders, body: JSON.stringify({ vote: "maybe" })
+  });
+  assert.equal(badVote.status, 400);
+
+  const abuse = await fetch(`${baseUrl}/traffic-reports/${trafficReportId}/report`, {
+    method: "POST", headers: authHeaders, body: JSON.stringify({ reason: "spam" })
+  });
+  assert.equal(abuse.status, 201);
+  assert.deepEqual(reportCalls.at(-1), { method: "abuse", args: [trafficReportId, { reason: "spam" }] });
+
+  const deleted = await fetch(`${baseUrl}/traffic-reports/${trafficReportId}`, { method: "DELETE", headers: authHeaders });
+  assert.equal(deleted.status, 204);
+  assert.deepEqual(reportCalls.at(-1), { method: "delete", args: [trafficReportId] });
 });

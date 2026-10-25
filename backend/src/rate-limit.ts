@@ -92,6 +92,19 @@ export class AuthRateLimiter {
   }
 }
 
+/** At most 5 traffic reports per user in 10 minutes. */
+export class TrafficReportRateLimiter {
+  private readonly reports: FixedWindowLimiter;
+
+  constructor(now: () => number = Date.now) {
+    this.reports = new FixedWindowLimiter(5, 10 * MINUTE, 10_000, now);
+  }
+
+  checkReport(userId: string): void {
+    throwIfLimited(this.reports.consume(userId));
+  }
+}
+
 function emailKey(email: string): string {
   return createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
 }
