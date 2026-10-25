@@ -58,6 +58,7 @@ import com.example.trafficjam.service.auth.AuthRepository
 import com.example.trafficjam.service.location.DrivingModeController
 import com.example.trafficjam.ui.components.Avatar
 import com.example.trafficjam.ui.components.PanelCard
+import com.example.trafficjam.ui.privacy.PrivacySection
 import com.example.trafficjam.ui.theme.TrafficJamTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -73,6 +74,7 @@ fun ProfileScreen(
     authRepository: AuthRepository,
     onProfileUpdated: (UserProfile) -> Unit,
     onLogout: () -> Unit,
+    onAccountDeleted: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues()
 ) {
@@ -308,6 +310,12 @@ fun ProfileScreen(
         PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
                 BlockedUsersSection(authRepository)
+            }
+        }
+
+        PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                PrivacySection(authRepository, onAccountDeleted)
             }
         }
 

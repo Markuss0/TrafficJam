@@ -388,6 +388,8 @@ internal fun MainShell(
                             authRepository.logout()
                         }
                     },
+                    // The server already removed sessions, location and push tokens with the account.
+                    onAccountDeleted = { DrivingModeController.stop(context) },
                     contentPadding = tabContentPadding
                 )
             }

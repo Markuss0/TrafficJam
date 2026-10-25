@@ -41,6 +41,9 @@ import com.example.trafficjam.model.report.TrafficReportAbuseRequest
 import com.example.trafficjam.model.report.TrafficReportResponse
 import com.example.trafficjam.model.report.TrafficReportVoteRequest
 import com.example.trafficjam.model.report.TrafficReportsResponse
+import com.example.trafficjam.model.privacy.DeleteAccountRequest
+import com.example.trafficjam.model.privacy.PrivacyConsentRequest
+import com.example.trafficjam.model.privacy.PrivacyConsentResponse
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
 
@@ -281,4 +284,22 @@ internal interface TrafficJamApi {
 
     @POST("auth/logout")
     suspend fun logout(@Header("Authorization") authorization: String)
+
+    @GET("me/privacy")
+    suspend fun getPrivacyConsent(@Header("Authorization") authorization: String): PrivacyConsentResponse
+
+    @PUT("me/privacy")
+    suspend fun acceptPrivacy(
+        @Header("Authorization") authorization: String,
+        @Body request: PrivacyConsentRequest
+    ): PrivacyConsentResponse
+
+    @GET("me/data-export")
+    suspend fun exportMyData(@Header("Authorization") authorization: String): ResponseBody
+
+    @POST("me/delete-account")
+    suspend fun deleteAccount(
+        @Header("Authorization") authorization: String,
+        @Body request: DeleteAccountRequest
+    )
 }

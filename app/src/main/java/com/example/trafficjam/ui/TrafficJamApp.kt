@@ -45,6 +45,7 @@ import com.example.trafficjam.service.push.PushTokenManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import com.example.trafficjam.ui.auth.AuthScreen
+import com.example.trafficjam.ui.privacy.PrivacyConsentScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -56,6 +57,7 @@ private sealed interface AuthGateState {
     data class Loading(val message: String) : AuthGateState
     data class LoggedOut(val message: String? = null) : AuthGateState
     data class LoggedIn(val profile: UserProfile) : AuthGateState
+    data class NeedsConsent(val currentVersion: Int) : AuthGateState
     data class ValidationFailed(val message: String) : AuthGateState
 }
 
@@ -72,6 +74,8 @@ fun TrafficJamApp(
     val drivingModeActive by DrivingModeController.active.collectAsState()
     var retryKey by rememberSaveable { mutableIntStateOf(0) }
     var loginNotice by rememberSaveable { mutableStateOf<String?>(null) }
+    var consentBusy by remember { mutableStateOf(false) }
+    var consentError by remember { mutableStateOf<String?>(null) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
@@ -88,7 +92,11 @@ fun TrafficJamApp(
 
             value = AuthGateState.Loading("Anmeldung wird geprüft …")
             try {
-                value = AuthGateState.LoggedIn(authRepository.getProfile().user)
+                val profile = authRepository.getProfile().user
+                val consent = authRepository.getPrivacyConsent()
+                // Without consent the main app (and with it location sharing) does not start.
+                value = if (consent.isCurrent) AuthGateState.LoggedIn(profile)
+                else AuthGateState.NeedsConsent(consent.currentVersion)
                 loginNotice = null
             } catch (error: CancellationException) {
                 throw error
@@ -118,6 +126,27 @@ fun TrafficJamApp(
         is AuthGateState.LoggedOut -> AuthScreen(
             authRepository = authRepository,
             noticeMessage = (authState as AuthGateState.LoggedOut).message
+        )
+        is AuthGateState.NeedsConsent -> PrivacyConsentScreen(
+            busy = consentBusy,
+            errorMessage = consentError,
+            onAccept = {
+                consentBusy = true
+                consentError = null
+                scope.launch {
+                    try {
+                        authRepository.acceptPrivacy((authState as AuthGateState.NeedsConsent).currentVersion)
+                        retryKey++
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        consentError = "Die Zustimmung konnte nicht gespeichert werden. Bitte versuche es erneut."
+                    } finally {
+                        consentBusy = false
+                    }
+                }
+            },
+            onLogout = { scope.launch { authRepository.logout() } }
         )
         is AuthGateState.LoggedIn -> MainShell(
             loggedInProfile = (authState as AuthGateState.LoggedIn).profile,

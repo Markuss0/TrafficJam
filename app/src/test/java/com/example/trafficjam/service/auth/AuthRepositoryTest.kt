@@ -8,13 +8,21 @@ import com.example.trafficjam.model.auth.StoredSession
 import com.example.trafficjam.model.auth.UpdateProfileRequest
 import com.example.trafficjam.model.auth.UserProfile
 import com.example.trafficjam.model.location.DriverLocationRequest
+import com.example.trafficjam.model.privacy.PrivacyConsent
 import com.example.trafficjam.service.api.AuthRemoteDataSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import retrofit2.HttpException
+import retrofit2.Response
 
 class AuthRepositoryTest {
     private val response = AuthResponse(
@@ -43,6 +51,28 @@ class AuthRepositoryTest {
 
         assertEquals("token-123", remote.loggedOutToken)
         assertNull(store.getSession())
+    }
+
+    @Test
+    fun deleteAccountClearsLocalSessionOnlyAfterSuccess() = runBlocking {
+        val session = StoredSession("token-123", response.expiresAt)
+        val store = FakeSessionStore(session)
+        val remote = FakeRemote(response)
+        val repository = AuthRepository(remote, store)
+
+        assertThrows(HttpException::class.java) { runBlocking { repository.deleteAccount("wrong") } }
+        assertEquals(session, store.getSession())
+
+        repository.deleteAccount("correct password")
+        assertEquals("correct password", remote.deletedWithPassword)
+        assertNull(store.getSession())
+    }
+
+    @Test
+    fun consentIsCurrentOnlyForTheCurrentVersion() {
+        assertFalse(PrivacyConsent(null, null, 1).isCurrent)
+        assertFalse(PrivacyConsent(1, "2030-01-01T00:00:00.000Z", 2).isCurrent)
+        assertTrue(PrivacyConsent(2, "2030-01-01T00:00:00.000Z", 2).isCurrent)
     }
 }
 
@@ -139,4 +169,15 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
     override suspend fun registerPushToken(accessToken: String, token: String) = Unit
     override suspend fun deletePushToken(accessToken: String, token: String) = Unit
     override suspend fun logout(accessToken: String) { loggedOutToken = accessToken }
+    var deletedWithPassword: String? = null
+    override suspend fun getPrivacyConsent(accessToken: String) = PrivacyConsent(null, null, 1)
+    override suspend fun acceptPrivacy(accessToken: String, version: Int) =
+        PrivacyConsent(version, "2030-01-01T00:00:00.000Z", 1)
+    override suspend fun exportMyData(accessToken: String) = "{}".toByteArray()
+    override suspend fun deleteAccount(accessToken: String, password: String) {
+        if (password != "correct password") throw HttpException(
+            Response.error<Unit>(403, "{}".toResponseBody("application/json".toMediaType()))
+        )
+        deletedWithPassword = password
+    }
 }

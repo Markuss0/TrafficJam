@@ -36,6 +36,9 @@ import com.example.trafficjam.model.report.TrafficReportAbuseRequest
 import com.example.trafficjam.model.report.TrafficReportResponse
 import com.example.trafficjam.model.report.TrafficReportType
 import com.example.trafficjam.model.report.TrafficReportVoteRequest
+import com.example.trafficjam.model.privacy.DeleteAccountRequest
+import com.example.trafficjam.model.privacy.PrivacyConsent
+import com.example.trafficjam.model.privacy.PrivacyConsentRequest
 import com.google.gson.Gson
 import okhttp3.OkHttpClient
 import okhttp3.MediaType.Companion.toMediaType
@@ -91,6 +94,10 @@ interface AuthRemoteDataSource {
     suspend fun registerPushToken(accessToken: String, token: String)
     suspend fun deletePushToken(accessToken: String, token: String)
     suspend fun logout(accessToken: String)
+    suspend fun getPrivacyConsent(accessToken: String): PrivacyConsent
+    suspend fun acceptPrivacy(accessToken: String, version: Int): PrivacyConsent
+    suspend fun exportMyData(accessToken: String): ByteArray
+    suspend fun deleteAccount(accessToken: String, password: String)
 }
 
 class AuthApiClient private constructor(
@@ -311,6 +318,19 @@ class AuthApiClient private constructor(
 
     override suspend fun logout(accessToken: String) {
         api.logout(authorizationHeader(accessToken))
+    }
+
+    override suspend fun getPrivacyConsent(accessToken: String): PrivacyConsent =
+        api.getPrivacyConsent(authorizationHeader(accessToken)).consent
+
+    override suspend fun acceptPrivacy(accessToken: String, version: Int): PrivacyConsent =
+        api.acceptPrivacy(authorizationHeader(accessToken), PrivacyConsentRequest(version)).consent
+
+    override suspend fun exportMyData(accessToken: String): ByteArray =
+        api.exportMyData(authorizationHeader(accessToken)).use { it.bytes() }
+
+    override suspend fun deleteAccount(accessToken: String, password: String) {
+        api.deleteAccount(authorizationHeader(accessToken), DeleteAccountRequest(password))
     }
 
     companion object {

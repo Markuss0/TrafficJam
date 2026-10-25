@@ -23,6 +23,7 @@ import com.example.trafficjam.model.jam.JamMessage
 import com.example.trafficjam.model.jam.JamMessagePage
 import com.example.trafficjam.model.report.TrafficReport
 import com.example.trafficjam.model.report.TrafficReportType
+import com.example.trafficjam.model.privacy.PrivacyConsent
 import com.example.trafficjam.service.api.AuthRemoteDataSource
 import kotlinx.coroutines.flow.Flow
 import retrofit2.HttpException
@@ -172,6 +173,20 @@ class AuthRepository(
         } finally {
             sessionStore.clearSession()
         }
+    }
+
+    suspend fun getPrivacyConsent(): PrivacyConsent = withStoredToken(remote::getPrivacyConsent)
+
+    suspend fun acceptPrivacy(version: Int): PrivacyConsent =
+        withStoredToken { token -> remote.acceptPrivacy(token, version) }
+
+    /** All data the server stores about the user, as JSON. */
+    suspend fun exportMyData(): ByteArray = withStoredToken(remote::exportMyData)
+
+    /** Deletes the account on the server; the local session is removed afterwards. */
+    suspend fun deleteAccount(password: String) {
+        withStoredToken { token -> remote.deleteAccount(token, password) }
+        sessionStore.clearSession()
     }
 
     private suspend fun saveSession(response: AuthResponse) {
