@@ -49,7 +49,13 @@
 4. Oranger Button → Typ wählen → optional Foto/Text → „… melden“. In der Stau-Gruppe erscheint
    „⚠️ … meldet: …“.
 
+## Am Handy geprüft (25.10.)
+
+- Melden-Button, 3 Test-Meldungen auf der Karte, 🚧 öffnet das Detail-Sheet mit Testfoto.
+- Fix: Das Schild „Stau · N“ lag über den Meldungen und fing Tipps ab. Jetzt liegen Meldungen
+  (zIndex 3.5) und Fahrer über dem Schild (0.5); Meldungs-Icons haben einen größeren Trefferbereich.
+- Fix: `dev:jam-seed` legt abgelaufene Test-Meldungen neu an (vorher nach 2 h Pause weg).
+
 ## Offen
 
-- Am Handy prüfen (Handy war beim Fertigstellen nicht per USB verbunden).
 - Push für Meldungen in Fahrtrichtung (bewusst noch nicht, um Ablenkung zu vermeiden).
