@@ -3,6 +3,33 @@ import { getMessaging, type Messaging } from "firebase-admin/messaging";
 import type { Pool } from "pg";
 import type { IncomingMessageRequest, RespondedMessageRequest } from "../realtime/events.js";
 import type { Game } from "../games/types.js";
+import type { ChatMessage } from "../chat/types.js";
+import type { JamMessage } from "../jams/types.js";
+import { REPORT_LABELS, type TrafficReportType } from "../reports/types.js";
+
+export interface PushContent {
+  title: string;
+  body: string;
+  data: Record<string, string>;
+}
+
+/**
+ * Data-only FCM message: the app always builds the notification itself, also in the background.
+ * That is required for Android Auto (MessagingStyle with reply and mark-as-read actions).
+ */
+export function buildPushMessage(tokens: string[], content: PushContent) {
+  return {
+    tokens,
+    data: { ...content.data, title: content.title, body: content.body },
+    android: { priority: "high" as const }
+  };
+}
+
+/** Text read out in the car: voice messages cannot be played there. */
+export function messagePreview(kind: string, body: string, senderUsername: string): string {
+  if (kind === "voice") return `🎤 Sprachnachricht von ${senderUsername} – am Handy anhören`;
+  return body.length > 100 ? `${body.slice(0, 99)}…` : body;
+}
 
 export class PushNotificationService {
   private constructor(
@@ -68,23 +95,61 @@ export class PushNotificationService {
     });
   }
 
-  async sendNewMessage(
-    recipientUserId: string,
-    conversationId: string,
-    senderUsername: string,
-    preview: string
-  ): Promise<void> {
+  async sendNewMessage(recipientUserId: string, senderUsername: string, message: ChatMessage): Promise<void> {
     await this.sendToUser(recipientUserId, {
       title: senderUsername,
-      body: preview,
-      data: { type: "new_message", conversationId, senderUsername }
+      body: messagePreview(message.kind, message.body, senderUsername),
+      data: {
+        type: "new_message",
+        conversationId: message.conversationId,
+        senderUserId: message.senderUserId,
+        senderUsername,
+        messageId: message.id,
+        kind: message.kind,
+        sentAt: message.createdAt
+      }
     });
   }
 
-  private async sendToUser(
-    userId: string,
-    content: { title: string; body: string; data: Record<string, string> }
+  async sendJamMessage(recipientUserIds: string[], message: JamMessage): Promise<void> {
+    const group = await this.pool.query<{ name: string }>("SELECT name FROM jam_groups WHERE id = $1", [message.groupId]);
+    const groupName = group.rows[0]?.name ?? "Stau-Gruppe";
+    for (const userId of recipientUserIds) {
+      if (userId === message.senderUserId) continue;
+      await this.sendToUser(userId, {
+        title: groupName,
+        body: messagePreview(message.kind, message.body, message.senderUsername),
+        data: {
+          type: "jam_message",
+          groupId: message.groupId,
+          groupName,
+          senderUserId: message.senderUserId,
+          senderUsername: message.senderUsername,
+          messageId: message.id,
+          kind: message.kind,
+          sentAt: message.createdAt
+        }
+      });
+    }
+  }
+
+  /** Short notice without photo for drivers near a new report. */
+  async sendTrafficReport(
+    recipientUserIds: string[],
+    reportId: string,
+    report: { type: TrafficReportType; text: string | null; reporterUserId: string }
   ): Promise<void> {
+    for (const userId of recipientUserIds) {
+      if (userId === report.reporterUserId) continue;
+      await this.sendToUser(userId, {
+        title: `⚠️ ${REPORT_LABELS[report.type]} in deiner Nähe`,
+        body: report.text ?? "Neue Verkehrsmeldung – Details auf der Karte.",
+        data: { type: "traffic_report", reportId, reportType: report.type }
+      });
+    }
+  }
+
+  private async sendToUser(userId: string, content: PushContent): Promise<void> {
     if (!this.messaging) return;
     const result = await this.pool.query<{ token: string }>(
       "SELECT token FROM device_push_tokens WHERE user_id = $1",
@@ -92,15 +157,9 @@ export class PushNotificationService {
     );
     if (result.rows.length === 0) return;
 
-    const response = await this.messaging.sendEachForMulticast({
-      tokens: result.rows.map((row) => row.token),
-      notification: { title: content.title, body: content.body },
-      data: content.data,
-      android: {
-        priority: "high",
-        notification: { channelId: "messages" }
-      }
-    });
+    const response = await this.messaging.sendEachForMulticast(
+      buildPushMessage(result.rows.map((row) => row.token), content)
+    );
     const invalidTokens = response.responses.flatMap((item, index) => {
       const code = item.error?.code;
       return code === "messaging/registration-token-not-registered" ||

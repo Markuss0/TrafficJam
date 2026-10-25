@@ -50,10 +50,13 @@ realtimeEvents.onGameUpdated((event) => {
 });
 realtimeEvents.onMessageCreated((event) => {
   if (event.message.kind === "system") return;
-  const preview = event.message.body.length > 100
-    ? `${event.message.body.slice(0, 99)}…` : event.message.body;
   void pushNotifications
-    .sendNewMessage(event.recipientUserId, event.message.conversationId, event.senderUsername, preview)
+    .sendNewMessage(event.recipientUserId, event.senderUsername, event.message)
+    .catch((error) => console.error("Could not send push notification", error));
+});
+realtimeEvents.onJamMessageCreated((event) => {
+  if (event.message.kind === "system") return;
+  void pushNotifications.sendJamMessage(event.recipientUserIds, event.message)
     .catch((error) => console.error("Could not send push notification", error));
 });
 realtimeEvents.onJamJoined((event) => {
@@ -62,6 +65,8 @@ realtimeEvents.onJamJoined((event) => {
 });
 realtimeEvents.onTrafficReportChanged((event) => {
   if (!event.created) return;
+  void pushNotifications.sendTrafficReport(event.recipientUserIds, event.reportId, event.created)
+    .catch((error) => console.error("Could not send push notification", error));
   void jamService.announceTrafficReport({ ...event.created, label: REPORT_LABELS[event.created.type] })
     .catch((error) => console.error("Could not post traffic report in jam group", error));
 });
