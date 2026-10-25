@@ -25,7 +25,7 @@ import { GAME_TYPES, InvalidMoveError, isGameType } from "./games/logic.js";
 import { type Game, type GameOperations, GameStateError } from "./games/types.js";
 import { type JamOperations, NotJamMemberError } from "./jams/types.js";
 import { MAX_VOICE_BYTES, MAX_VOICE_DURATION_MS } from "./voice/store.js";
-import { AuthRateLimiter, RateLimitExceededError } from "./rate-limit.js";
+import { AuthRateLimiter, MessagingRateLimiter, RateLimitExceededError } from "./rate-limit.js";
 import { MAX_PHOTO_BYTES } from "./reports/photo.js";
 import {
   type CreateTrafficReportInput,
@@ -64,6 +64,7 @@ export interface AppDependencies {
   reports?: TrafficReportOperations;
   privacy?: PrivacyOperations;
   rateLimiter?: AuthRateLimiter;
+  messagingLimiter?: MessagingRateLimiter;
 }
 
 class RequestError extends Error {
@@ -75,7 +76,8 @@ class RequestError extends Error {
 export function createApp(dependencies: AppDependencies = {}): Server {
   const appDependencies = {
     ...dependencies,
-    rateLimiter: dependencies.rateLimiter ?? new AuthRateLimiter()
+    rateLimiter: dependencies.rateLimiter ?? new AuthRateLimiter(),
+    messagingLimiter: dependencies.messagingLimiter ?? new MessagingRateLimiter()
   };
   return createServer(async (request, response) => {
     try {
@@ -296,6 +298,7 @@ async function routeRequest(
   if (request.method === "POST" && request.url === "/message-requests") {
     const token = requireAccessToken(request);
     const recipientUserId = validateMessageRequestInput(await readJsonBody(request));
+    dependencies.messagingLimiter?.checkMessageRequest(token);
     sendJson(
       response,
       201,
@@ -402,6 +405,7 @@ async function routeChatRequest(
     const token = requireAccessToken(request);
     const conversationId = requireUuid(messagesMatch[1], "conversationId");
     const body = validateChatMessageInput(await readJsonBody(request));
+    dependencies.messagingLimiter?.checkMessage(token);
     sendJson(
       response,
       201,
@@ -564,6 +568,7 @@ async function routeChatRequest(
     const token = requireAccessToken(request);
     const groupId = requireUuid(jamMessagesMatch[1], "groupId");
     const body = validateChatMessageInput(await readJsonBody(request));
+    dependencies.messagingLimiter?.checkMessage(token);
     sendJson(response, 201, { message: await requireJamService(dependencies).sendJamMessage(token, groupId, body) }, true);
     return true;
   }
@@ -573,6 +578,7 @@ async function routeChatRequest(
     const token = requireAccessToken(request);
     const targetId = requireUuid(voiceUploadMatch[2], voiceUploadMatch[1] === "conversations" ? "conversationId" : "groupId");
     const { audio, durationMs } = await readVoiceUpload(request);
+    dependencies.messagingLimiter?.checkMessage(token);
     if (voiceUploadMatch[1] === "conversations") {
       sendJson(response, 201, {
         message: await requireChatService(dependencies).sendVoiceMessage(token, targetId, audio, durationMs)

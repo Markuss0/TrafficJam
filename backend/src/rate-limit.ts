@@ -105,6 +105,32 @@ export class TrafficReportRateLimiter {
   }
 }
 
+/**
+ * Against spam: per session at most 10 chat requests in 10 minutes and 30 messages
+ * (text or voice, private or group) per minute.
+ */
+export class MessagingRateLimiter {
+  private readonly requests: FixedWindowLimiter;
+  private readonly messages: FixedWindowLimiter;
+
+  constructor(now: () => number = Date.now) {
+    this.requests = new FixedWindowLimiter(10, 10 * MINUTE, 10_000, now);
+    this.messages = new FixedWindowLimiter(30, MINUTE, 10_000, now);
+  }
+
+  checkMessageRequest(accessToken: string): void {
+    throwIfLimited(this.requests.consume(sessionKey(accessToken)));
+  }
+
+  checkMessage(accessToken: string): void {
+    throwIfLimited(this.messages.consume(sessionKey(accessToken)));
+  }
+}
+
+function sessionKey(accessToken: string): string {
+  return createHash("sha256").update(accessToken).digest("hex");
+}
+
 function emailKey(email: string): string {
   return createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
 }
