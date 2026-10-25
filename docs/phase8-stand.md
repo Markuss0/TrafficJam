@@ -53,6 +53,21 @@ adb shell "am broadcast -a com.example.trafficjam.DEBUG_PUSH -p com.example.traf
    „Server für Haupteinheit starten“, am PC `adb forward tcp:5277 tcp:5277` und
    `%LOCALAPPDATA%\Android\Sdk\extras\google\auto\desktop-head-unit.exe`.
 
+## DHU-Test (25.10., unterbrochen – George macht Pause)
+
+- DHU 2.1 (Windows, 7 MB, von dl.google.com, SHA-1 geprüft) liegt in `tools/desktop-head-unit`
+  (in `.gitignore`). Start: `TrafficJam Auto-Simulator starten.bat` im Projektordner.
+- Die DHU verbindet sich per `adb forward tcp:5277` („connected“), das Fenster bleibt aber bei
+  **„Waiting for phone…“**. Wahrscheinlich läuft „Server für Haupteinheit starten“ in Android Auto am
+  Handy noch nicht wirklich, oder Android Auto will beim ersten Verbinden am Handy etwas bestätigen.
+  Nächster Schritt: Am Handy Android Auto öffnen, prüfen, ob der Server läuft (⋮ → „Server für
+  Haupteinheit starten“ bzw. „beenden“ steht dort), Hinweise am Handy bestätigen, dann Batch-Datei neu starten.
+- Für den Antwort-Test gibt es in der lokalen Datenbank einen Test-Chat Fahrer-2006 ↔ Lena Stau
+  (`955cd874-8f2e-41f7-9ad9-c15d23ff991a`) mit einer Nachricht „TEST: Steht ihr auch seit 10 Minuten?“.
+  Simulieren:
+  `adb shell "am broadcast -a com.example.trafficjam.DEBUG_PUSH -p com.example.trafficjam --es type new_message --es conversationId 955cd874-8f2e-41f7-9ad9-c15d23ff991a --es senderUserId a60f39bd-7bd1-471c-adae-5a968a616427 --es senderUsername 'Lena Stau' --es kind text --es body 'TEST: Steht ihr auch seit 10 Minuten?'"`
+- In der DHU-Konsole: `mic begin` (Sprachantwort), `screenshot <Datei>` (nur mit Bild), `quit`.
+
 ## Car App Library (Kategorie POI) – Bewertung, nicht gebaut
 
 - POI-Apps sind laut Google für Orte gedacht, die man ansteuert (Parken, Laden, Tanken u. ä.).
