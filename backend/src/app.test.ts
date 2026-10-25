@@ -16,6 +16,12 @@ import { InvalidMoveError } from "./games/logic.js";
 import { GameStateError, type Game, type GameOperations } from "./games/types.js";
 import { type JamOperations, NotJamMemberError } from "./jams/types.js";
 import { LocationRequiredError, type TrafficReport, type TrafficReportOperations } from "./reports/types.js";
+import {
+  CURRENT_PRIVACY_VERSION,
+  OutdatedConsentVersionError,
+  WrongPasswordError,
+  type PrivacyOperations
+} from "./privacy/types.js";
 import { createApp } from "./app.js";
 
 let receivedRegistration: RegisterInput | undefined;
@@ -317,7 +323,25 @@ const reports: TrafficReportOperations = {
     return { id: "20202020-2020-4020-8020-202020202020" };
   }
 };
-const server = createApp({ auth, chat, games, jams, reports });
+const privacyCalls: { method: string; args: unknown[] }[] = [];
+const privacy: PrivacyOperations = {
+  async getConsent() {
+    return { version: null, consentedAt: null, currentVersion: CURRENT_PRIVACY_VERSION };
+  },
+  async recordConsent(_token, version) {
+    privacyCalls.push({ method: "consent", args: [version] });
+    if (version !== CURRENT_PRIVACY_VERSION) throw new OutdatedConsentVersionError("Outdated privacy version");
+    return { version, consentedAt: "2030-01-01T00:00:00.000Z", currentVersion: CURRENT_PRIVACY_VERSION };
+  },
+  async exportData() {
+    return { account: { username: "TestDriver" } };
+  },
+  async deleteAccount(_token, password) {
+    privacyCalls.push({ method: "delete", args: [password] });
+    if (password !== "correct-password") throw new WrongPasswordError("Wrong password");
+  }
+};
+const server = createApp({ auth, chat, games, jams, reports, privacy });
 let baseUrl = "";
 
 before(async () => {
@@ -994,4 +1018,56 @@ test("traffic report votes, deletion and abuse reports reach the service", async
   const deleted = await fetch(`${baseUrl}/traffic-reports/${trafficReportId}`, { method: "DELETE", headers: authHeaders });
   assert.equal(deleted.status, 204);
   assert.deepEqual(reportCalls.at(-1), { method: "delete", args: [trafficReportId] });
+});
+
+test("privacy consent can be read and recorded with the current version only", async () => {
+  const read = await fetch(`${baseUrl}/me/privacy`, { headers: authHeaders });
+  assert.equal(read.status, 200);
+  assert.deepEqual(await read.json(), {
+    consent: { version: null, consentedAt: null, currentVersion: CURRENT_PRIVACY_VERSION }
+  });
+
+  const accepted = await fetch(`${baseUrl}/me/privacy`, {
+    method: "PUT", headers: authHeaders, body: JSON.stringify({ version: CURRENT_PRIVACY_VERSION })
+  });
+  assert.equal(accepted.status, 200);
+  assert.equal((await accepted.json()).consent.version, CURRENT_PRIVACY_VERSION);
+
+  const outdated = await fetch(`${baseUrl}/me/privacy`, {
+    method: "PUT", headers: authHeaders, body: JSON.stringify({ version: CURRENT_PRIVACY_VERSION + 1 })
+  });
+  assert.equal(outdated.status, 409);
+  const invalid = await fetch(`${baseUrl}/me/privacy`, {
+    method: "PUT", headers: authHeaders, body: JSON.stringify({ version: "1" })
+  });
+  assert.equal(invalid.status, 400);
+  const anonymous = await fetch(`${baseUrl}/me/privacy`);
+  assert.equal(anonymous.status, 401);
+});
+
+test("GET /me/data-export returns the data as a JSON download", async () => {
+  const response = await fetch(`${baseUrl}/me/data-export`, { headers: authHeaders });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-disposition") ?? "", /attachment/);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await response.json(), { account: { username: "TestDriver" } });
+});
+
+test("POST /me/delete-account needs the right password", async () => {
+  const missing = await fetch(`${baseUrl}/me/delete-account`, {
+    method: "POST", headers: authHeaders, body: JSON.stringify({})
+  });
+  assert.equal(missing.status, 400);
+
+  const wrong = await fetch(`${baseUrl}/me/delete-account`, {
+    method: "POST", headers: authHeaders, body: JSON.stringify({ password: "guess" })
+  });
+  assert.equal(wrong.status, 403);
+  assert.equal((await wrong.json()).code, "wrong_password");
+
+  const deleted = await fetch(`${baseUrl}/me/delete-account`, {
+    method: "POST", headers: authHeaders, body: JSON.stringify({ password: "correct-password" })
+  });
+  assert.equal(deleted.status, 204);
+  assert.deepEqual(privacyCalls.at(-1), { method: "delete", args: ["correct-password"] });
 });

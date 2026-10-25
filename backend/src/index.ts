@@ -9,6 +9,7 @@ import { JamDetectionJob } from "./jams/detection-job.js";
 import { TrafficReportService } from "./reports/service.js";
 import { ReportPhotoStore } from "./reports/photo-store.js";
 import { TrafficReportCleanupJob } from "./reports/cleanup-job.js";
+import { PrivacyService } from "./privacy/service.js";
 import { REPORT_LABELS } from "./reports/types.js";
 import { loadServerConfig } from "./config.js";
 import { createDatabasePool } from "./db/pool.js";
@@ -27,8 +28,10 @@ const gameService = new GameService(pool, authService, realtimeEvents);
 const jamService = new JamService(pool, authService, realtimeEvents, voiceStore);
 const reportPhotoStore = new ReportPhotoStore();
 const trafficReportService = new TrafficReportService(pool, authService, realtimeEvents, reportPhotoStore);
+const privacyService = new PrivacyService(pool, authService, voiceStore, reportPhotoStore);
 const server = createApp({
-  auth: authService, chat: chatService, games: gameService, jams: jamService, reports: trafficReportService
+  auth: authService, chat: chatService, games: gameService, jams: jamService, reports: trafficReportService,
+  privacy: privacyService
 });
 const socketServer = new TrafficJamSocketServer(server, authService, realtimeEvents);
 const pushNotifications = PushNotificationService.create(pool);

@@ -36,6 +36,11 @@ import {
   MAX_REPORT_TEXT_LENGTH,
   TRAFFIC_REPORT_TYPES
 } from "./reports/types.js";
+import {
+  type PrivacyOperations,
+  OutdatedConsentVersionError,
+  WrongPasswordError
+} from "./privacy/types.js";
 
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_PROFILE_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -57,6 +62,7 @@ export interface AppDependencies {
   games?: GameOperations;
   jams?: JamOperations;
   reports?: TrafficReportOperations;
+  privacy?: PrivacyOperations;
   rateLimiter?: AuthRateLimiter;
 }
 
@@ -116,6 +122,10 @@ export function createApp(dependencies: AppDependencies = {}): Server {
         sendJson(response, 409, { error: "Current location required", code: "location_required" });
       } else if (error instanceof InvalidPhotoError) {
         sendJson(response, 400, { error: error.message });
+      } else if (error instanceof WrongPasswordError) {
+        sendJson(response, 403, { error: "Wrong password", code: "wrong_password" });
+      } else if (error instanceof OutdatedConsentVersionError) {
+        sendJson(response, 409, { error: error.message, code: "outdated_privacy_version" });
       } else if (error instanceof GameStateError) {
         sendJson(response, 409, { error: error.message });
       } else {
@@ -161,6 +171,47 @@ async function routeRequest(
   if (request.method === "GET" && request.url === "/me") {
     const token = requireAccessToken(request);
     sendJson(response, 200, { user: await requireAuthService(dependencies).getProfile(token) }, true);
+    return;
+  }
+
+  if (request.method === "GET" && request.url === "/me/privacy") {
+    const token = requireAccessToken(request);
+    sendJson(response, 200, { consent: await requirePrivacyService(dependencies).getConsent(token) }, true);
+    return;
+  }
+
+  if (request.method === "PUT" && request.url === "/me/privacy") {
+    const token = requireAccessToken(request);
+    const version = requireObject(await readJsonBody(request)).version;
+    if (typeof version !== "number" || !Number.isInteger(version)) {
+      throw new RequestError(400, "version must be an integer");
+    }
+    sendJson(response, 200, { consent: await requirePrivacyService(dependencies).recordConsent(token, version) }, true);
+    return;
+  }
+
+  if (request.method === "GET" && request.url === "/me/data-export") {
+    const token = requireAccessToken(request);
+    const data = await requirePrivacyService(dependencies).exportData(token);
+    response.setHeader("content-disposition", 'attachment; filename="trafficjam-daten.json"');
+    sendJson(response, 200, data, true);
+    return;
+  }
+
+  if (request.method === "POST" && request.url === "/me/delete-account") {
+    const token = requireAccessToken(request);
+    const password = requireString(requireObject(await readJsonBody(request)).password, "password");
+    // Same limits as the login, keyed by session, so the password cannot be guessed here.
+    const rateLimiter = dependencies.rateLimiter;
+    rateLimiter?.checkLogin(clientIdentifier(request), token);
+    try {
+      await requirePrivacyService(dependencies).deleteAccount(token, password);
+    } catch (error) {
+      if (error instanceof WrongPasswordError) rateLimiter?.recordLoginFailure(token);
+      throw error;
+    }
+    response.writeHead(204, { "cache-control": "no-store" });
+    response.end();
     return;
   }
 
@@ -673,6 +724,11 @@ function requireJamService(dependencies: AppDependencies): JamOperations {
 function requireReportService(dependencies: AppDependencies): TrafficReportOperations {
   if (!dependencies.reports) throw new RequestError(503, "Traffic report service unavailable");
   return dependencies.reports;
+}
+
+function requirePrivacyService(dependencies: AppDependencies): PrivacyOperations {
+  if (!dependencies.privacy) throw new RequestError(503, "Privacy service unavailable");
+  return dependencies.privacy;
 }
 
 function requireGameService(dependencies: AppDependencies): GameOperations {
