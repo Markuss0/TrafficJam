@@ -21,6 +21,8 @@ import com.example.trafficjam.model.chat.ReportReason
 import com.example.trafficjam.model.jam.JamGroup
 import com.example.trafficjam.model.jam.JamMessage
 import com.example.trafficjam.model.jam.JamMessagePage
+import com.example.trafficjam.model.report.TrafficReport
+import com.example.trafficjam.model.report.TrafficReportType
 import com.example.trafficjam.service.api.AuthRemoteDataSource
 import kotlinx.coroutines.flow.Flow
 import retrofit2.HttpException
@@ -134,6 +136,26 @@ class AuthRepository(
 
     suspend fun endGame(gameId: String): Game =
         withStoredToken { token -> remote.endGame(token, gameId) }
+
+    suspend fun getTrafficReports(): List<TrafficReport> = withStoredToken(remote::getTrafficReports)
+
+    suspend fun createTrafficReport(type: TrafficReportType, text: String?): TrafficReport =
+        withStoredToken { token -> remote.createTrafficReport(token, type, text) }
+
+    suspend fun uploadTrafficReportPhoto(reportId: String, jpeg: ByteArray): TrafficReport =
+        withStoredToken { token -> remote.uploadTrafficReportPhoto(token, reportId, jpeg) }
+
+    suspend fun getTrafficReportPhoto(reportId: String): ByteArray =
+        withStoredToken { token -> remote.getTrafficReportPhoto(token, reportId) }
+
+    suspend fun voteTrafficReport(reportId: String, stillThere: Boolean): TrafficReport? =
+        withStoredToken { token -> remote.voteTrafficReport(token, reportId, stillThere) }
+
+    suspend fun deleteTrafficReport(reportId: String) =
+        withStoredToken { token -> remote.deleteTrafficReport(token, reportId) }
+
+    suspend fun reportTrafficReport(reportId: String, reason: ReportReason) =
+        withStoredToken { token -> remote.reportTrafficReport(token, reportId, reason) }
 
     suspend fun getStoredAccessToken(): String? = sessionStore.getSession()?.accessToken
 

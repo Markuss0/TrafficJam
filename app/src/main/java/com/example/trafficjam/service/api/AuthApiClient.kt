@@ -30,6 +30,12 @@ import com.example.trafficjam.model.jam.JamMessage
 import com.example.trafficjam.model.jam.JamMessagePage
 import com.example.trafficjam.model.jam.JamMessageResponse
 import com.example.trafficjam.model.chat.ChatMessageResponse
+import com.example.trafficjam.model.report.CreateTrafficReportRequest
+import com.example.trafficjam.model.report.TrafficReport
+import com.example.trafficjam.model.report.TrafficReportAbuseRequest
+import com.example.trafficjam.model.report.TrafficReportResponse
+import com.example.trafficjam.model.report.TrafficReportType
+import com.example.trafficjam.model.report.TrafficReportVoteRequest
 import com.google.gson.Gson
 import okhttp3.OkHttpClient
 import okhttp3.MediaType.Companion.toMediaType
@@ -74,6 +80,14 @@ interface AuthRemoteDataSource {
     suspend fun answerGameInvite(accessToken: String, gameId: String, accept: Boolean): Game
     suspend fun makeGameMove(accessToken: String, gameId: String, move: Int): Game
     suspend fun endGame(accessToken: String, gameId: String): Game
+    suspend fun getTrafficReports(accessToken: String): List<TrafficReport>
+    suspend fun createTrafficReport(accessToken: String, type: TrafficReportType, text: String?): TrafficReport
+    suspend fun uploadTrafficReportPhoto(accessToken: String, reportId: String, jpeg: ByteArray): TrafficReport
+    suspend fun getTrafficReportPhoto(accessToken: String, reportId: String): ByteArray
+    /** Returns null when the report disappeared because of "Weg" votes. */
+    suspend fun voteTrafficReport(accessToken: String, reportId: String, stillThere: Boolean): TrafficReport?
+    suspend fun deleteTrafficReport(accessToken: String, reportId: String)
+    suspend fun reportTrafficReport(accessToken: String, reportId: String, reason: ReportReason)
     suspend fun registerPushToken(accessToken: String, token: String)
     suspend fun deletePushToken(accessToken: String, token: String)
     suspend fun logout(accessToken: String)
@@ -254,6 +268,39 @@ class AuthApiClient private constructor(
     override suspend fun endGame(accessToken: String, gameId: String): Game =
         api.gameAction(authorizationHeader(accessToken), gameId, "end").requireGame()
 
+    override suspend fun getTrafficReports(accessToken: String): List<TrafficReport> =
+        api.getTrafficReports(authorizationHeader(accessToken)).reports
+
+    override suspend fun createTrafficReport(accessToken: String, type: TrafficReportType, text: String?): TrafficReport =
+        api.createTrafficReport(authorizationHeader(accessToken), CreateTrafficReportRequest(type.apiValue, text))
+            .requireReport()
+
+    override suspend fun uploadTrafficReportPhoto(accessToken: String, reportId: String, jpeg: ByteArray): TrafficReport =
+        api.uploadTrafficReportPhoto(
+            authorizationHeader(accessToken),
+            reportId,
+            jpeg.toRequestBody("image/jpeg".toMediaType())
+        ).requireReport()
+
+    override suspend fun getTrafficReportPhoto(accessToken: String, reportId: String): ByteArray =
+        api.getTrafficReportPhoto(authorizationHeader(accessToken), reportId).bytes()
+
+    override suspend fun voteTrafficReport(accessToken: String, reportId: String, stillThere: Boolean): TrafficReport? =
+        api.voteTrafficReport(
+            authorizationHeader(accessToken),
+            reportId,
+            TrafficReportVoteRequest(if (stillThere) "still_there" else "gone")
+        ).report
+
+    override suspend fun deleteTrafficReport(accessToken: String, reportId: String) {
+        api.deleteTrafficReport(authorizationHeader(accessToken), reportId)
+    }
+
+    override suspend fun reportTrafficReport(accessToken: String, reportId: String, reason: ReportReason) {
+        api.reportTrafficReport(authorizationHeader(accessToken), reportId, TrafficReportAbuseRequest(reason.apiValue))
+            .close()
+    }
+
     override suspend fun registerPushToken(accessToken: String, token: String) {
         api.registerPushToken(authorizationHeader(accessToken), PushTokenRequest(token))
     }
@@ -293,5 +340,8 @@ internal fun authorizationHeader(accessToken: String): String {
 
 private fun GameResponse.requireGame(): Game =
     game ?: throw IllegalStateException("Server response did not contain a game")
+
+private fun TrafficReportResponse.requireReport(): TrafficReport =
+    report ?: throw IllegalStateException("Server response did not contain a report")
 
 private fun String.withTrailingSlash(): String = if (endsWith('/')) this else "$this/"

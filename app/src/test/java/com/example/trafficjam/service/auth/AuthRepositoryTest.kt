@@ -119,6 +119,23 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
         throw UnsupportedOperationException()
     override suspend fun endGame(accessToken: String, gameId: String) =
         throw UnsupportedOperationException()
+    override suspend fun getTrafficReports(accessToken: String) =
+        emptyList<com.example.trafficjam.model.report.TrafficReport>()
+    override suspend fun createTrafficReport(
+        accessToken: String,
+        type: com.example.trafficjam.model.report.TrafficReportType,
+        text: String?
+    ) = throw UnsupportedOperationException()
+    override suspend fun uploadTrafficReportPhoto(accessToken: String, reportId: String, jpeg: ByteArray) =
+        throw UnsupportedOperationException()
+    override suspend fun getTrafficReportPhoto(accessToken: String, reportId: String) = ByteArray(0)
+    override suspend fun voteTrafficReport(accessToken: String, reportId: String, stillThere: Boolean) = null
+    override suspend fun deleteTrafficReport(accessToken: String, reportId: String) = Unit
+    override suspend fun reportTrafficReport(
+        accessToken: String,
+        reportId: String,
+        reason: com.example.trafficjam.model.chat.ReportReason
+    ) = Unit
     override suspend fun registerPushToken(accessToken: String, token: String) = Unit
     override suspend fun deletePushToken(accessToken: String, token: String) = Unit
     override suspend fun logout(accessToken: String) { loggedOutToken = accessToken }

@@ -1,0 +1,55 @@
+# Phase 6 – Verkehrsmeldungen mit Foto (Stand 25.10.2026)
+
+## Backend (fertig, committet)
+
+- Migration 000017: `traffic_reports` (Typ, grobe Position ~100 m, Fahrtrichtung auf 10° gerundet,
+  Text max. 140 Zeichen, Fotodatei, `expires_at`), `traffic_report_votes` („Noch da“/„Weg“, eine
+  Stimme pro Nutzer), `user_reports.traffic_report_id` für Missbrauchsmeldungen.
+- Typen: `accident` (60 Min.), `hazard` (45), `roadworks` (120), `police` (30), `jam` (30),
+  `other` (45). „Noch da“ startet die Laufzeit neu (max. 4 h ab Erstellung). Ab 2 „Weg“-Stimmen,
+  die die „Noch da“-Stimmen überwiegen, verschwindet die Meldung.
+- Position und Richtung nimmt der Server aus dem aktuellen Standort des Meldenden (max. 5 Min.
+  alt), sonst 409 `location_required`.
+- Endpunkte: `GET/POST /traffic-reports`, `PUT/GET /traffic-reports/:id/photo` (rohe JPEG-Bytes,
+  max. 2 MB / 1280 px, nur Ersteller in den ersten 15 Min.), `POST /traffic-reports/:id/votes`,
+  `DELETE /traffic-reports/:id` (nur eigene), `POST /traffic-reports/:id/report` (Missbrauch).
+- Sichtbar: eigene Meldungen plus fremde im Nearby-Radius, ohne blockierte Nutzer; gleiche
+  Fahrtrichtung zuerst (`sameDirection`).
+- Foto: Die App verkleinert auf max. 1280 px; der Server prüft die Größe und entfernt alle
+  Metadaten-Segmente (EXIF inkl. GPS, XMP, ICC, Kommentare) ohne Bildbibliothek
+  (`backend/src/reports/photo.ts`). Ablage unter `backend/uploads/reports` (nicht in Git,
+  `REPORT_PHOTO_DIR` überschreibbar).
+- Socket.IO `traffic-report:changed` `{ reportId }` an Fahrer in der Nähe → App lädt neu.
+- Neue Meldung nahe einer aktiven Stau-Gruppe → Systemnachricht „⚠️ X meldet: Unfall – „…““.
+- Rate-Limit 5 Meldungen / 10 Min. pro Nutzer. Aufräum-Job löscht Meldungen 24 h nach Ablauf
+  und verwaiste Fotos.
+- Testdaten: `npm.cmd run dev:jam-seed` legt zusätzlich 3 Meldungen („TESTDATEN: …“, Baustelle mit
+  Beispielfoto `backend/dev-assets/test-report-photo.jpg`) neben den Fahrer; `-- --remove` löscht sie.
+
+## Android (fertig, committet; am Handy noch nicht geprüft)
+
+- Oranger runder Melden-Button (Warndreieck) über dem Zentrieren-Button. Während der Fahrt
+  (gleiche Regel wie Chat-Eingabe, `ChatInputPolicy`) erscheint nur der Hinweis „Du fährst gerade“
+  mit „Ich bin Beifahrer“.
+- Melden-Sheet (`ui/report/ReportSheets.kt`): 6 große Typ-Kacheln mit Emoji und Farbe, optional Foto
+  („📷 Aufnehmen“ über Kamera-Intent + FileProvider, ohne Kamera-Berechtigung; „🖼 Galerie“ über
+  den Photo Picker, ohne Speicher-Berechtigung) und Kurztext (140 Zeichen). Das Foto wird auf
+  max. 1280 px verkleinert, gedreht und neu als JPEG kodiert (damit fallen EXIF/GPS weg).
+- Karte: Meldungen als runde Icons mit Spitze, Gegenrichtung blass. Filter-Chip „Meldungen“.
+- Detail-Sheet: Typ, „vor X Min.“, Entfernung, Melder, Text, Foto, Anzahl „Noch da“/„Weg“, große
+  Buttons „👍 Noch da“ / „👋 Weg“ (nur im Stillstand/Beifahrer), eigene Meldung löschen,
+  „Meldung als Missbrauch melden“.
+- Aktualisierung: alle 20 s und sofort bei `traffic-report:changed`.
+
+## Testen
+
+1. Server läuft (`TrafficJam Server starten.bat`), `npm.cmd run dev:jam-seed` läuft.
+2. App öffnen: neben dir erscheinen 3 Test-Meldungen (🚧 Baustelle mit Foto, 💥 Unfall, 👮 Polizei).
+3. 🚧 antippen → Foto, Text, „Noch da“/„Weg“.
+4. Oranger Button → Typ wählen → optional Foto/Text → „… melden“. In der Stau-Gruppe erscheint
+   „⚠️ … meldet: …“.
+
+## Offen
+
+- Am Handy prüfen (Handy war beim Fertigstellen nicht per USB verbunden).
+- Push für Meldungen in Fahrtrichtung (bewusst noch nicht, um Ablenkung zu vermeiden).

@@ -45,6 +45,9 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
     private val mutableJamJoined = MutableSharedFlow<JamJoined>(extraBufferCapacity = 8)
     /** The server added this user automatically to a jam group. */
     val jamJoined: SharedFlow<JamJoined> = mutableJamJoined
+    private val mutableTrafficReportChanges = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    /** Id of a nearby traffic report that was created, changed or removed; reload the reports. */
+    val trafficReportChanges: SharedFlow<String> = mutableTrafficReportChanges
 
     private var socket: Socket? = null
 
@@ -125,6 +128,11 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
                 val payload = arguments.firstOrNull() as? JSONObject ?: return@on
                 val groupId = payload.optString("groupId")
                 if (groupId.isNotBlank()) mutableJamJoined.tryEmit(JamJoined(groupId, payload.optString("groupName")))
+            }
+            newSocket.on("traffic-report:changed") { arguments ->
+                val payload = arguments.firstOrNull() as? JSONObject ?: return@on
+                val reportId = payload.optString("reportId")
+                if (reportId.isNotBlank()) mutableTrafficReportChanges.tryEmit(reportId)
             }
             newSocket.connect()
         }

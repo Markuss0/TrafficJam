@@ -24,7 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.trafficjam.ui.components.Avatar
@@ -73,9 +76,11 @@ internal fun FilterChipRow(
     onlyOnline: Boolean,
     onlyStationary: Boolean,
     onlyChats: Boolean,
+    showReports: Boolean,
     onToggleOnline: () -> Unit,
     onToggleStationary: () -> Unit,
     onToggleChats: () -> Unit,
+    onToggleReports: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -83,6 +88,7 @@ internal fun FilterChipRow(
         modifier = modifier.horizontalScroll(rememberScrollState())
     ) {
         MapChip("Nur online", onlyOnline, onToggleOnline)
+        MapChip("Meldungen", showReports, onToggleReports)
         MapChip("Steht im Stau", onlyStationary, onToggleStationary)
         MapChip("Meine Chats", onlyChats, onToggleChats)
     }
@@ -205,16 +211,25 @@ internal fun RadiusCard(
 }
 
 @Composable
-internal fun RoundMapButton(icon: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = TrafficJamTheme.colors
+internal fun RoundMapButton(
+    icon: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    background: Color = TrafficJamTheme.colors.panel,
+    tint: Color = TrafficJamTheme.colors.accent,
+    size: Dp = 48.dp,
+    contentDescription: String? = null
+) {
     Surface(
         shape = CircleShape,
-        color = colors.panel,
+        color = background,
         shadowElevation = 6.dp,
         onClick = onClick,
-        modifier = modifier.size(48.dp)
+        modifier = modifier
+            .size(size)
+            .then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier)
     ) {
-        Box(contentAlignment = Alignment.Center) { TjIcon(icon, colors.accent) }
+        Box(contentAlignment = Alignment.Center) { TjIcon(icon, tint) }
     }
 }
 

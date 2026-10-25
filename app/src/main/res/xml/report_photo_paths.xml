@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Camera photos for traffic reports are written to the app cache before scaling. -->
+<paths>
+    <cache-path name="report_photos" path="report-photos/" />
+</paths>

@@ -62,6 +62,12 @@ import com.example.trafficjam.model.chat.ConversationSummary
 import com.example.trafficjam.model.chat.MessageRequestSummary
 import com.example.trafficjam.model.chat.ReportReason
 import com.example.trafficjam.model.location.DriverLocationRequest
+import com.example.trafficjam.model.report.TrafficReport
+import com.example.trafficjam.model.report.TrafficReportType
+import com.example.trafficjam.service.location.ChatInputPolicy
+import com.example.trafficjam.ui.report.CreateReportSheet
+import com.example.trafficjam.ui.report.ReportDetailSheet
+import androidx.compose.material3.AlertDialog
 import com.example.trafficjam.service.location.DebugLocationSimulator
 import com.example.trafficjam.service.location.DriverLocationPolicy
 import com.example.trafficjam.service.location.DriverLocationSample
@@ -129,7 +135,14 @@ fun MapScreen(
     onStartDriving: (() -> Unit)? = null,
     onStopDriving: (() -> Unit)? = null,
     onBlockUser: (suspend (String) -> Unit)? = null,
-    onReportUser: (suspend (String, ReportReason) -> Unit)? = null
+    onReportUser: (suspend (String, ReportReason) -> Unit)? = null,
+    trafficReports: List<TrafficReport> = emptyList(),
+    onCreateReport: (suspend (TrafficReportType, String?) -> TrafficReport)? = null,
+    onUploadReportPhoto: (suspend (String, ByteArray) -> Unit)? = null,
+    onLoadReportPhoto: (suspend (String) -> ByteArray)? = null,
+    onVoteReport: (suspend (String, Boolean) -> Unit)? = null,
+    onDeleteReport: (suspend (String) -> Unit)? = null,
+    onReportAbuse: (suspend (String, ReportReason) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val activity = context.findActivity()
@@ -165,6 +178,22 @@ fun MapScreen(
     var onlyStationary by rememberSaveable { mutableStateOf(false) }
     var onlyChats by rememberSaveable { mutableStateOf(false) }
     var selectedJamId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showReports by rememberSaveable { mutableStateOf(true) }
+    var creatingReport by rememberSaveable { mutableStateOf(false) }
+    var selectedReportId by rememberSaveable { mutableStateOf<String?>(null) }
+    var drivingLockShown by remember { mutableStateOf(false) }
+    var abuseCandidate by remember { mutableStateOf<TrafficReport?>(null) }
+    val lastDrivingAtMillis by DrivingModeController.lastDrivingAtMillis.collectAsState()
+    val passengerMode by DrivingModeController.passengerMode.collectAsState()
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(lastDrivingAtMillis) {
+        while (isActive) {
+            nowMillis = System.currentTimeMillis()
+            delay(5_000L)
+        }
+    }
+    // Reporting and voting follow the same rule as typing in chats.
+    val canInteract = ChatInputPolicy.canType(passengerMode, lastDrivingAtMillis, nowMillis)
     var radiusKm by remember(profile.nearbyRadiusMeters) {
         mutableFloatStateOf((profile.nearbyRadiusMeters / 1_000f).roundToInt().coerceIn(1, 50).toFloat())
     }
@@ -565,6 +594,21 @@ fun MapScreen(
                     }
                 )
             }
+            if (showReports) {
+                trafficReports.forEach { report ->
+                    val type = report.reportType
+                    Marker(
+                        state = rememberUpdatedMarkerState(LatLng(report.latitude, report.longitude)),
+                        icon = markerFactory.report(type.emoji, type.color, faded = !report.sameDirection),
+                        anchor = Offset(0.5f, 1f),
+                        zIndex = 2.5f,
+                        onClick = {
+                            selectedReportId = report.id
+                            true
+                        }
+                    )
+                }
+            }
             displayedDrivers.forEach { driver ->
                 val conversation = overview.conversationWith(driver.id)
                 Marker(
@@ -623,9 +667,11 @@ fun MapScreen(
                 onlyOnline = onlyOnline,
                 onlyStationary = onlyStationary,
                 onlyChats = onlyChats,
+                showReports = showReports,
                 onToggleOnline = { onlyOnline = !onlyOnline },
                 onToggleStationary = { onlyStationary = !onlyStationary },
-                onToggleChats = { onlyChats = !onlyChats }
+                onToggleChats = { onlyChats = !onlyChats },
+                onToggleReports = { showReports = !showReports }
             )
             val accuracy = currentLocation?.accuracy ?: 0f
             val ownJam = jamGroups.firstOrNull { it.isMember }
@@ -783,10 +829,28 @@ fun MapScreen(
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                RoundMapButton(
-                    icon = R.drawable.ic_my_location,
-                    onClick = { currentLocation?.let(::fitRadius) }
-                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (onCreateReport != null) {
+                        RoundMapButton(
+                            icon = R.drawable.ic_report,
+                            background = colors.warning,
+                            tint = androidx.compose.ui.graphics.Color.White,
+                            size = 56.dp,
+                            contentDescription = "Verkehr melden",
+                            onClick = {
+                                showReports = true
+                                if (canInteract) creatingReport = true else drivingLockShown = true
+                            }
+                        )
+                    }
+                    RoundMapButton(
+                        icon = R.drawable.ic_my_location,
+                        onClick = { currentLocation?.let(::fitRadius) }
+                    )
+                }
             }
             RadiusCard(
                 radiusKm = radiusKm,
@@ -807,6 +871,103 @@ fun MapScreen(
             onJoin = { selectedJamId = null; onJoinJam(group) },
             onOpen = { selectedJamId = null; onOpenJam(group) },
             onDismiss = { selectedJamId = null }
+        )
+    }
+
+    if (creatingReport && onCreateReport != null) {
+        CreateReportSheet(
+            onSend = { type, text, photo ->
+                val report = onCreateReport(type, text)
+                val upload = onUploadReportPhoto
+                val photoFailed = photo != null && upload != null && runCatching { upload(report.id, photo) }.isFailure
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar(
+                        if (photoFailed) "Meldung gesendet, aber das Foto konnte nicht hochgeladen werden."
+                        else "Danke! Deine Meldung „${type.label}“ ist jetzt sichtbar."
+                    )
+                }
+            },
+            onDismiss = { creatingReport = false }
+        )
+    }
+
+    trafficReports.firstOrNull { it.id == selectedReportId }?.let { report ->
+        ReportDetailSheet(
+            report = report,
+            canInteract = canInteract,
+            onLoadPhoto = onLoadReportPhoto,
+            onVote = { stillThere ->
+                val callback = onVoteReport ?: return@ReportDetailSheet
+                coroutineScope.launch {
+                    val message = try {
+                        callback(report.id, stillThere)
+                        if (stillThere) "Danke, die Meldung bleibt länger sichtbar." else "Danke für die Rückmeldung."
+                    } catch (error: kotlinx.coroutines.CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        "Abstimmung hat nicht funktioniert."
+                    }
+                    selectedReportId = null
+                    snackbarHostState.showSnackbar(message)
+                }
+            },
+            onDelete = {
+                val callback = onDeleteReport ?: return@ReportDetailSheet
+                coroutineScope.launch {
+                    val message = try {
+                        callback(report.id)
+                        selectedReportId = null
+                        "Meldung gelöscht."
+                    } catch (error: kotlinx.coroutines.CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        "Löschen hat nicht funktioniert."
+                    }
+                    snackbarHostState.showSnackbar(message)
+                }
+            },
+            onReportAbuse = { abuseCandidate = report },
+            onPassenger = { DrivingModeController.setPassengerMode(true) },
+            onDismiss = { selectedReportId = null }
+        )
+    }
+
+    if (drivingLockShown) {
+        AlertDialog(
+            onDismissRequest = { drivingLockShown = false },
+            title = { Text("Du fährst gerade") },
+            text = { Text("Melden geht nur im Stillstand oder wenn du Beifahrer bist. Bitte konzentriere dich auf die Straße.") },
+            confirmButton = { TextButton(onClick = { drivingLockShown = false }) { Text("OK") } },
+            dismissButton = {
+                TextButton(onClick = {
+                    drivingLockShown = false
+                    DrivingModeController.setPassengerMode(true)
+                    creatingReport = true
+                }) { Text("Ich bin Beifahrer") }
+            }
+        )
+    }
+
+    abuseCandidate?.let { report ->
+        ReportUserDialog(
+            username = "Meldung von ${report.reporterUsername}",
+            onDismiss = { abuseCandidate = null },
+            onReport = { reason ->
+                abuseCandidate = null
+                val callback = onReportAbuse ?: return@ReportUserDialog
+                coroutineScope.launch {
+                    val message = try {
+                        callback(report.id, reason)
+                        selectedReportId = null
+                        "Danke, wir sehen uns die Meldung an."
+                    } catch (error: kotlinx.coroutines.CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        "Konnte nicht gesendet werden."
+                    }
+                    snackbarHostState.showSnackbar(message)
+                }
+            }
         )
     }
 

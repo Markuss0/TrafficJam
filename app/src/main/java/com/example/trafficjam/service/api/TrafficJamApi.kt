@@ -36,6 +36,11 @@ import com.example.trafficjam.model.jam.JamGroupResponse
 import com.example.trafficjam.model.jam.JamGroupsResponse
 import com.example.trafficjam.model.jam.JamMessagePage
 import com.example.trafficjam.model.jam.JamMessageResponse
+import com.example.trafficjam.model.report.CreateTrafficReportRequest
+import com.example.trafficjam.model.report.TrafficReportAbuseRequest
+import com.example.trafficjam.model.report.TrafficReportResponse
+import com.example.trafficjam.model.report.TrafficReportVoteRequest
+import com.example.trafficjam.model.report.TrafficReportsResponse
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
 
@@ -218,6 +223,48 @@ internal interface TrafficJamApi {
     suspend fun reportUser(
         @Header("Authorization") authorization: String,
         @Body request: ReportUserRequest
+    ): ResponseBody
+
+    @GET("traffic-reports")
+    suspend fun getTrafficReports(@Header("Authorization") authorization: String): TrafficReportsResponse
+
+    @POST("traffic-reports")
+    suspend fun createTrafficReport(
+        @Header("Authorization") authorization: String,
+        @Body request: CreateTrafficReportRequest
+    ): TrafficReportResponse
+
+    @PUT("traffic-reports/{id}/photo")
+    suspend fun uploadTrafficReportPhoto(
+        @Header("Authorization") authorization: String,
+        @Path("id") reportId: String,
+        @Body photo: RequestBody
+    ): TrafficReportResponse
+
+    @GET("traffic-reports/{id}/photo")
+    suspend fun getTrafficReportPhoto(
+        @Header("Authorization") authorization: String,
+        @Path("id") reportId: String
+    ): ResponseBody
+
+    @POST("traffic-reports/{id}/votes")
+    suspend fun voteTrafficReport(
+        @Header("Authorization") authorization: String,
+        @Path("id") reportId: String,
+        @Body request: TrafficReportVoteRequest
+    ): TrafficReportResponse
+
+    @DELETE("traffic-reports/{id}")
+    suspend fun deleteTrafficReport(
+        @Header("Authorization") authorization: String,
+        @Path("id") reportId: String
+    )
+
+    @POST("traffic-reports/{id}/report")
+    suspend fun reportTrafficReport(
+        @Header("Authorization") authorization: String,
+        @Path("id") reportId: String,
+        @Body request: TrafficReportAbuseRequest
     ): ResponseBody
 
     @PUT("me/push-token")

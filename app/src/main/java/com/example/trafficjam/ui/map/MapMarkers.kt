@@ -35,6 +35,7 @@ internal class MapMarkerFactory(private val context: Context) {
         ?.let { Typeface.create(it, Typeface.BOLD) }
         ?: Typeface.DEFAULT_BOLD
     private val driverCache = HashMap<DriverMarkerStyle, BitmapDescriptor>()
+    private val reportCache = HashMap<String, BitmapDescriptor>()
 
     init {
         MapsInitializer.initialize(context.applicationContext)
@@ -111,6 +112,37 @@ internal class MapMarkerFactory(private val context: Context) {
         paint.color = accent.toArgb()
         canvas.drawCircle(size / 2, size / 2, dp(7f), paint)
         return BitmapDescriptorFactory.fromBitmap(bitmap)
+    }
+
+    /** Round traffic report icon with a small tip; reports in the other direction are faded. */
+    fun report(emoji: String, color: Color, faded: Boolean): BitmapDescriptor = reportCache.getOrPut("$emoji$color$faded") {
+        val width = dp(40f)
+        val height = dp(48f)
+        val bitmap = Bitmap.createBitmap(width.toInt(), height.toInt(), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val center = width / 2
+        val radius = dp(15f)
+        val alpha = if (faded) 140 else 255
+        paint.color = android.graphics.Color.argb(50, 0, 0, 0)
+        canvas.drawCircle(center, center + dp(1.5f), radius + dp(3f), paint)
+        val tip = android.graphics.Path().apply {
+            moveTo(center - dp(7f), center + radius - dp(2f))
+            lineTo(center + dp(7f), center + radius - dp(2f))
+            lineTo(center, height - dp(2f))
+            close()
+        }
+        paint.color = android.graphics.Color.WHITE
+        canvas.drawPath(tip, paint)
+        canvas.drawCircle(center, center, radius + dp(2.5f), paint)
+        paint.color = color.toArgb()
+        paint.alpha = alpha
+        canvas.drawCircle(center, center, radius, paint)
+        paint.alpha = alpha
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = dp(16f)
+        canvas.drawText(emoji, center, center - (paint.descent() + paint.ascent()) / 2, paint)
+        BitmapDescriptorFactory.fromBitmap(bitmap)
     }
 
     /** Small pill such as "10 km" at the edge of the radius circle. */

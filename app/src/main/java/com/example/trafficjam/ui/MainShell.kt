@@ -50,6 +50,7 @@ import com.example.trafficjam.model.auth.UserProfile
 import com.example.trafficjam.model.chat.ChatUser
 import com.example.trafficjam.model.chat.ConversationSummary
 import com.example.trafficjam.model.chat.MessageRequestSummary
+import com.example.trafficjam.model.report.TrafficReport
 import com.example.trafficjam.service.auth.AuthRepository
 import com.example.trafficjam.service.location.DrivingModeController
 import com.example.trafficjam.service.push.NotificationTarget
@@ -108,6 +109,8 @@ internal fun MainShell(
     var jamGroups by remember { mutableStateOf<List<JamGroup>>(emptyList()) }
     var jamReloadKey by remember { mutableIntStateOf(0) }
     var openJamGroupId by rememberSaveable { mutableStateOf<String?>(null) }
+    var trafficReports by remember { mutableStateOf<List<TrafficReport>>(emptyList()) }
+    var reportReloadKey by remember { mutableIntStateOf(0) }
 
     fun openChat(conversation: ConversationSummary, startGame: Boolean = false) {
         chatConversationId = conversation.id
@@ -170,6 +173,19 @@ internal fun MainShell(
             jamReloadKey++
             snackbarHostState.showSnackbar("Du stehst im Stau – du wurdest automatisch zur Stau-Gruppe hinzugefügt.")
         }
+    }
+
+    LaunchedEffect(loggedInProfile.id, reportReloadKey) {
+        // Socket hints reload right away; polling catches reports that came into the radius by driving.
+        while (true) {
+            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                runCatching { authRepository.getTrafficReports() }.onSuccess { trafficReports = it }
+            }
+            delay(20_000L)
+        }
+    }
+    LaunchedEffect(realtimeClient, loggedInProfile.id) {
+        realtimeClient.trafficReportChanges.collect { reportReloadKey++ }
     }
 
     fun joinJam(group: JamGroup) {
@@ -321,6 +337,25 @@ internal fun MainShell(
                 overviewReloadKey++
             },
             onReportUser = { userId, reason -> authRepository.reportUser(userId, reason) },
+            trafficReports = trafficReports,
+            onCreateReport = { type, text ->
+                authRepository.createTrafficReport(type, text).also { reportReloadKey++ }
+            },
+            onUploadReportPhoto = { reportId, jpeg ->
+                authRepository.uploadTrafficReportPhoto(reportId, jpeg)
+                reportReloadKey++
+            },
+            onLoadReportPhoto = authRepository::getTrafficReportPhoto,
+            onVoteReport = { reportId, stillThere ->
+                authRepository.voteTrafficReport(reportId, stillThere)
+                reportReloadKey++
+            },
+            onDeleteReport = { reportId ->
+                authRepository.deleteTrafficReport(reportId)
+                trafficReports = trafficReports.filterNot { it.id == reportId }
+                reportReloadKey++
+            },
+            onReportAbuse = { reportId, reason -> authRepository.reportTrafficReport(reportId, reason) },
             modifier = Modifier.fillMaxSize()
         )
 
