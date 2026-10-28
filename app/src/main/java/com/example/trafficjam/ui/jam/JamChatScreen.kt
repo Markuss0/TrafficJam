@@ -208,7 +208,11 @@ fun JamChatScreen(
                         modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(colors.danger)
                     ) { Text("${group.memberCount}", color = Color.White, fontWeight = FontWeight.Bold) }
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                        Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                            // Small grey hand-mic: this group has its own group radio.
+                            TjIcon(R.drawable.ic_cb_mic, colors.muted, size = 16.dp, modifier = Modifier.padding(start = 6.dp))
+                        }
                         Text(jamStats(group), color = colors.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                     }
                     Surface(

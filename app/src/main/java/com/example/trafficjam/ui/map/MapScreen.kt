@@ -906,8 +906,9 @@ fun MapScreen(
                     if (onOpenRadio != null) {
                         RoundMapButton(
                             icon = R.drawable.ic_cb_mic,
+                            // Off: white button with orange hand-mic; on: green button with white hand-mic.
                             background = if (radioOn) colors.online else colors.panel,
-                            tint = if (radioOn) androidx.compose.ui.graphics.Color.White else colors.accent,
+                            tint = if (radioOn) androidx.compose.ui.graphics.Color.White else colors.warning,
                             contentDescription = "Funk",
                             onClick = onOpenRadio
                         )

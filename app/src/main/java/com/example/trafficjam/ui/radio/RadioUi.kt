@@ -82,7 +82,7 @@ fun RadioSheet(
                 .padding(bottom = 16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TjIcon(R.drawable.ic_cb_mic, colors.accent, size = 28.dp)
+                TjIcon(R.drawable.ic_cb_mic, colors.warning, size = 28.dp)
                 Text("Funk", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp))
             }
             Text(
@@ -168,8 +168,12 @@ fun RadioSheet(
                         onClick = { onSelectChannel(active.channel) },
                         modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
                     ) {
-                        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                            Text(radioChannelLabel(active.channel), modifier = Modifier.weight(1f))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                        ) {
+                            TjIcon(R.drawable.ic_cb_mic, colors.muted, size = 20.dp)
+                            Text(radioChannelLabel(active.channel), modifier = Modifier.weight(1f).padding(start = 8.dp))
                             Text("${active.listeners} 🎧", color = colors.muted)
                         }
                     }
@@ -181,7 +185,8 @@ fun RadioSheet(
                 recentSenders.forEach { sender ->
                     val muted = sender.id in mutedUsers
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                        Text(sender.username, modifier = Modifier.weight(1f))
+                        TjIcon(R.drawable.ic_cb_mic, colors.muted, size = 20.dp)
+                        Text(sender.username, modifier = Modifier.weight(1f).padding(start = 8.dp))
                         TextButton(onClick = { RadioPlayer.setUserMuted(sender.id, !muted) }) {
                             Text(if (muted) "Laut" else "Stumm")
                         }

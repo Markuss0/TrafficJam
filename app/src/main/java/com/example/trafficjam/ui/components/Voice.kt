@@ -155,7 +155,7 @@ fun HoldToTalkButton(
                     .then(pressModifier)
             ) {
                 if (!recording && smallIconRes != null) {
-                    TjIcon(smallIconRes, colors.accent, size = 26.dp)
+                    TjIcon(smallIconRes, colors.muted, size = 22.dp)
                 } else Text(
                     if (recording) formatVoiceDuration(elapsedMs) else smallIcon,
                     color = if (recording) Color.White else colors.text,
