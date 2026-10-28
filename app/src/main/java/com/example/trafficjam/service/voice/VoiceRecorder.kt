@@ -16,7 +16,9 @@ class VoiceRecorder(private val context: Context) {
 
     val isRecording: Boolean get() = recorder != null
 
-    fun start(): Boolean {
+    private var maxDurationMs = MAX_DURATION_MS
+
+    fun start(maxDurationMs: Int = MAX_DURATION_MS): Boolean {
         if (recorder != null) return false
         val output = File(context.cacheDir, "voice-recording.m4a")
         @Suppress("DEPRECATION")
@@ -28,13 +30,14 @@ class VoiceRecorder(private val context: Context) {
             newRecorder.setAudioChannels(1)
             newRecorder.setAudioSamplingRate(22_050)
             newRecorder.setAudioEncodingBitRate(32_000)
-            newRecorder.setMaxDuration(MAX_DURATION_MS)
+            newRecorder.setMaxDuration(maxDurationMs)
             newRecorder.setOutputFile(output.absolutePath)
             newRecorder.prepare()
             newRecorder.start()
             recorder = newRecorder
             file = output
             startedAt = SystemClock.elapsedRealtime()
+            this.maxDurationMs = maxDurationMs
             true
         } catch (_: Exception) {
             newRecorder.release()
@@ -45,7 +48,7 @@ class VoiceRecorder(private val context: Context) {
     /** Stops and returns the recording, or null when it was too short or failed. */
     fun stop(): VoiceRecording? {
         val active = recorder ?: return null
-        val durationMs = (SystemClock.elapsedRealtime() - startedAt).toInt().coerceAtMost(MAX_DURATION_MS)
+        val durationMs = (SystemClock.elapsedRealtime() - startedAt).toInt().coerceAtMost(maxDurationMs)
         recorder = null
         val stopped = runCatching { active.stop() }.isSuccess
         active.release()

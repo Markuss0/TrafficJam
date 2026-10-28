@@ -161,6 +161,12 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
         throw UnsupportedOperationException()
     override suspend fun createVoiceReport(accessToken: String, turns: List<String>) =
         throw UnsupportedOperationException()
+    override suspend fun getRadioStatus(accessToken: String) = throw UnsupportedOperationException()
+    override suspend fun setRadioChannel(accessToken: String, channel: String?, rangeKm: Int?) =
+        throw UnsupportedOperationException()
+    override suspend fun getActiveRadioChannels(accessToken: String) = throw UnsupportedOperationException()
+    override suspend fun sendRadio(accessToken: String, channel: String?, groupId: String?, audio: ByteArray, durationMs: Int) =
+        throw UnsupportedOperationException()
     override suspend fun getTrafficReportPhoto(accessToken: String, reportId: String) = ByteArray(0)
     override suspend fun voteTrafficReport(accessToken: String, reportId: String, stillThere: Boolean) = null
     override suspend fun deleteTrafficReport(accessToken: String, reportId: String) = Unit

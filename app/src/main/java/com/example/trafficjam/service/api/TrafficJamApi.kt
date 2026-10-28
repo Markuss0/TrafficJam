@@ -206,6 +206,30 @@ internal interface TrafficJamApi {
         @Body request: SendChatMessageRequest
     ): JamMessageResponse
 
+    @GET("radio/channel")
+    suspend fun getRadioStatus(@Header("Authorization") authorization: String): com.example.trafficjam.model.radio.RadioStatus
+
+    @PUT("radio/channel")
+    suspend fun setRadioChannel(
+        @Header("Authorization") authorization: String,
+        @Body request: com.example.trafficjam.model.radio.RadioChannelRequest
+    ): com.example.trafficjam.model.radio.RadioStatus
+
+    @GET("radio/channels")
+    suspend fun getActiveRadioChannels(
+        @Header("Authorization") authorization: String
+    ): com.example.trafficjam.model.radio.ActiveRadioChannelsResponse
+
+    /** Either `channel` or `groupId` (the jam group's own channel). */
+    @POST("radio/transmissions")
+    suspend fun sendRadio(
+        @Header("Authorization") authorization: String,
+        @retrofit2.http.Query("channel") channel: String?,
+        @retrofit2.http.Query("groupId") groupId: String?,
+        @Header("x-duration-ms") durationMs: Int,
+        @Body audio: RequestBody
+    ): com.example.trafficjam.model.radio.RadioSendResult
+
     /** `target` is "conversations" or "jam-groups". */
     @POST("{target}/{id}/voice")
     suspend fun sendVoice(

@@ -57,6 +57,7 @@ import com.example.trafficjam.service.location.DrivingModeController
 import com.example.trafficjam.service.realtime.TrafficJamRealtimeClient
 import com.example.trafficjam.service.voice.VoiceRecording
 import com.example.trafficjam.ui.components.DrivingVoiceBar
+import com.example.trafficjam.ui.radio.GroupRadioBar
 import com.example.trafficjam.ui.components.HoldToTalkButton
 import com.example.trafficjam.ui.components.VoiceMessageContent
 import com.example.trafficjam.ui.chat.SystemLine
@@ -148,6 +149,28 @@ fun JamChatScreen(
         }
     }
 
+    fun sendGroupRadio(recording: VoiceRecording) {
+        if (sending) return
+        sending = true
+        scope.launch {
+            try {
+                val result = authRepository.sendRadio(null, group.id, recording.audio, recording.durationMs)
+                snackbarHostState.showSnackbar(
+                    if (result.listeners == 0) "Gerade hört niemand aus der Gruppe zu." else "Gefunkt an ${result.listeners} in der Gruppe."
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                snackbarHostState.showSnackbar(
+                    if (error is HttpException && error.code() == 429) "Zu viele Funksprüche – kurz warten."
+                    else "Funkspruch konnte nicht gesendet werden."
+                )
+            } finally {
+                sending = false
+            }
+        }
+    }
+
     fun send() {
         val body = draft.trim()
         if (body.isEmpty() || sending || !canType) return
@@ -232,6 +255,8 @@ fun JamChatScreen(
                 }
                 SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
             }
+            // Group radio works while driving too: hold one button and speak.
+            GroupRadioBar(groupId = group.id, sending = sending, onTransmit = ::sendGroupRadio)
             if (canType) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

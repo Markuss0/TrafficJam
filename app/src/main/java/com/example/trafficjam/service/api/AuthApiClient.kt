@@ -76,6 +76,16 @@ interface AuthRemoteDataSource {
     suspend fun markJamGroupRead(accessToken: String, groupId: String)
     suspend fun sendVoiceMessage(accessToken: String, conversationId: String, audio: ByteArray, durationMs: Int): ChatMessage
     suspend fun sendJamVoiceMessage(accessToken: String, groupId: String, audio: ByteArray, durationMs: Int): JamMessage
+    suspend fun getRadioStatus(accessToken: String): com.example.trafficjam.model.radio.RadioStatus
+    suspend fun setRadioChannel(accessToken: String, channel: String?, rangeKm: Int?): com.example.trafficjam.model.radio.RadioStatus
+    suspend fun getActiveRadioChannels(accessToken: String): List<com.example.trafficjam.model.radio.ActiveRadioChannel>
+    suspend fun sendRadio(
+        accessToken: String,
+        channel: String?,
+        groupId: String?,
+        audio: ByteArray,
+        durationMs: Int
+    ): com.example.trafficjam.model.radio.RadioSendResult
     suspend fun getVoiceAudio(accessToken: String, messageId: String): ByteArray
     suspend fun getJamMessages(accessToken: String, groupId: String, before: String?): JamMessagePage
     suspend fun sendJamMessage(accessToken: String, groupId: String, body: String): JamMessage
@@ -238,6 +248,20 @@ class AuthApiClient private constructor(
         val body = api.sendVoice(authorizationHeader(accessToken), "jam-groups", groupId, durationMs, audio.toAudioBody())
         return gson.fromJson(body.string(), JamMessageResponse::class.java).message
     }
+
+    override suspend fun getRadioStatus(accessToken: String) = api.getRadioStatus(authorizationHeader(accessToken))
+
+    override suspend fun getActiveRadioChannels(accessToken: String) =
+        api.getActiveRadioChannels(authorizationHeader(accessToken)).channels
+
+    override suspend fun setRadioChannel(accessToken: String, channel: String?, rangeKm: Int?) =
+        api.setRadioChannel(
+            authorizationHeader(accessToken),
+            com.example.trafficjam.model.radio.RadioChannelRequest(channel, rangeKm)
+        )
+
+    override suspend fun sendRadio(accessToken: String, channel: String?, groupId: String?, audio: ByteArray, durationMs: Int) =
+        api.sendRadio(authorizationHeader(accessToken), channel, groupId, durationMs, audio.toAudioBody())
 
     override suspend fun getVoiceAudio(accessToken: String, messageId: String): ByteArray =
         api.getVoice(authorizationHeader(accessToken), messageId).bytes()

@@ -64,6 +64,16 @@ import com.example.trafficjam.ui.components.TjIcon
 import com.example.trafficjam.model.jam.JamGroup
 import com.example.trafficjam.ui.jam.JamChatScreen
 import com.example.trafficjam.ui.map.MapScreen
+import com.example.trafficjam.model.radio.ActiveRadioChannel
+import com.example.trafficjam.model.radio.DEFAULT_RANGE_KM
+import com.example.trafficjam.model.radio.RadioStatus
+import com.example.trafficjam.service.radio.RadioPlayer
+import com.example.trafficjam.service.voice.VoiceRecording
+import com.example.trafficjam.ui.chat.ReportUserDialog
+import com.example.trafficjam.ui.radio.RadioNowPlayingBanner
+import com.example.trafficjam.ui.radio.RadioSheet
+import androidx.compose.ui.zIndex
+import androidx.compose.foundation.layout.statusBarsPadding
 import kotlinx.coroutines.delay
 import com.example.trafficjam.ui.profile.ProfileScreen
 import com.example.trafficjam.ui.theme.TrafficJamTheme
@@ -111,6 +121,55 @@ internal fun MainShell(
     var openJamGroupId by rememberSaveable { mutableStateOf<String?>(null) }
     var trafficReports by remember { mutableStateOf<List<TrafficReport>>(emptyList()) }
     var reportReloadKey by remember { mutableIntStateOf(0) }
+    // CB radio: own channel and range are remembered on the phone and sent again after a restart.
+    val radioPreferences = remember(context) { context.getSharedPreferences("radio-settings", android.content.Context.MODE_PRIVATE) }
+    var radioStatus by remember { mutableStateOf<RadioStatus?>(null) }
+    var activeRadioChannels by remember { mutableStateOf<List<ActiveRadioChannel>>(emptyList()) }
+    var recentRadioSenders by remember { mutableStateOf<List<ChatUser>>(emptyList()) }
+    var showRadio by rememberSaveable { mutableStateOf(false) }
+    var radioSending by remember { mutableStateOf(false) }
+    var radioReportCandidate by remember { mutableStateOf<ChatUser?>(null) }
+
+    fun updateRadio(channel: String?, rangeKm: Int? = null) {
+        scope.launch {
+            try {
+                val status = authRepository.setRadioChannel(channel, rangeKm)
+                radioStatus = status
+                radioPreferences.edit().putString("channel", status.channel).putInt("rangeKm", status.rangeKm).apply()
+                if (status.channel == null) RadioPlayer.clearChannelMessages()
+                activeRadioChannels = authRepository.getActiveRadioChannels()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                snackbarHostState.showSnackbar(
+                    if (error is HttpException && error.code() == 400) "Diesen Kanal gibt es so nicht." else "Funk ist gerade nicht erreichbar."
+                )
+            }
+        }
+    }
+
+    fun sendChannelRadio(recording: VoiceRecording) {
+        val channel = radioStatus?.channel ?: return
+        if (radioSending) return
+        radioSending = true
+        scope.launch {
+            try {
+                val result = authRepository.sendRadio(channel, null, recording.audio, recording.durationMs)
+                snackbarHostState.showSnackbar(
+                    if (result.listeners == 0) "Gerade hÃ¶rt niemand in Reichweite zu." else "Gefunkt an ${result.listeners} Fahrer."
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                snackbarHostState.showSnackbar(
+                    if (error is HttpException && error.code() == 429) "Zu viele FunksprÃ¼che â€“ kurz warten."
+                    else "Funkspruch konnte nicht gesendet werden."
+                )
+            } finally {
+                radioSending = false
+            }
+        }
+    }
 
     fun openChat(conversation: ConversationSummary, startGame: Boolean = false) {
         chatConversationId = conversation.id
@@ -168,10 +227,32 @@ internal fun MainShell(
     LaunchedEffect(realtimeClient, loggedInProfile.id) {
         realtimeClient.jamMessages.collect { if (it.groupId != openJamGroupId) jamReloadKey++ }
     }
+    LaunchedEffect(loggedInProfile.id) {
+        RadioPlayer.init(context)
+        val savedChannel = radioPreferences.getString("channel", null)
+        val savedRange = radioPreferences.getInt("rangeKm", DEFAULT_RANGE_KM)
+        if (savedChannel != null) updateRadio(savedChannel, savedRange)
+    }
+    LaunchedEffect(realtimeClient, loggedInProfile.id) {
+        realtimeClient.radioTransmissions.collect { transmission ->
+            if (transmission.senderUserId == loggedInProfile.id) return@collect
+            val sender = ChatUser(transmission.senderUserId, transmission.senderName)
+            recentRadioSenders = (listOf(sender) + recentRadioSenders.filter { it.id != sender.id }).take(5)
+            RadioPlayer.enqueue(transmission)
+        }
+    }
+    LaunchedEffect(showRadio) {
+        // While the radio panel is open, keep the listener numbers fresh.
+        while (showRadio) {
+            runCatching { radioStatus = authRepository.getRadioStatus() }
+            runCatching { activeRadioChannels = authRepository.getActiveRadioChannels() }
+            delay(15_000L)
+        }
+    }
     LaunchedEffect(realtimeClient, loggedInProfile.id) {
         realtimeClient.jamJoined.collect {
             jamReloadKey++
-            snackbarHostState.showSnackbar("Du stehst im Stau – du wurdest automatisch zur Stau-Gruppe hinzugefügt.")
+            snackbarHostState.showSnackbar("Du stehst im Stau â€“ du wurdest automatisch zur Stau-Gruppe hinzugefÃ¼gt.")
         }
     }
 
@@ -342,6 +423,8 @@ internal fun MainShell(
             onCreateReport = { type, text, place ->
                 authRepository.createTrafficReport(type, text, place).also { reportReloadKey++ }
             },
+            onOpenRadio = { showRadio = true },
+            radioOn = radioStatus?.channel != null,
             onCreateVoiceReport = { turns ->
                 authRepository.createVoiceReport(turns).also { reportReloadKey++ }
             },
@@ -419,6 +502,15 @@ internal fun MainShell(
             )
         }
 
+        RadioNowPlayingBanner(
+            groupNames = jamGroups.associate { it.id to it.name },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 4.dp)
+                .zIndex(2f)
+        )
+
         jamGroups.firstOrNull { it.id == openJamGroupId }?.let { group ->
             JamChatScreen(
                 authRepository = authRepository,
@@ -434,6 +526,41 @@ internal fun MainShell(
                     openJamGroupId = null
                     jamReloadKey++
                 }
+            )
+        }
+
+        if (showRadio) {
+            RadioSheet(
+                status = radioStatus,
+                activeChannels = activeRadioChannels,
+                recentSenders = recentRadioSenders,
+                sending = radioSending,
+                onSelectChannel = { updateRadio(it, radioStatus?.rangeKm) },
+                onRangeChange = { updateRadio(radioStatus?.channel, it) },
+                onTransmit = ::sendChannelRadio,
+                onReport = { radioReportCandidate = it },
+                onDismiss = { showRadio = false }
+            )
+        }
+        radioReportCandidate?.let { candidate ->
+            ReportUserDialog(
+                username = candidate.username,
+                onReport = { reason ->
+                    radioReportCandidate = null
+                    RadioPlayer.setUserMuted(candidate.id, true)
+                    scope.launch {
+                        val message = try {
+                            authRepository.reportUser(candidate.id, reason)
+                            "Danke, die Meldung ist eingegangen. ${candidate.username} ist stumm geschaltet."
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (_: Exception) {
+                            "Melden hat nicht funktioniert."
+                        }
+                        snackbarHostState.showSnackbar(message)
+                    }
+                },
+                onDismiss = { radioReportCandidate = null }
             )
         }
 

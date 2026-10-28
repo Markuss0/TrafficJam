@@ -45,6 +45,9 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
     private val mutableJamJoined = MutableSharedFlow<JamJoined>(extraBufferCapacity = 8)
     /** The server added this user automatically to a jam group. */
     val jamJoined: SharedFlow<JamJoined> = mutableJamJoined
+    private val mutableRadioTransmissions =
+        MutableSharedFlow<com.example.trafficjam.model.radio.RadioTransmission>(extraBufferCapacity = 16)
+    val radioTransmissions: SharedFlow<com.example.trafficjam.model.radio.RadioTransmission> = mutableRadioTransmissions
     private val mutableTrafficReportChanges = MutableSharedFlow<String>(extraBufferCapacity = 16)
     /** Id of a nearby traffic report that was created, changed or removed; reload the reports. */
     val trafficReportChanges: SharedFlow<String> = mutableTrafficReportChanges
@@ -128,6 +131,21 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
                 val payload = arguments.firstOrNull() as? JSONObject ?: return@on
                 val groupId = payload.optString("groupId")
                 if (groupId.isNotBlank()) mutableJamJoined.tryEmit(JamJoined(groupId, payload.optString("groupName")))
+            }
+            newSocket.on("radio:transmission") { arguments ->
+                val payload = arguments.firstOrNull() as? JSONObject ?: return@on
+                val audio = runCatching { android.util.Base64.decode(payload.optString("audio"), android.util.Base64.DEFAULT) }
+                    .getOrNull() ?: return@on
+                val transmission = com.example.trafficjam.model.radio.RadioTransmission(
+                    id = payload.optString("id"),
+                    channel = payload.optNullableString("channel"),
+                    groupId = payload.optNullableString("groupId"),
+                    senderUserId = payload.optString("senderUserId"),
+                    senderName = payload.optString("senderName"),
+                    durationMs = payload.optInt("durationMs"),
+                    audio = audio
+                )
+                if (transmission.id.isNotBlank() && audio.isNotEmpty()) mutableRadioTransmissions.tryEmit(transmission)
             }
             newSocket.on("traffic-report:changed") { arguments ->
                 val payload = arguments.firstOrNull() as? JSONObject ?: return@on

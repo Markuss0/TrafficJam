@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import type { ChatMessage } from "../chat/types.js";
 import type { Game } from "../games/types.js";
 import type { JamMessage } from "../jams/types.js";
+import type { RadioTransmission } from "../radio/service.js";
 import type { TrafficReportType } from "../reports/types.js";
 
 export interface IncomingMessageRequest {
@@ -68,6 +69,11 @@ export interface TrafficReportChangedEvent {
   };
 }
 
+export interface RadioTransmissionEvent {
+  recipientUserIds: string[];
+  transmission: RadioTransmission;
+}
+
 export class RealtimeEventBus {
   private readonly emitter = new EventEmitter();
 
@@ -124,6 +130,16 @@ export class RealtimeEventBus {
   onJamJoined(listener: (event: JamJoinedEvent) => void): () => void {
     this.emitter.on("jam-joined", listener);
     return () => this.emitter.off("jam-joined", listener);
+  }
+
+  /** Live only: the audio goes straight to the listeners and is not stored anywhere. */
+  publishRadioTransmission(event: RadioTransmissionEvent): void {
+    this.emitter.emit("radio-transmission", event);
+  }
+
+  onRadioTransmission(listener: (event: RadioTransmissionEvent) => void): () => void {
+    this.emitter.on("radio-transmission", listener);
+    return () => this.emitter.off("radio-transmission", listener);
   }
 
   publishTrafficReportChanged(event: TrafficReportChangedEvent): void {

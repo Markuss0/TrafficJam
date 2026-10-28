@@ -148,6 +148,8 @@ fun MapScreen(
     trafficReports: List<TrafficReport> = emptyList(),
     onCreateReport: (suspend (TrafficReportType, String?, GeoPosition?) -> TrafficReport)? = null,
     onCreateVoiceReport: (suspend (List<String>) -> com.example.trafficjam.model.report.VoiceReportResponse)? = null,
+    onOpenRadio: (() -> Unit)? = null,
+    radioOn: Boolean = false,
     onUploadReportPhoto: (suspend (String, ByteArray) -> Unit)? = null,
     onLoadReportPhoto: (suspend (String) -> ByteArray)? = null,
     onVoteReport: (suspend (String, Boolean) -> Unit)? = null,
@@ -901,6 +903,15 @@ fun MapScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    if (onOpenRadio != null) {
+                        RoundMapButton(
+                            icon = R.drawable.ic_radio,
+                            background = if (radioOn) colors.online else colors.panel,
+                            tint = if (radioOn) androidx.compose.ui.graphics.Color.White else colors.accent,
+                            contentDescription = "Funk",
+                            onClick = onOpenRadio
+                        )
+                    }
                     // Voice reports work while driving: one tap, then speaking only.
                     if (startVoiceReport != null) {
                         RoundMapButton(

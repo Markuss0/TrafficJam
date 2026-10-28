@@ -64,7 +64,10 @@ fun HoldToTalkButton(
     onRecorded: (VoiceRecording) -> Unit,
     large: Boolean,
     enabled: Boolean = true,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    maxDurationMs: Int = VoiceRecorder.MAX_DURATION_MS,
+    idleLabel: String = "🎤 Gedrückt halten zum Sprechen",
+    smallIcon: String = "🎤"
 ) {
     val context = LocalContext.current
     val colors = TrafficJamTheme.colors
@@ -92,7 +95,7 @@ fun HoldToTalkButton(
         while (recording) {
             delay(200)
             elapsedMs += 200
-            if (elapsedMs >= VoiceRecorder.MAX_DURATION_MS) finish()
+            if (elapsedMs >= maxDurationMs) finish()
         }
     }
 
@@ -106,7 +109,7 @@ fun HoldToTalkButton(
                 return@detectTapGestures
             }
             hint = null
-            if (!recorder.start()) {
+            if (!recorder.start(maxDurationMs)) {
                 hint = "Aufnahme konnte nicht gestartet werden."
                 return@detectTapGestures
             }
@@ -130,7 +133,7 @@ fun HoldToTalkButton(
             ) {
                 Text(
                     if (recording) "● Aufnahme ${formatVoiceDuration(elapsedMs)} – loslassen zum Senden"
-                    else "🎤 Gedrückt halten zum Sprechen",
+                    else idleLabel,
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
@@ -151,7 +154,7 @@ fun HoldToTalkButton(
                     .then(pressModifier)
             ) {
                 Text(
-                    if (recording) formatVoiceDuration(elapsedMs) else "🎤",
+                    if (recording) formatVoiceDuration(elapsedMs) else smallIcon,
                     color = if (recording) Color.White else colors.text,
                     fontFamily = if (recording) OverpassMono else null,
                     fontSize = if (recording) 12.sp else 20.sp

@@ -25,6 +25,15 @@ import { GAME_TYPES, InvalidMoveError, isGameType } from "./games/logic.js";
 import { type Game, type GameOperations, GameStateError } from "./games/types.js";
 import { type JamOperations, NotJamMemberError } from "./jams/types.js";
 import { MAX_VOICE_BYTES, MAX_VOICE_DURATION_MS } from "./voice/store.js";
+import {
+  InvalidChannelError,
+  MAX_RANGE_KM,
+  MAX_TRANSMISSION_MS,
+  MIN_RANGE_KM,
+  normalizeChannel,
+  type RadioService,
+  type RadioTarget
+} from "./radio/service.js";
 import { AuthRateLimiter, MessagingRateLimiter, RateLimitExceededError } from "./rate-limit.js";
 import { MAX_PHOTO_BYTES } from "./reports/photo.js";
 import {
@@ -65,6 +74,7 @@ export interface AppDependencies {
   jams?: JamOperations;
   reports?: TrafficReportOperations;
   privacy?: PrivacyOperations;
+  radio?: RadioService;
   rateLimiter?: AuthRateLimiter;
   messagingLimiter?: MessagingRateLimiter;
 }
@@ -340,6 +350,7 @@ async function routeRequest(
 
   if (await routeChatRequest(request, response, dependencies)) return;
   if (await routeTrafficReportRequest(request, response, dependencies)) return;
+  if (await routeRadioRequest(request, response, dependencies)) return;
 
   sendJson(response, 404, { error: "Not found" });
 }
@@ -619,6 +630,62 @@ async function routeChatRequest(
   }
 
   return false;
+}
+
+async function routeRadioRequest(
+  request: IncomingMessage,
+  response: ServerResponse,
+  dependencies: AppDependencies
+): Promise<boolean> {
+  const url = new URL(request.url ?? "/", "http://localhost");
+  if (!url.pathname.startsWith("/radio/")) return false;
+  const radio = dependencies.radio;
+  if (!radio) throw new RequestError(503, "Radio unavailable");
+
+  if (url.pathname === "/radio/channel" && request.method === "GET") {
+    sendJson(response, 200, await radio.getStatus(requireAccessToken(request)), true);
+    return true;
+  }
+  if (url.pathname === "/radio/channel" && request.method === "PUT") {
+    const token = requireAccessToken(request);
+    const body = requireObject(await readJsonBody(request));
+    const rangeKm = body.rangeKm;
+    if (rangeKm !== undefined && (typeof rangeKm !== "number" || !Number.isInteger(rangeKm) ||
+        rangeKm < MIN_RANGE_KM || rangeKm > MAX_RANGE_KM)) {
+      throw new RequestError(400, `rangeKm must be between ${MIN_RANGE_KM} and ${MAX_RANGE_KM}`);
+    }
+    // A missing channel (Gson leaves out nulls) also means "radio off".
+    const channel = body.channel == null ? null : requireRadioChannel(body.channel);
+    sendJson(response, 200, await radio.setChannel(token, channel, rangeKm as number | undefined), true);
+    return true;
+  }
+  if (url.pathname === "/radio/channels" && request.method === "GET") {
+    sendJson(response, 200, { channels: await radio.listActiveChannels(requireAccessToken(request)) }, true);
+    return true;
+  }
+  if (url.pathname === "/radio/transmissions" && request.method === "POST") {
+    const token = requireAccessToken(request);
+    const groupId = url.searchParams.get("groupId");
+    const target: RadioTarget = groupId
+      ? { groupId: requireUuid(groupId, "groupId") }
+      : { channel: requireRadioChannel(url.searchParams.get("channel")) };
+    const { audio, durationMs } = await readVoiceUpload(request);
+    if (durationMs > MAX_TRANSMISSION_MS) {
+      throw new RequestError(400, `Radio messages can be at most ${MAX_TRANSMISSION_MS / 1_000} seconds long`);
+    }
+    sendJson(response, 200, await radio.transmit(token, target, audio, durationMs), true);
+    return true;
+  }
+  return false;
+}
+
+function requireRadioChannel(value: unknown): string {
+  try {
+    return normalizeChannel(value);
+  } catch (error) {
+    if (error instanceof InvalidChannelError) throw new RequestError(400, error.message);
+    throw error;
+  }
 }
 
 async function routeTrafficReportRequest(

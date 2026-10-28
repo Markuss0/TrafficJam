@@ -144,6 +144,16 @@ class AuthRepository(
     suspend fun createTrafficReport(type: TrafficReportType, text: String?, place: GeoPosition? = null): TrafficReport =
         withStoredToken { token -> remote.createTrafficReport(token, type, text, place) }
 
+    suspend fun getRadioStatus() = withStoredToken { token -> remote.getRadioStatus(token) }
+
+    suspend fun setRadioChannel(channel: String?, rangeKm: Int? = null) =
+        withStoredToken { token -> remote.setRadioChannel(token, channel, rangeKm) }
+
+    suspend fun getActiveRadioChannels() = withStoredToken { token -> remote.getActiveRadioChannels(token) }
+
+    suspend fun sendRadio(channel: String?, groupId: String?, audio: ByteArray, durationMs: Int) =
+        withStoredToken { token -> remote.sendRadio(token, channel, groupId, audio, durationMs) }
+
     suspend fun createVoiceReport(turns: List<String>) =
         withStoredToken { token -> remote.createVoiceReport(token, turns) }
 

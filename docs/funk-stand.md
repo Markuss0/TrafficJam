@@ -1,0 +1,51 @@
+# CB-Funk – Stand 28.10.2026
+
+## Was es kann
+
+- **Kanäle frei wählbar:** Nummer 1–9999 oder eigener Name (2–30 Zeichen, Groß/Klein egal,
+  Steuerzeichen entfernt, einfacher Filter gegen grobe Beleidigungen). Schnellwahl 9 (Notfall,
+  Hinweis „nicht zum Plaudern“), 19, 1, 40.
+- **Reichweite pro Nutzer 1–50 km** (Schieberegler, Standard 30 km). Ein Funkspruch kommt nur an,
+  wenn die Entfernung innerhalb der Reichweite von Sender **und** Zuhörer liegt. Derselbe Kanal in
+  einem anderen Land ist dadurch getrennt.
+- **Push-to-talk:** großer Knopf gedrückt halten (max. 20 s), loslassen = senden. Wer auf einem
+  Kanal spricht, ist automatisch auf diesem Kanal.
+- **Abspielen:** automatisch, einer nach dem anderen (Warteschlange, max. 10), Banner oben
+  „📻 Kanal 19 · Lena spricht“. Ein Funkspruch unterbricht eine laufende Chat-Sprachnachricht.
+- **Gruppenfunk:** jede Stau-Gruppe hat einen eigenen Kanal (nur Mitglieder, unabhängig von
+  Kanal und Reichweite). Knopf „📻“ im Gruppen-Chat über der Eingabe, Schalter „🔊 An / 🔇 Stumm“.
+  Der Kanal endet mit der Gruppe (10-Stunden-Regel) bzw. beim Verlassen.
+- **Schutz:** Nutzer lokal stumm schalten („Zuletzt gehört“ im Funk-Fenster), Melden über das
+  bestehende Meldesystem (meldet und schaltet stumm), Blockierte hört man nicht und erreicht man
+  nicht, Rate-Limit 5 Funksprüche/Minute und 30/10 Minuten, 20 Kanalwechsel/10 Minuten.
+- **Fahrsperre:** Sprechknopf bleibt während der Fahrt erlaubt (nur ein Knopf), sonst ist keine
+  Bedienung nötig.
+- **Datensparsam:** Funksprüche werden **nicht gespeichert** – der Server reicht das Audio direkt
+  per Socket.IO weiter; die App schreibt es nur zum Abspielen in eine Temp-Datei und löscht sie
+  danach. Kanal und Reichweite liegen nur im Arbeitsspeicher des Servers (die App merkt sich
+  beides und meldet es nach einem Neustart wieder an).
+
+## Technik
+
+- Server: `backend/src/radio/service.ts` (`RadioService`), Endpunkte `GET/PUT /radio/channel`
+  (`{ channel, rangeKm }`, fehlender Kanal = Funk aus), `GET /radio/channels` (aktive Kanäle in
+  Reichweite mit Zuhörerzahl), `POST /radio/transmissions?channel=…` bzw. `?groupId=…` (rohe
+  AAC/M4A-Bytes wie Sprachnachrichten, Header `x-duration-ms`, max. 20 s). Socket.IO-Event
+  `radio:transmission` `{ id, channel, groupId, senderUserId, senderName, durationMs, audio }`
+  (Audio Base64).
+- App: `service/radio/RadioPlayer.kt` (Warteschlange, Stummschaltungen in SharedPreferences),
+  `ui/radio/RadioUi.kt` (Funk-Fenster, Banner, Gruppenfunk-Leiste), Funk-Knopf auf der Karte
+  (grün, wenn Funk an).
+
+## Geprüft
+
+- Server-Tests (Reichweite beider Seiten, Kanäle, Gruppe nur für Mitglieder, nichts in der DB,
+  Rate-Limit) grün.
+- Am Handy: Funk-Fenster, Kanalwahl, Zuhörerzahl. Ein lokaler Testfahrer „Funktest“
+  (`radio-test@trafficjam.test`) hat auf Kanal 40 gesendet; am Handy erschien
+  „📻 Kanal 40 · Funktest spricht“ und der Spruch wurde abgespielt.
+
+## Offen
+
+- Funk im Hintergrund (App geschlossen) gibt es nicht – passt zu „Nachrichten nur bei offener App“.
+- Sprechen per Lenkradtaste/Bluetooth-Knopf wäre ein späterer Schritt.
