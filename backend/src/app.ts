@@ -817,6 +817,8 @@ function validateUpdateProfileInput(value: unknown): UpdateProfileInput {
     input.username = username;
   }
 
+  if (body.nickname !== undefined) input.nickname = validateNickname(body.nickname);
+
   if (body.visibilityEnabled !== undefined) {
     if (typeof body.visibilityEnabled !== "boolean") {
       throw new RequestError(400, "visibilityEnabled must be a boolean");
@@ -853,6 +855,21 @@ function validateUpdateProfileInput(value: unknown): UpdateProfileInput {
     throw new RequestError(400, "At least one profile field must be provided");
   }
   return input;
+}
+
+/**
+ * Optional nickname: control characters removed, spaces collapsed, 2 to 20 characters.
+ * An empty string or null clears it. Nicknames need not be unique; the user id identifies a driver.
+ */
+export function validateNickname(value: unknown): string | null {
+  if (value === null) return null;
+  if (typeof value !== "string") throw new RequestError(400, "nickname must be a string or null");
+  const nickname = value.replace(/[\p{Cc}\p{Cf}]/gu, "").replace(/\s+/g, " ").trim();
+  if (nickname.length === 0) return null;
+  if ([...nickname].length < 2 || [...nickname].length > 20) {
+    throw new RequestError(400, "nickname must contain between 2 and 20 characters");
+  }
+  return nickname;
 }
 
 /** Trims the value; an empty string or null clears the field. */

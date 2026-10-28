@@ -17,6 +17,13 @@ Stand: 24.10.2026
 Backend
 - Profilfelder `car`, `plate_district`, `status_text`, Schalter `chat_requests_enabled`
   (Anfragen werden abgelehnt, wenn aus), Radius 250 m bis 50 km.
+- Spitzname (Migration 000019, `profiles.nickname`): freiwillig, 2–20 Zeichen, Steuerzeichen
+  entfernt und Leerzeichen zusammengefasst, leer = löschen, nicht eindeutig (Fahrer werden über
+  die User-ID erkannt). Der Server zeigt anderen überall `COALESCE(nickname, username)`
+  (Nearby-Fahrer, Chats, Anfragen, Stau-Gruppen, Meldungen, Spiele, Push/Socket-Namen).
+  `/me` liefert `nickname` und `displayName`. Auto, Bezirk, Status und Spitzname sind alle
+  freiwillig; leere Felder blendet das Fahrer-Sheet aus. Im Profil zeigt „Mein Auto“ das Feld
+  „Spitzname“ und den Hinweis, dass alles freiwillig ist.
 - Nearby-Fahrer liefern Auto/Bezirk/Status, `online` (90 s) und bleiben 10 min als „offline“ sichtbar.
 - Neue Spiele `rock_paper_scissors` (verdeckt, wer zuerst 3 Punkte hat) und `plate_duel`
   (6 Fragen, 4 Antworten), Logik in `backend/src/games/rounds.ts`.

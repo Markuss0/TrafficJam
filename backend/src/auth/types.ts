@@ -13,6 +13,10 @@ export interface AuthenticatedUser {
   id: string;
   email: string;
   username: string;
+  /** Optional name shown to others instead of the username. */
+  nickname: string | null;
+  /** Nickname, or the username when no nickname is set. */
+  displayName: string;
   visibilityEnabled: boolean;
   nearbyRadiusMeters: number;
   chatRequestsEnabled: boolean;
@@ -30,6 +34,8 @@ export interface AuthResult {
 
 export interface UpdateProfileInput {
   username?: string;
+  /** null clears the nickname. */
+  nickname?: string | null;
   visibilityEnabled?: boolean;
   nearbyRadiusMeters?: number;
   chatRequestsEnabled?: boolean;

@@ -55,6 +55,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.example.trafficjam.BuildConfig
 import com.example.trafficjam.R
+import com.example.trafficjam.model.auth.displayName
 import com.example.trafficjam.model.GeoPosition
 import com.example.trafficjam.model.NearbyDriver
 import com.example.trafficjam.model.auth.UserProfile
@@ -660,7 +661,7 @@ fun MapScreen(
                 subtitle = if (!visibilityEnabled) "Du bist unsichtbar"
                 else "$onlineCount online im Umkreis von ${radiusKm.toInt()} km",
                 ownUserId = profile.id,
-                ownName = profile.username,
+                ownName = profile.displayName,
                 ownVisible = visibilityEnabled,
                 onAvatarClick = onOpenProfile
             )

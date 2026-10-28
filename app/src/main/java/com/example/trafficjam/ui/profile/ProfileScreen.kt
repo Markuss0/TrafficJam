@@ -53,6 +53,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.example.trafficjam.model.auth.UpdateProfileRequest
 import com.example.trafficjam.model.auth.UserProfile
+import com.example.trafficjam.model.auth.displayName
 import com.example.trafficjam.model.chat.ChatUser
 import com.example.trafficjam.service.auth.AuthRepository
 import com.example.trafficjam.service.location.DrivingModeController
@@ -67,6 +68,11 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 
 private val PLATE_DISTRICT_PATTERN = Regex("^[A-ZÄÖÜ]{0,3}$")
+internal const val NICKNAME_MAX_LENGTH = 20
+
+/** Same cleaning as the server: no control characters, single spaces, trimmed. */
+internal fun cleanNickname(value: String): String =
+    value.replace(Regex("[\\p{Cc}\\p{Cf}]"), "").replace(Regex("\\s+"), " ").trim()
 
 @Composable
 fun ProfileScreen(
@@ -83,6 +89,7 @@ fun ProfileScreen(
     var isImageLoading by rememberSaveable { mutableStateOf(true) }
     var profileImage by remember { mutableStateOf<Bitmap?>(null) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var nickname by rememberSaveable(profile.nickname) { mutableStateOf(profile.nickname.orEmpty()) }
     var car by rememberSaveable(profile.car) { mutableStateOf(profile.car.orEmpty()) }
     var plateDistrict by rememberSaveable(profile.plateDistrict) { mutableStateOf(profile.plateDistrict.orEmpty()) }
     var statusText by rememberSaveable(profile.statusText) { mutableStateOf(profile.statusText.orEmpty()) }
@@ -135,7 +142,10 @@ fun ProfileScreen(
         }
     }
 
-    val detailsChanged = car.trim() != profile.car.orEmpty() ||
+    val cleanNickname = cleanNickname(nickname)
+    val nicknameInvalid = cleanNickname.length == 1
+    val detailsChanged = cleanNickname != profile.nickname.orEmpty() ||
+        car.trim() != profile.car.orEmpty() ||
         plateDistrict != profile.plateDistrict.orEmpty() ||
         statusText.trim() != profile.statusText.orEmpty()
 
@@ -166,9 +176,12 @@ fun ProfileScreen(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.size(96.dp).clip(CircleShape)
                     )
-                    else -> Avatar(profile.id, profile.username, size = 96.dp, online = profile.visibilityEnabled)
+                    else -> Avatar(profile.id, profile.displayName, size = 96.dp, online = profile.visibilityEnabled)
                 }
-                Text(profile.username, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 10.dp))
+                Text(profile.displayName, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 10.dp))
+                if (profile.displayName != profile.username) {
+                    Text("Benutzername: ${profile.username}", color = colors.muted, style = MaterialTheme.typography.bodySmall)
+                }
                 Text(
                     listOfNotNull(profile.car, profile.plateDistrict?.let { "Bezirk $it" })
                         .joinToString(" · ")
@@ -206,6 +219,24 @@ fun ProfileScreen(
         PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Mein Auto", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Alle Angaben sind freiwillig. Leere Felder sieht niemand.",
+                    color = colors.muted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                OutlinedTextField(
+                    value = nickname,
+                    onValueChange = { nickname = it.take(NICKNAME_MAX_LENGTH) },
+                    label = { Text("Spitzname") },
+                    placeholder = { Text("statt ${profile.username}") },
+                    supportingText = {
+                        Text(if (nicknameInvalid) "Mindestens 2 Zeichen" else "Wird anderen statt deines Benutzernamens gezeigt.")
+                    },
+                    isError = nicknameInvalid,
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
                 OutlinedTextField(
                     value = car,
                     onValueChange = { car = it.take(40) },
@@ -238,12 +269,13 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedButton(
-                    enabled = detailsChanged && !isSaving,
+                    enabled = detailsChanged && !nicknameInvalid && !isSaving,
                     shape = RoundedCornerShape(14.dp),
                     onClick = {
                         save(
                             // Empty strings clear the fields on the server.
                             UpdateProfileRequest(
+                                nickname = cleanNickname,
                                 car = car.trim(),
                                 plateDistrict = plateDistrict,
                                 statusText = statusText.trim()

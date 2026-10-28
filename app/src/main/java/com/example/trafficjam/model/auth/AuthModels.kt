@@ -11,9 +11,10 @@ data class LoginRequest(
     val password: String
 )
 
-/** Null fields are not sent. An empty string clears car, plate district or status. */
+/** Null fields are not sent. An empty string clears nickname, car, plate district or status. */
 data class UpdateProfileRequest(
     val username: String? = null,
+    val nickname: String? = null,
     val visibilityEnabled: Boolean? = null,
     val nearbyRadiusMeters: Int? = null,
     val chatRequestsEnabled: Boolean? = null,
@@ -31,8 +32,13 @@ data class UserProfile(
     val chatRequestsEnabled: Boolean = true,
     val car: String? = null,
     val plateDistrict: String? = null,
-    val statusText: String? = null
+    val statusText: String? = null,
+    /** Optional name shown to others instead of the username. */
+    val nickname: String? = null
 )
+
+/** Nickname if set, otherwise the username. */
+val UserProfile.displayName: String get() = nickname?.takeIf { it.isNotBlank() } ?: username
 
 data class AuthResponse(
     val user: UserProfile,

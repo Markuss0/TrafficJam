@@ -71,7 +71,7 @@ export class ChatService implements ChatOperations {
       other_username: string;
     }>(
       `SELECT r.id, r.status, r.created_at, r.recipient_user_id = $1 AS incoming,
-              p.user_id AS other_id, p.username AS other_username
+              p.user_id AS other_id, COALESCE(p.nickname, p.username) AS other_username
        FROM message_requests r
        JOIN profiles p ON p.user_id = ${otherId}
        WHERE (r.sender_user_id = $1 OR r.recipient_user_id = $1)
@@ -118,7 +118,7 @@ export class ChatService implements ChatOperations {
            AND r.status = 'pending'
            AND sender.user_id = r.sender_user_id
            AND ${noBlockBetween("r.sender_user_id")}
-         RETURNING r.id, r.sender_user_id, sender.username AS sender_username, r.status, r.created_at`,
+         RETURNING r.id, r.sender_user_id, COALESCE(sender.nickname, sender.username) AS sender_username, r.status, r.created_at`,
         [user.id, requestId, accept ? "accepted" : "rejected"]
       );
       const request = updated.rows[0];
@@ -162,7 +162,7 @@ export class ChatService implements ChatOperations {
         request: {
           id: request.id,
           recipientUserId: user.id,
-          recipientUsername: user.username,
+          recipientUsername: user.displayName,
           status: request.status,
           conversationId
         }
@@ -224,7 +224,7 @@ export class ChatService implements ChatOperations {
     const message = toChatMessage(result.rows[0]!);
     this.realtimeEvents?.publishMessageCreated({
       recipientUserId,
-      senderUsername: user.username,
+      senderUsername: user.displayName,
       message
     });
     return message;
@@ -253,7 +253,7 @@ export class ChatService implements ChatOperations {
         [conversationId, user.id, VOICE_MESSAGE_LABEL, file, durationMs]
       );
       const message = toChatMessage(result.rows[0]!);
-      this.realtimeEvents?.publishMessageCreated({ recipientUserId, senderUsername: user.username, message });
+      this.realtimeEvents?.publishMessageCreated({ recipientUserId, senderUsername: user.displayName, message });
       return message;
     } catch (error) {
       await this.voiceStore.remove(file);
@@ -313,7 +313,7 @@ export class ChatService implements ChatOperations {
   async listBlockedUsers(accessToken: string): Promise<ChatUser[]> {
     const user = await this.auth.getProfile(accessToken);
     const result = await this.pool.query<ChatUser>(
-      `SELECT p.user_id AS id, p.username
+      `SELECT p.user_id AS id, COALESCE(p.nickname, p.username) AS username
        FROM user_blocks b
        JOIN profiles p ON p.user_id = b.blocked_user_id
        WHERE b.blocker_user_id = $1
@@ -364,7 +364,7 @@ export class ChatService implements ChatOperations {
   private async findConversations(userId: string, conversationId?: string): Promise<ConversationSummary[]> {
     const otherId = "CASE WHEN c.user_low_id = $1 THEN c.user_high_id ELSE c.user_low_id END";
     const result = await this.pool.query<ConversationRow>(
-      `SELECT c.id, c.created_at, other.user_id AS other_id, other.username AS other_username,
+      `SELECT c.id, c.created_at, other.user_id AS other_id, COALESCE(other.nickname, other.username) AS other_username,
               m.id AS message_id, m.sender_user_id AS message_sender_user_id,
               m.body AS message_body, m.kind AS message_kind, m.voice_duration_ms AS message_voice_duration_ms,
               m.created_at AS message_created_at,

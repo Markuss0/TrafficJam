@@ -31,6 +31,7 @@ interface UserRow {
   email: string;
   password_hash: string;
   username: string;
+  nickname: string | null;
   visibility_enabled: boolean;
   nearby_radius_meters: number;
   chat_requests_enabled: boolean;
@@ -39,7 +40,7 @@ interface UserRow {
   status_text: string | null;
 }
 
-const PROFILE_COLUMNS = `p.username, p.visibility_enabled, p.nearby_radius_meters,
+const PROFILE_COLUMNS = `p.username, p.nickname, p.visibility_enabled, p.nearby_radius_meters,
   p.chat_requests_enabled, p.car, p.plate_district, p.status_text`;
 
 export class AuthService implements AuthOperations {
@@ -134,6 +135,7 @@ export class AuthService implements AuthOperations {
              car = CASE WHEN $6::boolean THEN $7 ELSE p.car END,
              plate_district = CASE WHEN $8::boolean THEN $9 ELSE p.plate_district END,
              status_text = CASE WHEN $10::boolean THEN $11 ELSE p.status_text END,
+             nickname = CASE WHEN $12::boolean THEN $13 ELSE p.nickname END,
              updated_at = now()
          FROM users u
          WHERE p.user_id = $1 AND u.id = p.user_id
@@ -143,7 +145,8 @@ export class AuthService implements AuthOperations {
           input.nearbyRadiusMeters ?? null, input.chatRequestsEnabled ?? null,
           input.car !== undefined, input.car ?? null,
           input.plateDistrict !== undefined, input.plateDistrict ?? null,
-          input.statusText !== undefined, input.statusText ?? null
+          input.statusText !== undefined, input.statusText ?? null,
+          input.nickname !== undefined, input.nickname ?? null
         ]
       );
       const updated = result.rows[0];
@@ -258,7 +261,7 @@ export class AuthService implements AuthOperations {
       updated_at: Date;
     }>(
       `SELECT p.user_id AS id,
-              p.username,
+              COALESCE(p.nickname, p.username) AS username,
               ST_Y(ST_SnapToGrid(
                 l.position::geometry,
                 CASE WHEN l.accuracy_meters > 50 THEN 0.0015 ELSE 0.0005 END
@@ -386,7 +389,7 @@ export class AuthService implements AuthOperations {
         request: {
           id: createdRequest.id,
           senderUserId: user.id,
-          senderUsername: user.username,
+          senderUsername: user.displayName,
           status: createdRequest.status,
           createdAt: createdRequest.createdAt
         }
@@ -468,6 +471,8 @@ function toAuthenticatedUser(user: UserRow): AuthenticatedUser {
     id: user.id,
     email: user.email,
     username: user.username,
+    nickname: user.nickname,
+    displayName: user.nickname ?? user.username,
     visibilityEnabled: user.visibility_enabled,
     nearbyRadiusMeters: user.nearby_radius_meters,
     chatRequestsEnabled: user.chat_requests_enabled,

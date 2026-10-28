@@ -78,7 +78,7 @@ export class GameService implements GameOperations {
         ]
       );
       const game = toGame(result.rows[0]!);
-      this.realtimeEvents?.publishGameUpdated({ game, actorUsername: user.username, invited: true });
+      this.realtimeEvents?.publishGameUpdated({ game, actorUsername: user.displayName, invited: true });
       return game;
     } catch (error) {
       if (error instanceof DatabaseError && error.code === "23505") {
@@ -90,7 +90,7 @@ export class GameService implements GameOperations {
 
   async respondToGameInvite(accessToken: string, gameId: string, accept: boolean): Promise<Game> {
     const user = await this.auth.getProfile(accessToken);
-    return this.updateLocked(gameId, user.id, user.username, (row) => {
+    return this.updateLocked(gameId, user.id, user.displayName, (row) => {
       if (row.status !== "invited") throw new GameStateError("Game is not waiting for an answer");
       if (row.invitee_user_id !== user.id) throw new GameStateError("Only the invited player can answer");
       // Round games have no turns: both players pick at the same time.
@@ -102,7 +102,7 @@ export class GameService implements GameOperations {
 
   async makeMove(accessToken: string, gameId: string, move: number): Promise<Game> {
     const user = await this.auth.getProfile(accessToken);
-    return this.updateLocked(gameId, user.id, user.username, (row) => {
+    return this.updateLocked(gameId, user.id, user.displayName, (row) => {
       if (row.status !== "active") throw new GameStateError("Game is not active");
       const player: Player = row.inviter_user_id === user.id ? 1 : 2;
       const type = row.game_type;
@@ -140,7 +140,7 @@ export class GameService implements GameOperations {
 
   async endGame(accessToken: string, gameId: string): Promise<Game> {
     const user = await this.auth.getProfile(accessToken);
-    return this.updateLocked(gameId, user.id, user.username, (row) => {
+    return this.updateLocked(gameId, user.id, user.displayName, (row) => {
       if (row.status !== "invited" && row.status !== "active") {
         throw new GameStateError("Game is already over");
       }
@@ -203,7 +203,7 @@ async function insertResultMessage(
   actorUserId: string
 ): Promise<{ message: ChatMessage; recipientUserId: string }> {
   const names = await client.query<{ user_id: string; username: string }>(
-    "SELECT user_id, username FROM profiles WHERE user_id = ANY($1::uuid[])",
+    "SELECT user_id, COALESCE(nickname, username) AS username FROM profiles WHERE user_id = ANY($1::uuid[])",
     [[row.inviter_user_id, row.invitee_user_id]]
   );
   const nameOf = (id: string) => names.rows.find((entry) => entry.user_id === id)?.username ?? "?";

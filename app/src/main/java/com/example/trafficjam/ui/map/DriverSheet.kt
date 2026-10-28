@@ -87,15 +87,16 @@ internal fun DriverSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
             ) {
-                InfoTile("Auto", driver.car ?: "–", Modifier.weight(1f))
-                InfoTile("Bezirk", driver.plateDistrict ?: "–", Modifier.weight(1f))
+                // Car details are optional; empty ones are left out.
+                driver.car?.takeIf { it.isNotBlank() }?.let { InfoTile("Auto", it, Modifier.weight(1f)) }
+                driver.plateDistrict?.takeIf { it.isNotBlank() }?.let { InfoTile("Bezirk", it, Modifier.weight(1f)) }
                 InfoTile(
                     "Status",
                     if (!driver.online) "Offline" else if (driver.stationary) "Im Stau" else "Fährt",
                     Modifier.weight(1f)
                 )
             }
-            driver.statusText?.let { status ->
+            driver.statusText?.takeIf { it.isNotBlank() }?.let { status ->
                 Text(
                     "„$status“",
                     fontStyle = FontStyle.Italic,

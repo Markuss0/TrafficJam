@@ -35,6 +35,8 @@ const auth: AuthOperations = {
         id: "user-1",
         email: input.email,
         username: input.username,
+        nickname: null,
+        displayName: input.username,
         visibilityEnabled: true,
         nearbyRadiusMeters: 500,
         chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null
@@ -49,6 +51,8 @@ const auth: AuthOperations = {
         id: "user-1",
         email: input.email,
         username: "TestDriver",
+        nickname: null,
+        displayName: "TestDriver",
         visibilityEnabled: true,
         nearbyRadiusMeters: 500,
         chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null
@@ -62,6 +66,8 @@ const auth: AuthOperations = {
       id: "user-1",
       email: "driver@example.com",
       username: "TestDriver",
+      nickname: null,
+      displayName: "TestDriver",
       visibilityEnabled: true,
       nearbyRadiusMeters: 500,
         chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null
@@ -72,6 +78,8 @@ const auth: AuthOperations = {
       id: "user-1",
       email: "driver@example.com",
       username: input.username ?? "TestDriver",
+      nickname: input.nickname ?? null,
+      displayName: input.nickname ?? input.username ?? "TestDriver",
       visibilityEnabled: input.visibilityEnabled ?? true,
       nearbyRadiusMeters: input.nearbyRadiusMeters ?? 500,
       chatRequestsEnabled: input.chatRequestsEnabled ?? true,
@@ -516,6 +524,32 @@ test("PATCH /me rejects invalid plate districts and radius values", async () => 
     });
     assert.equal(response.status, 400);
   }
+});
+
+test("PATCH /me cleans the nickname, empty clears it and all car fields may stay empty", async () => {
+  const patch = (payload: object) => fetch(`${baseUrl}/me`, {
+    method: "PATCH",
+    headers: { authorization: `Bearer ${"a".repeat(43)}`, "content-type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+
+  const set = await patch({ nickname: "  Stau\u0000   Lena ​ " });
+  assert.equal(set.status, 200);
+  const setBody = await set.json() as { user: { nickname: string | null; displayName: string } };
+  assert.equal(setBody.user.nickname, "Stau Lena");
+  assert.equal(setBody.user.displayName, "Stau Lena");
+
+  const cleared = await patch({ nickname: "   ", car: "", plateDistrict: "", statusText: null });
+  assert.equal(cleared.status, 200);
+  const clearedBody = await cleared.json() as {
+    user: { nickname: string | null; displayName: string; car: string | null; plateDistrict: string | null };
+  };
+  assert.equal(clearedBody.user.nickname, null);
+  assert.equal(clearedBody.user.displayName, "TestDriver");
+  assert.equal(clearedBody.user.car, null);
+  assert.equal(clearedBody.user.plateDistrict, null);
+
+  for (const nickname of ["L", "x".repeat(21), 42]) assert.equal((await patch({ nickname })).status, 400);
 });
 
 test("GET /nearby-drivers returns only the service result", async () => {

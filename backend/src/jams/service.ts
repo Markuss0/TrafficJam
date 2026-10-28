@@ -73,7 +73,7 @@ const GROUP_SELECT = `
              AND unread.created_at > COALESCE(me.last_read_at, me.joined_at)
              AND ${noBlockBetween("unread.sender_user_id")}
          ) END AS unread_count,
-         (SELECT json_agg(json_build_object('id', p.user_id, 'username', p.username) ORDER BY m.joined_at)
+         (SELECT json_agg(json_build_object('id', p.user_id, 'username', COALESCE(p.nickname, p.username)) ORDER BY m.joined_at)
           FROM jam_group_members m JOIN profiles p ON p.user_id = m.user_id
           WHERE m.group_id = g.id AND m.left_at IS NULL AND ${noBlockBetween("m.user_id")}) AS members
   FROM jam_groups g
@@ -117,7 +117,7 @@ export class JamService implements JamOperations {
          ON CONFLICT (group_id, user_id) DO UPDATE SET left_at = NULL, joined_at = now()`,
         [groupId, user.id]
       );
-      await this.insertSystemMessage(this.pool, groupId, user.id, `${user.username} ist der Gruppe beigetreten.`);
+      await this.insertSystemMessage(this.pool, groupId, user.id, `${user.displayName} ist der Gruppe beigetreten.`);
     }
     return this.findGroup(user.id, groupId);
   }
@@ -130,7 +130,7 @@ export class JamService implements JamOperations {
       [groupId, user.id]
     );
     if (result.rowCount === 0) throw new NotJamMemberError("Not a member");
-    await this.insertSystemMessage(this.pool, groupId, user.id, `${user.username} hat die Gruppe verlassen.`);
+    await this.insertSystemMessage(this.pool, groupId, user.id, `${user.displayName} hat die Gruppe verlassen.`);
   }
 
   async getJamMessages(
@@ -143,7 +143,7 @@ export class JamService implements JamOperations {
     // Loading the newest page means the member has seen the chat.
     if (!options.before) await this.markRead(user.id, groupId);
     const result = await this.pool.query<MessageRow>(
-      `SELECT m.id, m.group_id, m.sender_user_id, p.username AS sender_username, m.body, m.kind, m.voice_duration_ms, m.created_at,
+      `SELECT m.id, m.group_id, m.sender_user_id, COALESCE(p.nickname, p.username) AS sender_username, m.body, m.kind, m.voice_duration_ms, m.created_at,
               (round(ST_Distance(own.position, sender.position) / 100) * 100)::int AS sender_distance_meters
        FROM jam_group_messages m
        JOIN profiles p ON p.user_id = m.sender_user_id
@@ -179,7 +179,7 @@ export class JamService implements JamOperations {
   async sendJamMessage(accessToken: string, groupId: string, body: string): Promise<JamMessage> {
     const user = await this.auth.getProfile(accessToken);
     await this.requireMember(user.id, groupId);
-    return this.insertMessage(this.pool, groupId, user.id, user.username, body, "text");
+    return this.insertMessage(this.pool, groupId, user.id, user.displayName, body, "text");
   }
 
   async sendJamVoiceMessage(accessToken: string, groupId: string, audio: Buffer, durationMs: number): Promise<JamMessage> {
@@ -187,7 +187,7 @@ export class JamService implements JamOperations {
     await this.requireMember(user.id, groupId);
     const file = await this.voiceStore.save(audio);
     try {
-      return await this.insertMessage(this.pool, groupId, user.id, user.username, VOICE_MESSAGE_LABEL, "voice", {
+      return await this.insertMessage(this.pool, groupId, user.id, user.displayName, VOICE_MESSAGE_LABEL, "voice", {
         file,
         durationMs
       });
@@ -220,7 +220,7 @@ export class JamService implements JamOperations {
       [report.longitude, report.latitude, REPORT_NOTICE_DISTANCE_METERS]
     );
     const name = await this.pool.query<{ username: string }>(
-      "SELECT username FROM profiles WHERE user_id = $1", [report.reporterUserId]
+      "SELECT COALESCE(nickname, username) AS username FROM profiles WHERE user_id = $1", [report.reporterUserId]
     );
     const username = name.rows[0]?.username ?? "Jemand";
     const body = `⚠️ ${username} meldet: ${report.label}${report.text ? ` – „${report.text}“` : ""}`;
@@ -345,7 +345,7 @@ export class JamService implements JamOperations {
            ON CONFLICT (group_id, user_id) DO NOTHING
            RETURNING user_id
          )
-         SELECT a.user_id, p.username FROM added a JOIN profiles p ON p.user_id = a.user_id`,
+         SELECT a.user_id, COALESCE(p.nickname, p.username) AS username FROM added a JOIN profiles p ON p.user_id = a.user_id`,
         [group.id, cluster.members.map((member) => member.userId)]
       );
       for (const member of added.rows) {
@@ -363,7 +363,7 @@ export class JamService implements JamOperations {
   }
 
   private async insertSystemMessage(client: Pick<PoolClient, "query">, groupId: string, userId: string, body: string) {
-    const name = await client.query<{ username: string }>("SELECT username FROM profiles WHERE user_id = $1", [userId]);
+    const name = await client.query<{ username: string }>("SELECT COALESCE(nickname, username) AS username FROM profiles WHERE user_id = $1", [userId]);
     return this.insertMessage(client, groupId, userId, name.rows[0]?.username ?? "?", body, "system");
   }
 

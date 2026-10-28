@@ -60,7 +60,7 @@ const REPORT_SELECT = `
          ST_Y(r.position::geometry)::float8 AS latitude,
          ST_X(r.position::geometry)::float8 AS longitude,
          r.bearing_degrees, r.text, r.photo_file IS NOT NULL AS has_photo,
-         p.username AS reporter_username, r.reporter_user_id = $1 AS mine,
+         COALESCE(p.nickname, p.username) AS reporter_username, r.reporter_user_id = $1 AS mine,
          r.created_at, r.expires_at,
          (round(ST_Distance(r.position, own.position) / 100) * 100)::int AS distance_meters,
          (own.bearing_degrees IS NULL OR r.bearing_degrees IS NULL OR LEAST(
