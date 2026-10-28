@@ -14,6 +14,17 @@ object ChatInputPolicy {
     fun canType(passengerConfirmed: Boolean, lastDrivingAtMillis: Long?, nowMillis: Long): Boolean =
         passengerConfirmed || !isMoving(lastDrivingAtMillis, nowMillis)
 
+    /**
+     * "Antworten" in a message notification: with Android Auto connected the reply is spoken, so
+     * it is always allowed; on the phone alone it is typed and follows [canType].
+     */
+    fun canReplyFromNotification(
+        carConnected: Boolean,
+        passengerConfirmed: Boolean,
+        lastDrivingAtMillis: Long?,
+        nowMillis: Long
+    ): Boolean = carConnected || canType(passengerConfirmed, lastDrivingAtMillis, nowMillis)
+
     fun isMoving(lastDrivingAtMillis: Long?, nowMillis: Long): Boolean =
         lastDrivingAtMillis != null && nowMillis - lastDrivingAtMillis < DRIVING_SIGNAL_VALID_MILLIS
 }

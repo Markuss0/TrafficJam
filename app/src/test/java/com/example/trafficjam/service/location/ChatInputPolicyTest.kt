@@ -26,4 +26,12 @@ class ChatInputPolicyTest {
         assertFalse(ChatInputPolicy.canType(false, lastDriving, lastDriving + 29_999L))
         assertTrue(ChatInputPolicy.canType(false, lastDriving, lastDriving + 30_000L))
     }
+
+    @Test
+    fun notificationReplyWhileDrivingOnlyWithAndroidAuto() {
+        assertFalse(ChatInputPolicy.canReplyFromNotification(false, false, 95_000L, 100_000L))
+        assertTrue(ChatInputPolicy.canReplyFromNotification(true, false, 95_000L, 100_000L))
+        assertTrue(ChatInputPolicy.canReplyFromNotification(false, true, 95_000L, 100_000L))
+        assertTrue(ChatInputPolicy.canReplyFromNotification(false, false, null, 100_000L))
+    }
 }

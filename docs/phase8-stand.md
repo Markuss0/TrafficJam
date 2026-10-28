@@ -72,6 +72,25 @@ adb shell "am broadcast -a com.example.trafficjam.DEBUG_PUSH -p com.example.traf
   `adb shell "am broadcast -a com.example.trafficjam.DEBUG_PUSH -p com.example.trafficjam --es type new_message --es conversationId 955cd874-8f2e-41f7-9ad9-c15d23ff991a --es senderUserId a60f39bd-7bd1-471c-adae-5a968a616427 --es senderUsername 'Lena Stau' --es kind text --es body 'TEST: Hallo'"`
 - DHU-Konsole: `tap x y`, `mic begin`, `mic play <wav>`, `screenshot <Datei>`, `quit`.
 
+## Tipp-Sperre für Antworten in der Handy-Benachrichtigung (28.10.)
+
+- `ChatInputPolicy.canReplyFromNotification`: Antwort erlaubt, wenn Android Auto verbunden ist
+  (Sprachantwort) oder wenn die normale Tipp-Regel es erlaubt (Stand oder „Ich bin Beifahrer“).
+- `AndroidAutoConnection` liest `content://androidx.car.app.connection` (derselbe Weg wie
+  CarConnection aus der Car App Library, ohne zusätzliche Bibliothek; `<queries>` im Manifest).
+  Am Handy geprüft: mit verbundenem Simulator liefert er `CarConnectionState=2`.
+- Gesperrt → die Nachricht wird **nicht** gesendet, in der Benachrichtigung erscheint der Hinweis
+  „Nicht gesendet: Während der Fahrt nur im Stand oder per Sprache im Auto antworten.“
+- Unit-Test grün, Build grün, APK installiert.
+- **Noch offen:** Nach der Änderung die Sprachantwort im Simulator nochmals prüfen (der Versuch am
+  28.10. ging daneben, siehe unten) und den gesperrten Fall am Handy mit GPS-Test (Fahrt simulieren)
+  ausprobieren.
+- **Vorfall beim Test:** Der Testsatz „… ich stehe auch im Stau“ landete nicht in Traffic Jam,
+  sondern bei Google Maps als Staumeldung von Georges Konto (sofort „Rückgängig“ getippt, Wirkung
+  unklar; George informiert). Darum: Testsätze ohne Verkehrs-Begriffe verwenden (`antwort2.wav`:
+  „Bin gleich da“) und „Antworten“ sofort antippen, solange die Nachricht noch angezeigt wird;
+  sonst geht `mic play` an den allgemeinen Assistenten.
+
 ## Car App Library (Kategorie POI) – Bewertung, nicht gebaut
 
 - POI-Apps sind laut Google für Orte gedacht, die man ansteuert (Parken, Laden, Tanken u. ä.).
@@ -82,9 +101,7 @@ adb shell "am broadcast -a com.example.trafficjam.DEBUG_PUSH -p com.example.traf
 
 ## Offen
 
-- Inline-Antwort in der Benachrichtigung am **Handy** ist Tippen – auch während der Fahrt. Im Auto
-  wird per Sprache geantwortet. Später prüfen, ob die Antwort am Handy während der Fahrt gesperrt
-  werden soll (Erkennung „mit Android Auto verbunden“ bräuchte die Car-App-Library).
+- Erledigt: Tipp-Antwort am Handy während der Fahrt gesperrt (siehe oben); Simulator-Nachtest offen.
 - Ende-zu-Ende-Test mit Firebase und DHU bzw. im Auto.
 - Aus Phase 7 noch offen: E-Mail-Bestätigung und Passwort zurücksetzen (Roadmap-Ergänzung, vor
   Phase 9 nötig); braucht einen E-Mail-Anbieter.

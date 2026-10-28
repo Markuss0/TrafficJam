@@ -9,6 +9,9 @@ import com.example.trafficjam.BuildConfig
 import com.example.trafficjam.service.api.AuthApiClient
 import com.example.trafficjam.service.auth.AuthRepository
 import com.example.trafficjam.service.auth.EncryptedSessionStore
+import com.example.trafficjam.service.location.AndroidAutoConnection
+import com.example.trafficjam.service.location.ChatInputPolicy
+import com.example.trafficjam.service.location.DrivingModeController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,6 +37,17 @@ class MessageActionReceiver : BroadcastReceiver() {
                 when (action) {
                     ACTION_REPLY -> {
                         val text = replyText(reply) ?: return@launch
+                        // Same driving lock as the chat input; voice replies in Android Auto stay allowed.
+                        val allowed = ChatInputPolicy.canReplyFromNotification(
+                            carConnected = AndroidAutoConnection.isConnected(appContext),
+                            passengerConfirmed = DrivingModeController.passengerMode.value,
+                            lastDrivingAtMillis = DrivingModeController.lastDrivingAtMillis.value,
+                            nowMillis = System.currentTimeMillis()
+                        )
+                        if (!allowed) {
+                            MessageNotifications.showReplyBlocked(appContext, key)
+                            return@launch
+                        }
                         when (key.kind) {
                             ConversationKind.CHAT -> repository.sendChatMessage(key.id, text)
                             ConversationKind.JAM -> repository.sendJamMessage(key.id, text)

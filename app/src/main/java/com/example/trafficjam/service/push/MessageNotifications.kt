@@ -43,6 +43,20 @@ object MessageNotifications {
         notify(context, key, buildMessageNotification(context, key, style))
     }
 
+    /**
+     * A typed reply was refused because the user is driving. The notification has to be updated
+     * anyway (otherwise the reply field keeps spinning), so the hint is added to the conversation.
+     */
+    fun showReplyBlocked(context: Context, key: ConversationKey) {
+        if (!canNotify(context)) return
+        val style = activeStyle(context, key) ?: NotificationCompat.MessagingStyle(self)
+        style.addMessage(REPLY_BLOCKED_HINT, System.currentTimeMillis(), appPerson)
+        notify(context, key, buildMessageNotification(context, key, style))
+    }
+
+    const val REPLY_BLOCKED_HINT = "Nicht gesendet: Während der Fahrt nur im Stand oder per Sprache im Auto antworten."
+    private val appPerson = Person.Builder().setName("Traffic Jam").setKey("traffic-jam").build()
+
     fun cancel(context: Context, key: ConversationKey) {
         NotificationManagerCompat.from(context).cancel(key.notificationId)
     }
