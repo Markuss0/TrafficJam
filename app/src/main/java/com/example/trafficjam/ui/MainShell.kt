@@ -326,7 +326,8 @@ internal fun MainShell(
             onOpenChat = { openChat(it) },
             onStartGame = { openChat(it, startGame = true) },
             onOpenProfile = { tab = MainTab.ME },
-            jamGroups = jamGroups,
+            // Ended jams stay only in the chat list until their group closes.
+            jamGroups = jamGroups.filter { !it.isOver },
             onOpenJam = { openJamGroupId = it.id },
             onJoinJam = ::joinJam,
             drivingModeActive = drivingModeActive,

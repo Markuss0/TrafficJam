@@ -18,8 +18,16 @@ Backend
 - Erkennung alle 30 s (`src/jams/detection-job.ts`, Logik `src/jams/cluster.ts`):
   aktive, sichtbare Fahrer, mindestens 3 Minuten langsam, max. 1 km Abstand zueinander
   und zum Mittelpunkt, ähnliche Richtung, ab 3 Fahrern. Gruppen-ID bleibt stabil
-  (Zuordnung über gemeinsame Mitglieder, sonst Mittelpunkt < 1,5 km). Auflösung nach 3 Minuten
-  unter der Schwelle.
+  (Zuordnung über gemeinsame Mitglieder, sonst Mittelpunkt < 1,5 km).
+- Stau-Ende: Fehlt der Stau in der Erkennung, merkt sich der Server den Zeitpunkt
+  (`jam_groups.below_threshold_since`). Nach 3 Minuten gilt der Stau als vorbei: Die Gruppe
+  bleibt für Mitglieder lesbar und beschreibbar, die API liefert `closesAt`, die App zeigt
+  „Stau vorbei – Gruppe schließt um HH:MM“ (Chat-Liste, Gruppen-Chat); auf der Karte und für
+  Nicht-Mitglieder erscheint der Stau nicht mehr. 10 Stunden nach dem Stau-Ende löscht der Server
+  die Gruppe samt Mitgliedern, Nachrichten und Sprachdateien (`closeEndedGroups`, läuft mit der
+  Erkennung). Entsteht vorher am selben Ort (< 1,5 km) oder mit denselben Fahrern wieder ein Stau,
+  wird die bestehende Gruppe weiterverwendet. Dauer per Env `JAM_GROUP_CLOSE_HOURS`
+  (Default 10, Kommazahl für Tests möglich, z. B. 0.1).
 - Tabellen `jam_groups`, `jam_group_members`, `jam_group_messages`; nach außen nur grobe
   Positionen (ca. 100 m).
 - Automatischer Beitritt mit Systemnachricht und Push („Du stehst im Stau“), Verlassen ohne

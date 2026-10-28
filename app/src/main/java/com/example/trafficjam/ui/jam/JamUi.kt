@@ -44,6 +44,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val placeNames = HashMap<String, String>()
@@ -86,10 +88,18 @@ fun minutesSince(isoTime: String, nowMillis: Long = System.currentTimeMillis()):
         .getOrDefault(0L)
         .coerceAtLeast(0L)
 
-/** "800 m · ⌀ 6 km/h · seit 12 Min." */
+/** "800 m · ⌀ 6 km/h · seit 12 Min.", or the closing note once the jam is over. */
 fun jamStats(group: JamGroup): String =
-    "${formatDistance(group.lengthMeters.coerceAtLeast(100))} · ⌀ ${group.averageSpeedKmh} km/h · " +
-        "seit ${minutesSince(group.startedAt)} Min."
+    group.closesAt?.let { jamClosingNote(it) }
+        ?: ("${formatDistance(group.lengthMeters.coerceAtLeast(100))} · ⌀ ${group.averageSpeedKmh} km/h · " +
+            "seit ${minutesSince(group.startedAt)} Min.")
+
+/** "Stau vorbei – Gruppe schließt um 04:15" in the phone's time zone. */
+fun jamClosingNote(closesAt: String, zone: ZoneId = ZoneId.systemDefault()): String {
+    val time = runCatching { DateTimeFormatter.ofPattern("HH:mm").format(Instant.parse(closesAt).atZone(zone)) }
+        .getOrNull()
+    return if (time != null) "Stau vorbei – Gruppe schließt um $time" else "Stau vorbei – Gruppe schließt bald"
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

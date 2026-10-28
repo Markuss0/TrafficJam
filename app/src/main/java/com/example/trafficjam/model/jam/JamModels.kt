@@ -13,6 +13,8 @@ data class JamGroup(
     val lengthMeters: Int,
     val averageSpeedKmh: Int,
     val startedAt: String,
+    /** Set once the jam is over: the group closes (and is deleted) at this time. */
+    val closesAt: String? = null,
     val distanceMeters: Int?,
     /** "member", "left" or "none". */
     val membership: String?,
@@ -20,6 +22,7 @@ data class JamGroup(
     val members: List<ChatUser>? = emptyList()
 ) {
     val isMember: Boolean get() = membership == "member"
+    val isOver: Boolean get() = closesAt != null
     val memberIds: Set<String> get() = members.orEmpty().map { it.id }.toSet()
 }
 

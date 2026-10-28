@@ -3,6 +3,7 @@ import type { AuthOperations } from "../auth/types.js";
 import { NotFoundError } from "../chat/types.js";
 import type { RealtimeEventBus } from "../realtime/events.js";
 import { VOICE_MESSAGE_LABEL, VoiceStore } from "../voice/store.js";
+import { JAM_ACTIVE_SQL, jamGroupClosesAt, loadJamGroupCloseHours } from "./closing.js";
 import { coarse, distanceMeters, findJamClusters, type JamCluster, type SlowDriver } from "./cluster.js";
 import {
   type JamGroupSummary,
@@ -15,8 +16,6 @@ import {
 
 /** Drivers must be slow this long before they count for a jam. */
 const SLOW_FOR = "3 minutes";
-/** A group without enough slow members is dissolved after this time. */
-const DISSOLVE_AFTER = "3 minutes";
 /** Jams within this distance are listed (also used for "Nächster Stau in X km"). */
 const LIST_RADIUS_METERS = 50_000;
 const MATCH_DISTANCE_METERS = 1_500;
@@ -42,6 +41,7 @@ interface GroupRow {
   length_meters: number;
   average_speed_kmh: number;
   started_at: Date;
+  below_threshold_since: Date | null;
   distance_meters: number | null;
   membership: JamMembership;
   unread_count: number;
@@ -64,7 +64,7 @@ const GROUP_SELECT = `
   SELECT g.id, g.name,
          ST_Y(g.center::geometry)::float8 AS center_latitude,
          ST_X(g.center::geometry)::float8 AS center_longitude,
-         g.path, g.member_count, g.length_meters, g.average_speed_kmh::float8 AS average_speed_kmh, g.started_at,
+         g.path, g.member_count, g.length_meters, g.average_speed_kmh::float8 AS average_speed_kmh, g.started_at, g.below_threshold_since,
          (round(ST_Distance(g.center, own.position) / 100) * 100)::int AS distance_meters,
          CASE WHEN me.user_id IS NULL THEN 'none' WHEN me.left_at IS NULL THEN 'member' ELSE 'left' END AS membership,
          CASE WHEN me.user_id IS NULL OR me.left_at IS NOT NULL THEN 0 ELSE (
@@ -85,7 +85,8 @@ export class JamService implements JamOperations {
     private readonly pool: Pool,
     private readonly auth: AuthOperations,
     private readonly realtimeEvents?: RealtimeEventBus,
-    private readonly voiceStore: VoiceStore = new VoiceStore()
+    private readonly voiceStore: VoiceStore = new VoiceStore(),
+    private readonly closeAfterHours: number = loadJamGroupCloseHours()
   ) {}
 
   async listJamGroups(accessToken: string): Promise<JamGroupSummary[]> {
@@ -93,13 +94,13 @@ export class JamService implements JamOperations {
     const result = await this.pool.query<GroupRow>(
       `${GROUP_SELECT}
        WHERE g.dissolved_at IS NULL
-         AND ((own.position IS NOT NULL AND ST_DWithin(g.center, own.position, $2))
+         AND ((own.position IS NOT NULL AND ST_DWithin(g.center, own.position, $2) AND ${JAM_ACTIVE_SQL})
               OR (me.user_id IS NOT NULL AND me.left_at IS NULL))
        ORDER BY ST_Distance(g.center, own.position) NULLS LAST
        LIMIT 20`,
       [user.id, LIST_RADIUS_METERS]
     );
-    return result.rows.map(toSummary);
+    return result.rows.map((row) => toSummary(row, this.closeAfterHours));
   }
 
   async getJamGroup(accessToken: string, groupId: string): Promise<JamGroupSummary> {
@@ -213,9 +214,9 @@ export class JamService implements JamOperations {
     latitude: number; longitude: number; reporterUserId: string; label: string; text: string | null;
   }): Promise<void> {
     const groups = await this.pool.query<{ id: string }>(
-      `SELECT id FROM jam_groups
-       WHERE dissolved_at IS NULL
-         AND ST_DWithin(center, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, $3 + length_meters / 2)`,
+      `SELECT g.id FROM jam_groups g
+       WHERE g.dissolved_at IS NULL AND ${JAM_ACTIVE_SQL}
+         AND ST_DWithin(g.center, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, $3 + g.length_meters / 2)`,
       [report.longitude, report.latitude, REPORT_NOTICE_DISTANCE_METERS]
     );
     const name = await this.pool.query<{ username: string }>(
@@ -230,7 +231,7 @@ export class JamService implements JamOperations {
 
   /**
    * Detects jams from slow drivers, keeps group ids stable by matching members and positions,
-   * adds new slow drivers automatically and dissolves groups that stayed too small.
+   * adds new slow drivers automatically, marks groups whose jam is over and closes them later.
    */
   async runDetection(): Promise<void> {
     const candidates = await this.pool.query<{
@@ -285,14 +286,32 @@ export class JamService implements JamOperations {
     }
 
     for (const group of unmatched.values()) {
+      // The group stays open; a new jam at the same place reuses it and clears this mark again.
       await this.pool.query(
-        `UPDATE jam_groups
-         SET below_threshold_since = COALESCE(below_threshold_since, now()),
-             dissolved_at = CASE WHEN below_threshold_since <= now() - interval '${DISSOLVE_AFTER}' THEN now() END
-         WHERE id = $1`,
+        "UPDATE jam_groups SET below_threshold_since = COALESCE(below_threshold_since, now()) WHERE id = $1",
         [group.id]
       );
     }
+    await this.closeEndedGroups();
+  }
+
+  /**
+   * Deletes groups whose jam has been over for the closing time, with members, messages and voice files.
+   * Also removes groups dissolved by older server versions.
+   */
+  async closeEndedGroups(): Promise<number> {
+    const closed = await this.pool.query<{ group_id: string; voice_file: string | null }>(
+      `WITH closed AS (
+         DELETE FROM jam_groups
+         WHERE dissolved_at IS NOT NULL OR below_threshold_since <= now() - $1 * interval '1 hour'
+         RETURNING id
+       )
+       SELECT c.id AS group_id, m.voice_file
+       FROM closed c LEFT JOIN jam_group_messages m ON m.group_id = c.id AND m.voice_file IS NOT NULL`,
+      [this.closeAfterHours]
+    );
+    for (const row of closed.rows) if (row.voice_file) await this.voiceStore.remove(row.voice_file);
+    return new Set(closed.rows.map((row) => row.group_id)).size;
   }
 
   private async storeCluster(existing: { id: string; name: string } | null, cluster: JamCluster): Promise<void> {
@@ -389,7 +408,7 @@ export class JamService implements JamOperations {
     const result = await this.pool.query<GroupRow>(`${GROUP_SELECT} WHERE g.id = $2 AND g.dissolved_at IS NULL`, [userId, groupId]);
     const row = result.rows[0];
     if (!row) throw new NotFoundError("Jam group not found");
-    return toSummary(row);
+    return toSummary(row, this.closeAfterHours);
   }
 
   private async requireMember(userId: string, groupId: string): Promise<void> {
@@ -407,7 +426,7 @@ function jamName(cluster: JamCluster): string {
   return `Stau bei ${format(cluster.centerLatitude)}° N, ${format(cluster.centerLongitude)}° O`;
 }
 
-function toSummary(row: GroupRow): JamGroupSummary {
+function toSummary(row: GroupRow, closeAfterHours: number): JamGroupSummary {
   return {
     id: row.id,
     name: row.name,
@@ -418,6 +437,7 @@ function toSummary(row: GroupRow): JamGroupSummary {
     lengthMeters: row.length_meters,
     averageSpeedKmh: Math.round(row.average_speed_kmh),
     startedAt: row.started_at.toISOString(),
+    closesAt: jamGroupClosesAt(row.below_threshold_since, closeAfterHours)?.toISOString() ?? null,
     distanceMeters: row.distance_meters,
     membership: row.membership,
     unreadCount: row.unread_count,

@@ -13,6 +13,8 @@ export interface JamGroupSummary {
   lengthMeters: number;
   averageSpeedKmh: number;
   startedAt: string;
+  /** Set once the jam is over: the group (with its messages) is deleted at this time. */
+  closesAt: string | null;
   /** Approximate distance from the requesting driver, null without a current position. */
   distanceMeters: number | null;
   membership: JamMembership;
