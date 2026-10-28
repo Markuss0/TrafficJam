@@ -34,7 +34,7 @@ adb shell "am broadcast -a com.example.trafficjam.DEBUG_PUSH -p com.example.traf
 
 ## Am Handy geprüft
 
-- Simulierte Stau-Gruppen-Nachricht erscheint als Konversation („TEST Stau A2 Graz – Test-Stau 1: …“),
+- Am Handy: Simulierte Stau-Gruppen-Nachricht erscheint als Konversation („TEST Stau A2 Graz – Test-Stau 1: …“),
   die Verkehrsmeldung als kurzer Hinweis. Antworten konnte nicht gegen einen echten Chat getestet
   werden (in der Datenbank gab es gerade keinen privaten Chat).
 - Echte Pushes kommen lokal noch nicht an: Firebase ist auf diesem PC nicht eingerichtet
@@ -48,25 +48,29 @@ adb shell "am broadcast -a com.example.trafficjam.DEBUG_PUSH -p com.example.traf
    Entwicklermodus. Im Menü (⋮) → Entwicklereinstellungen → **„Unbekannte Quellen“** aktivieren
    (sonst blendet Android Auto Benachrichtigungen von Apps aus, die nicht aus dem Play Store kommen).
 3. Benachrichtigungen für Traffic Jam erlauben (ist an).
-4. **Desktop Head Unit (DHU)** zum Testen am PC: im SDK Manager „Android Auto Desktop Head Unit
-   Emulator“ installieren (fehlt noch). Dann am Handy in den Android-Auto-Entwicklereinstellungen
-   „Server für Haupteinheit starten“, am PC `adb forward tcp:5277 tcp:5277` und
-   `%LOCALAPPDATA%\Android\Sdk\extras\google\auto\desktop-head-unit.exe`.
+4. **Desktop Head Unit (DHU)** zum Testen am PC: liegt in `tools/desktop-head-unit` (DHU 2.1, 7 MB,
+   von dl.google.com, SHA-1 geprüft, in `.gitignore`). Am Handy in Android Auto ⋮ →
+   **„Server für Infotainmentsystem starten“** (so heißt der Eintrag auf Georges Samsung), dann am PC
+   `TrafficJam Auto-Simulator starten.bat`. Die DHU verbindet sich nicht neu, wenn der Server erst
+   danach gestartet wird – dann die Batch-Datei neu starten.
 
-## DHU-Test (25.10., unterbrochen – George macht Pause)
+## DHU-Test (28.10.) – bestanden
 
-- DHU 2.1 (Windows, 7 MB, von dl.google.com, SHA-1 geprüft) liegt in `tools/desktop-head-unit`
-  (in `.gitignore`). Start: `TrafficJam Auto-Simulator starten.bat` im Projektordner.
-- Die DHU verbindet sich per `adb forward tcp:5277` („connected“), das Fenster bleibt aber bei
-  **„Waiting for phone…“**. Wahrscheinlich läuft „Server für Haupteinheit starten“ in Android Auto am
-  Handy noch nicht wirklich, oder Android Auto will beim ersten Verbinden am Handy etwas bestätigen.
-  Nächster Schritt: Am Handy Android Auto öffnen, prüfen, ob der Server läuft (⋮ → „Server für
-  Haupteinheit starten“ bzw. „beenden“ steht dort), Hinweise am Handy bestätigen, dann Batch-Datei neu starten.
-- Für den Antwort-Test gibt es in der lokalen Datenbank einen Test-Chat Fahrer-2006 ↔ Lena Stau
-  (`955cd874-8f2e-41f7-9ad9-c15d23ff991a`) mit einer Nachricht „TEST: Steht ihr auch seit 10 Minuten?“.
+- Android Auto zeigt die Chat-Nachricht von Lena als Konversation („Lena Stau – Zum Vorlesen tippen“)
+  mit Vorlesen und Antworten.
+- **Sprachantwort Ende-zu-Ende**: Antwort per Sprache in der DHU → `MessageActionReceiver` → REST →
+  Nachricht von Fahrer-2006 im Test-Chat gespeichert (12:08:07), sofort danach als gelesen markiert
+  (`conversation_reads` 12:08:07.904), Lena hat automatisch geantwortet. Die Benachrichtigung am Handy
+  verschwindet danach (Android Auto löst nach der Antwort „Als gelesen markieren“ aus).
+- Achtung: Die DHU nimmt das **echte PC-Mikrofon**; zuerst wurde ein im Raum gesagtes „ja“ gesendet.
+  Für gezielte Tests `mic play <wav>` in der DHU-Konsole (Testsatz mit der Windows-Stimme „Hedda“
+  erzeugt, wurde korrekt erkannt).
+- Stau-Gruppe: „TEST Stau A2 Graz“ erscheint als eigene Konversation mit Vorlesen, Antworten und
+  Stummschalten; Sprachnachrichten werden als Text-Hinweis angesagt.
+- Test-Chat in der lokalen DB: Fahrer-2006 ↔ Lena Stau (`955cd874-8f2e-41f7-9ad9-c15d23ff991a`).
   Simulieren:
-  `adb shell "am broadcast -a com.example.trafficjam.DEBUG_PUSH -p com.example.trafficjam --es type new_message --es conversationId 955cd874-8f2e-41f7-9ad9-c15d23ff991a --es senderUserId a60f39bd-7bd1-471c-adae-5a968a616427 --es senderUsername 'Lena Stau' --es kind text --es body 'TEST: Steht ihr auch seit 10 Minuten?'"`
-- In der DHU-Konsole: `mic begin` (Sprachantwort), `screenshot <Datei>` (nur mit Bild), `quit`.
+  `adb shell "am broadcast -a com.example.trafficjam.DEBUG_PUSH -p com.example.trafficjam --es type new_message --es conversationId 955cd874-8f2e-41f7-9ad9-c15d23ff991a --es senderUserId a60f39bd-7bd1-471c-adae-5a968a616427 --es senderUsername 'Lena Stau' --es kind text --es body 'TEST: Hallo'"`
+- DHU-Konsole: `tap x y`, `mic begin`, `mic play <wav>`, `screenshot <Datei>`, `quit`.
 
 ## Car App Library (Kategorie POI) – Bewertung, nicht gebaut
 
