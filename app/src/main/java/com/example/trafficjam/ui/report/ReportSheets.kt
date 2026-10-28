@@ -77,6 +77,7 @@ private const val MAX_PHOTO_EDGE = 1280
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateReportSheet(
+    placeNote: String,
     onSend: suspend (TrafficReportType, String?, ByteArray?) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -126,7 +127,7 @@ fun CreateReportSheet(
         ) {
             Text("Was möchtest du melden?", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Deine ungefähre Position und Fahrtrichtung werden mitgesendet.",
+                placeNote,
                 color = colors.muted,
                 style = MaterialTheme.typography.bodySmall
             )
@@ -214,6 +215,48 @@ fun CreateReportSheet(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(52.dp)
             ) {
                 Text(if (sending) "Wird gesendet …" else selected?.let { "${it.label} melden" } ?: "Typ auswählen")
+            }
+        }
+    }
+}
+
+/** Shown while the driver moves the map under the fixed pin to choose the report's place. */
+@Composable
+fun ReportPlacementPanel(
+    distanceMeters: Double?,
+    allowed: Boolean,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = TrafficJamTheme.colors
+    Surface(shape = RoundedCornerShape(20.dp), color = colors.panel, shadowElevation = 6.dp, modifier = modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text("Wo ist es?", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Karte verschieben, bis die Nadel an der richtigen Stelle ist (höchstens 2 km von dir).",
+                color = colors.muted,
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(
+                when {
+                    !allowed -> "Zu weit weg – bitte näher an deine Position."
+                    distanceMeters == null || distanceMeters < 50 -> "📍 An deiner Position"
+                    else -> "📍 ca. ${formatDistance(distanceMeters.toInt())} von dir"
+                },
+                color = if (allowed) MaterialTheme.colorScheme.onSurface else colors.danger,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 12.dp)) {
+                OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f).height(50.dp)) { Text("Abbrechen") }
+                Button(
+                    onClick = onConfirm,
+                    enabled = allowed,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.warning),
+                    modifier = Modifier.weight(1f).height(50.dp)
+                ) { Text("Hier melden") }
             }
         }
     }

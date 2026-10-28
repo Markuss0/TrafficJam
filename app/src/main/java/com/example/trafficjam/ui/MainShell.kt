@@ -339,8 +339,8 @@ internal fun MainShell(
             },
             onReportUser = { userId, reason -> authRepository.reportUser(userId, reason) },
             trafficReports = trafficReports,
-            onCreateReport = { type, text ->
-                authRepository.createTrafficReport(type, text).also { reportReloadKey++ }
+            onCreateReport = { type, text, place ->
+                authRepository.createTrafficReport(type, text, place).also { reportReloadKey++ }
             },
             onUploadReportPhoto = { reportId, jpeg ->
                 authRepository.uploadTrafficReportPhoto(reportId, jpeg)

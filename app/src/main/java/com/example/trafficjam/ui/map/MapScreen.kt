@@ -39,6 +39,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -67,7 +69,12 @@ import com.example.trafficjam.model.report.TrafficReport
 import com.example.trafficjam.model.report.TrafficReportType
 import com.example.trafficjam.service.location.ChatInputPolicy
 import com.example.trafficjam.ui.report.CreateReportSheet
+import com.example.trafficjam.ui.report.MAX_REPORT_PLACEMENT_METERS
 import com.example.trafficjam.ui.report.ReportDetailSheet
+import com.example.trafficjam.ui.report.ReportPlacementPanel
+import com.example.trafficjam.ui.report.chosenReportPlace
+import com.example.trafficjam.ui.report.isPlacementAllowed
+import com.example.trafficjam.ui.report.placementDistanceMeters
 import androidx.compose.material3.AlertDialog
 import com.example.trafficjam.service.location.DebugLocationSimulator
 import com.example.trafficjam.service.location.DriverLocationPolicy
@@ -138,7 +145,7 @@ fun MapScreen(
     onBlockUser: (suspend (String) -> Unit)? = null,
     onReportUser: (suspend (String, ReportReason) -> Unit)? = null,
     trafficReports: List<TrafficReport> = emptyList(),
-    onCreateReport: (suspend (TrafficReportType, String?) -> TrafficReport)? = null,
+    onCreateReport: (suspend (TrafficReportType, String?, GeoPosition?) -> TrafficReport)? = null,
     onUploadReportPhoto: (suspend (String, ByteArray) -> Unit)? = null,
     onLoadReportPhoto: (suspend (String) -> ByteArray)? = null,
     onVoteReport: (suspend (String, Boolean) -> Unit)? = null,
@@ -181,6 +188,9 @@ fun MapScreen(
     var selectedJamId by rememberSaveable { mutableStateOf<String?>(null) }
     var showReports by rememberSaveable { mutableStateOf(true) }
     var creatingReport by rememberSaveable { mutableStateOf(false) }
+    // Choosing the report's place: the map moves under a fixed pin in the middle.
+    var placingReport by rememberSaveable { mutableStateOf(false) }
+    var reportPlace by remember { mutableStateOf<GeoPosition?>(null) }
     var selectedReportId by rememberSaveable { mutableStateOf<String?>(null) }
     var drivingLockShown by remember { mutableStateOf(false) }
     var abuseCandidate by remember { mutableStateOf<TrafficReport?>(null) }
@@ -484,6 +494,22 @@ fun MapScreen(
         coroutineScope.launch { runCatching { cameraPositionState.animate(update) } }
     }
 
+    fun startReportPlacement() {
+        val location = currentLocation
+        reportPlace = null
+        if (location == null) {
+            // Without a position the server answers "location required"; the sheet shows that.
+            creatingReport = true
+            return
+        }
+        placingReport = true
+        coroutineScope.launch {
+            runCatching {
+                cameraPositionState.animate(CameraUpdateFactory.newLatLngZoom(LatLng(location.latitude, location.longitude), 15f))
+            }
+        }
+    }
+
     LaunchedEffect(currentLocation, cameraCentered, mapLoaded) {
         val location = currentLocation ?: return@LaunchedEffect
         if (!cameraCentered && mapLoaded) {
@@ -530,6 +556,15 @@ fun MapScreen(
             }
         ) {
             if (ownLatLng != null) {
+                if (placingReport) {
+                    Circle(
+                        center = ownLatLng,
+                        radius = MAX_REPORT_PLACEMENT_METERS,
+                        strokeColor = colors.warning,
+                        strokeWidth = with(density) { 2.dp.toPx() },
+                        fillColor = colors.warning.copy(alpha = 0.08f)
+                    )
+                }
                 if (visibilityEnabled) {
                     val radiusMeters = radiusKm * 1_000.0
                     Circle(
@@ -766,7 +801,30 @@ fun MapScreen(
             }
         }
 
-        Column(
+        if (placingReport) {
+            val own = currentLocation?.let { GeoPosition(it.latitude, it.longitude) }
+            val target = cameraPositionState.position.target
+            val pin = GeoPosition(target.latitude, target.longitude)
+            val allowed = own == null || isPlacementAllowed(own, pin)
+            // The pin's tip marks the map center.
+            Text("📍", fontSize = 44.sp, modifier = Modifier.align(Alignment.Center).offset(y = (-24).dp))
+            ReportPlacementPanel(
+                distanceMeters = own?.let { placementDistanceMeters(it, pin) },
+                allowed = allowed,
+                onCancel = { placingReport = false },
+                onConfirm = {
+                    reportPlace = own?.let { chosenReportPlace(it, pin) }
+                    placingReport = false
+                    if (canInteract) creatingReport = true else drivingLockShown = true
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(contentPadding)
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            )
+        }
+
+        if (!placingReport) Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -844,7 +902,7 @@ fun MapScreen(
                             contentDescription = "Verkehr melden",
                             onClick = {
                                 showReports = true
-                                if (canInteract) creatingReport = true else drivingLockShown = true
+                                if (canInteract) startReportPlacement() else drivingLockShown = true
                             }
                         )
                     }
@@ -877,9 +935,17 @@ fun MapScreen(
     }
 
     if (creatingReport && onCreateReport != null) {
+        val place = reportPlace
+        val ownPosition = currentLocation?.let { GeoPosition(it.latitude, it.longitude) }
         CreateReportSheet(
+            placeNote = if (place == null || ownPosition == null) {
+                "Deine ungefähre Position und Fahrtrichtung werden mitgesendet."
+            } else {
+                "Ort: gewählte Stelle, ca. ${formatDistance(placementDistanceMeters(ownPosition, place).toInt())} von dir. " +
+                    "Deine Fahrtrichtung wird mitgesendet."
+            },
             onSend = { type, text, photo ->
-                val report = onCreateReport(type, text)
+                val report = onCreateReport(type, text, place)
                 val upload = onUploadReportPhoto
                 val photoFailed = photo != null && upload != null && runCatching { upload(report.id, photo) }.isFailure
                 coroutineScope.launch {
@@ -889,7 +955,10 @@ fun MapScreen(
                     )
                 }
             },
-            onDismiss = { creatingReport = false }
+            onDismiss = {
+                creatingReport = false
+                reportPlace = null
+            }
         )
     }
 
@@ -944,7 +1013,8 @@ fun MapScreen(
                 TextButton(onClick = {
                     drivingLockShown = false
                     DrivingModeController.setPassengerMode(true)
-                    creatingReport = true
+                    // A place chosen before stays; otherwise the pin starts at the own position.
+                    if (reportPlace != null) creatingReport = true else startReportPlacement()
                 }) { Text("Ich bin Beifahrer") }
             }
         )

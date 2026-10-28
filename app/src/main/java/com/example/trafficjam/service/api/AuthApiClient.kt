@@ -30,6 +30,7 @@ import com.example.trafficjam.model.jam.JamMessage
 import com.example.trafficjam.model.jam.JamMessagePage
 import com.example.trafficjam.model.jam.JamMessageResponse
 import com.example.trafficjam.model.chat.ChatMessageResponse
+import com.example.trafficjam.model.GeoPosition
 import com.example.trafficjam.model.report.CreateTrafficReportRequest
 import com.example.trafficjam.model.report.TrafficReport
 import com.example.trafficjam.model.report.TrafficReportAbuseRequest
@@ -84,7 +85,12 @@ interface AuthRemoteDataSource {
     suspend fun makeGameMove(accessToken: String, gameId: String, move: Int): Game
     suspend fun endGame(accessToken: String, gameId: String): Game
     suspend fun getTrafficReports(accessToken: String): List<TrafficReport>
-    suspend fun createTrafficReport(accessToken: String, type: TrafficReportType, text: String?): TrafficReport
+    suspend fun createTrafficReport(
+        accessToken: String,
+        type: TrafficReportType,
+        text: String?,
+        place: GeoPosition? = null
+    ): TrafficReport
     suspend fun uploadTrafficReportPhoto(accessToken: String, reportId: String, jpeg: ByteArray): TrafficReport
     suspend fun getTrafficReportPhoto(accessToken: String, reportId: String): ByteArray
     /** Returns null when the report disappeared because of "Weg" votes. */
@@ -278,8 +284,16 @@ class AuthApiClient private constructor(
     override suspend fun getTrafficReports(accessToken: String): List<TrafficReport> =
         api.getTrafficReports(authorizationHeader(accessToken)).reports
 
-    override suspend fun createTrafficReport(accessToken: String, type: TrafficReportType, text: String?): TrafficReport =
-        api.createTrafficReport(authorizationHeader(accessToken), CreateTrafficReportRequest(type.apiValue, text))
+    override suspend fun createTrafficReport(
+        accessToken: String,
+        type: TrafficReportType,
+        text: String?,
+        place: GeoPosition?
+    ): TrafficReport =
+        api.createTrafficReport(
+            authorizationHeader(accessToken),
+            CreateTrafficReportRequest(type.apiValue, text, place?.latitude, place?.longitude)
+        )
             .requireReport()
 
     override suspend fun uploadTrafficReportPhoto(accessToken: String, reportId: String, jpeg: ByteArray): TrafficReport =

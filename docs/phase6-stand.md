@@ -10,6 +10,11 @@
   die die „Noch da“-Stimmen überwiegen, verschwindet die Meldung.
 - Position und Richtung nimmt der Server aus dem aktuellen Standort des Meldenden (max. 5 Min.
   alt), sonst 409 `location_required`.
+- Frei gewählter Ort (28.10.): `POST /traffic-reports` nimmt optional `latitude`/`longitude`
+  (nur beide zusammen). Der Server prüft, dass der Ort höchstens 2 km vom aktuellen Standort
+  entfernt ist (`MAX_REPORT_PLACEMENT_METERS`), sonst 400 `report_too_far`; gespeichert wird
+  der Ort grob (~100 m), die Fahrtrichtung bleibt die des Meldenden. Ohne Ort wie bisher die eigene
+  Position.
 - Endpunkte: `GET/POST /traffic-reports`, `PUT/GET /traffic-reports/:id/photo` (rohe JPEG-Bytes,
   max. 2 MB / 1280 px, nur Ersteller in den ersten 15 Min.), `POST /traffic-reports/:id/votes`,
   `DELETE /traffic-reports/:id` (nur eigene), `POST /traffic-reports/:id/report` (Missbrauch).
@@ -36,6 +41,12 @@
   den Photo Picker, ohne Speicher-Berechtigung) und Kurztext (140 Zeichen). Das Foto wird auf
   max. 1280 px verkleinert, gedreht und neu als JPEG kodiert (damit fallen EXIF/GPS weg).
 - Karte: Meldungen als runde Icons mit Spitze, Gegenrichtung blass. Filter-Chip „Meldungen“.
+- Ort wählen (28.10.): Der Melden-Button zeigt zuerst eine Stecknadel in der Kartenmitte (Start =
+  eigene Position, Zoom 15) und einen orangen 2-km-Kreis. Man verschiebt die Karte unter der Nadel,
+  das Panel „Wo ist es?“ zeigt „ca. X m von dir“ bzw. „Zu weit weg“; „Hier melden“ öffnet das
+  Melden-Sheet. Unter 50 m Abstand wird einfach die eigene Position verwendet
+  (`ui/report/ReportPlacement.kt`). Die Fahrsperre gilt unverändert (Button und „Hier melden“).
+  Am Handy geprüft: Nadel sitzt auf der eigenen Position, Verschieben zeigt die Entfernung.
 - Detail-Sheet: Typ, „vor X Min.“, Entfernung, Melder, Text, Foto, Anzahl „Noch da“/„Weg“, große
   Buttons „👍 Noch da“ / „👋 Weg“ (nur im Stillstand/Beifahrer), eigene Meldung löschen,
   „Meldung als Missbrauch melden“.

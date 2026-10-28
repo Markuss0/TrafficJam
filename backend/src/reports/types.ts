@@ -52,9 +52,14 @@ export interface TrafficReport {
   myVote: TrafficReportVote | null;
 }
 
+/** A report may be placed on the map at most this far from the reporter. */
+export const MAX_REPORT_PLACEMENT_METERS = 2_000;
+
 export interface CreateTrafficReportInput {
   type: TrafficReportType;
   text: string | null;
+  /** Chosen place on the map; without it the reporter's own position is used. */
+  position?: { latitude: number; longitude: number };
 }
 
 export interface TrafficReportOperations {
@@ -75,6 +80,9 @@ export interface TrafficReportOperations {
 
 /** Reporting needs a current position of the reporter. */
 export class LocationRequiredError extends Error {}
+
+/** The chosen place is further than MAX_REPORT_PLACEMENT_METERS from the reporter. */
+export class ReportTooFarError extends Error {}
 
 /** The uploaded file is not a usable JPEG. */
 export class InvalidPhotoError extends Error {}

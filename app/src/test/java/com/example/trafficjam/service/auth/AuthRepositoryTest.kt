@@ -154,7 +154,8 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
     override suspend fun createTrafficReport(
         accessToken: String,
         type: com.example.trafficjam.model.report.TrafficReportType,
-        text: String?
+        text: String?,
+        place: com.example.trafficjam.model.GeoPosition?
     ) = throw UnsupportedOperationException()
     override suspend fun uploadTrafficReportPhoto(accessToken: String, reportId: String, jpeg: ByteArray) =
         throw UnsupportedOperationException()

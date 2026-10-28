@@ -995,6 +995,23 @@ test("POST /traffic-reports validates the type and text", async () => {
   }
 });
 
+test("POST /traffic-reports forwards a chosen map position and rejects half or invalid ones", async () => {
+  const placed = await fetch(`${baseUrl}/traffic-reports`, {
+    method: "POST", headers: authHeaders, body: JSON.stringify({ type: "hazard", latitude: 47.3, longitude: 16.21 })
+  });
+  assert.equal(placed.status, 201);
+  assert.deepEqual(reportCalls.at(-1), {
+    method: "create", args: [{ type: "hazard", text: null, position: { latitude: 47.3, longitude: 16.21 } }]
+  });
+
+  for (const body of [{ latitude: 47.3 }, { latitude: "47", longitude: 16 }, { latitude: 91, longitude: 16 }]) {
+    const response = await fetch(`${baseUrl}/traffic-reports`, {
+      method: "POST", headers: authHeaders, body: JSON.stringify({ type: "hazard", ...body })
+    });
+    assert.equal(response.status, 400);
+  }
+});
+
 test("POST /traffic-reports needs a current location", async () => {
   reportLocationMissing = true;
   try {

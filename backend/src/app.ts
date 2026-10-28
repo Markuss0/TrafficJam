@@ -33,6 +33,7 @@ import {
   InvalidPhotoError,
   isTrafficReportType,
   LocationRequiredError,
+  ReportTooFarError,
   MAX_REPORT_TEXT_LENGTH,
   TRAFFIC_REPORT_TYPES
 } from "./reports/types.js";
@@ -122,6 +123,8 @@ export function createApp(dependencies: AppDependencies = {}): Server {
         sendJson(response, 403, { error: "You are not a member of this jam group" });
       } else if (error instanceof LocationRequiredError) {
         sendJson(response, 409, { error: "Current location required", code: "location_required" });
+      } else if (error instanceof ReportTooFarError) {
+        sendJson(response, 400, { error: "Report place is too far from your position", code: "report_too_far" });
       } else if (error instanceof InvalidPhotoError) {
         sendJson(response, 400, { error: error.message });
       } else if (error instanceof WrongPasswordError) {
@@ -704,7 +707,13 @@ function validateTrafficReportInput(value: unknown): CreateTrafficReportInput {
     }
     text = body.text.trim() || null;
   }
-  return { type: body.type, text };
+  if (body.latitude === undefined && body.longitude === undefined) return { type: body.type, text };
+  const { latitude, longitude } = body;
+  if (typeof latitude !== "number" || typeof longitude !== "number" || !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+    throw new RequestError(400, "latitude and longitude must be given together as valid coordinates");
+  }
+  return { type: body.type, text, position: { latitude, longitude } };
 }
 
 function clientIdentifier(request: IncomingMessage): string {

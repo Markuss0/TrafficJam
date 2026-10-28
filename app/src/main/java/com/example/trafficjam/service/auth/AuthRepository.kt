@@ -1,5 +1,6 @@
 package com.example.trafficjam.service.auth
 
+import com.example.trafficjam.model.GeoPosition
 import com.example.trafficjam.model.auth.AuthResponse
 import com.example.trafficjam.model.auth.LoginRequest
 import com.example.trafficjam.model.auth.ProfileResponse
@@ -140,8 +141,8 @@ class AuthRepository(
 
     suspend fun getTrafficReports(): List<TrafficReport> = withStoredToken(remote::getTrafficReports)
 
-    suspend fun createTrafficReport(type: TrafficReportType, text: String?): TrafficReport =
-        withStoredToken { token -> remote.createTrafficReport(token, type, text) }
+    suspend fun createTrafficReport(type: TrafficReportType, text: String?, place: GeoPosition? = null): TrafficReport =
+        withStoredToken { token -> remote.createTrafficReport(token, type, text, place) }
 
     suspend fun uploadTrafficReportPhoto(reportId: String, jpeg: ByteArray): TrafficReport =
         withStoredToken { token -> remote.uploadTrafficReportPhoto(token, reportId, jpeg) }

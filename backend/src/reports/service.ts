@@ -1,7 +1,7 @@
 import type { Pool } from "pg";
 import type { AuthOperations } from "../auth/types.js";
 import { InvalidTargetError, NotFoundError, type ReportInput } from "../chat/types.js";
-import { coarse } from "../jams/cluster.js";
+import { coarse, distanceMeters } from "../jams/cluster.js";
 import { TrafficReportRateLimiter } from "../rate-limit.js";
 import type { RealtimeEventBus } from "../realtime/events.js";
 import { MAX_PHOTO_EDGE_PIXELS, stripJpegMetadata } from "./photo.js";
@@ -10,7 +10,9 @@ import {
   type CreateTrafficReportInput,
   InvalidPhotoError,
   LocationRequiredError,
+  MAX_REPORT_PLACEMENT_METERS,
   REPORT_LIFETIME_MINUTES,
+  ReportTooFarError,
   type TrafficReport,
   type TrafficReportOperations,
   type TrafficReportType,
@@ -100,10 +102,15 @@ export class TrafficReportService implements TrafficReportOperations {
     );
     const position = own.rows[0];
     if (!position) throw new LocationRequiredError("No current location");
+    const place = input.position ?? position;
+    if (input.position && distanceMeters(position, input.position) > MAX_REPORT_PLACEMENT_METERS) {
+      throw new ReportTooFarError("Report place is too far away");
+    }
     this.rateLimiter.checkReport(user.id);
+    // The direction stays the reporter's driving direction, also for a moved pin.
     const bearing = position.bearing_degrees === null ? null : Math.round(position.bearing_degrees / 10) * 10 % 360;
-    const latitude = coarse(position.latitude);
-    const longitude = coarse(position.longitude);
+    const latitude = coarse(place.latitude);
+    const longitude = coarse(place.longitude);
     const inserted = await this.pool.query<{ id: string }>(
       `INSERT INTO traffic_reports (reporter_user_id, type, position, bearing_degrees, text, expires_at)
        VALUES ($1, $2, ST_SetSRID(ST_MakePoint($3, $4), 4326)::geography, $5, $6, now() + make_interval(mins => $7))

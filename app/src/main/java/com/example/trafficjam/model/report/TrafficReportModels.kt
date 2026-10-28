@@ -43,7 +43,13 @@ data class TrafficReportsResponse(val reports: List<TrafficReport>)
 
 data class TrafficReportResponse(val report: TrafficReport?)
 
-data class CreateTrafficReportRequest(val type: String, val text: String?)
+/** Without latitude/longitude the server uses the reporter's own position. */
+data class CreateTrafficReportRequest(
+    val type: String,
+    val text: String?,
+    val latitude: Double? = null,
+    val longitude: Double? = null
+)
 
 data class TrafficReportVoteRequest(val vote: String)
 
