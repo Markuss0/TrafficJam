@@ -1,0 +1,43 @@
+# Traffic Jam – To-do-Liste
+
+Stand: 28.10.2026. Neue Ideen bitte einfach unten anhängen. Erledigtes mit `[x]` abhaken.
+
+## Als Nächstes (vereinbarte Reihenfolge)
+
+- [ ] **Mehrsprachigkeit:** alle App-Texte in `strings.xml`, Deutsch als Basis, dann Englisch,
+      Italienisch, Ungarisch, Slowenisch, Kroatisch, Tschechisch, Polnisch, Türkisch
+      (maschinell übersetzt, von Muttersprachlern prüfen lassen). Server-Fehler als Codes,
+      Texte in der App. Meldungstypen und Kennzeichen-Duell mitübersetzen.
+- [ ] **App-Sprache wählbar** im Tab „Ich“ (Standard: Handy-Sprache, auch in den
+      Android-Einstellungen sichtbar).
+- [ ] **Profilfeld „Ich spreche“:** mehrere Sprachen (bis 6), im Fahrer-Fenster als Kürzel
+      (z. B. DE EN HR).
+- [ ] **Android Auto ausschalten** (nur Handy-Version).
+- [ ] **Kein Firebase:** Nachrichten nur bei offener App.
+- [ ] **Bestätigungs-Mail und „Passwort vergessen“** (SMTP über Env-Variablen, später
+      World4You-SMTP).
+- [ ] **Railway-Deployment** vorbereiten (Schritt-für-Schritt-Anleitung für George).
+
+## Für George zu erledigen
+
+- [ ] Anthropic-API-Schlüssel in `backend/.env` hinter `ANTHROPIC_API_KEY=` eintragen und den
+      Server neu starten. Dann versteht die Sprach-Meldung ganze Sätze.
+- [ ] Sprach-Meldung und Funk einmal echt im Auto ausprobieren.
+
+## Ideen für später
+
+### Funk
+- [ ] Echte CB-Frequenzen als Anzeige (z. B. „Kanal 19 · 27,185 MHz“).
+- [ ] Sprechen über eine Bluetooth-Taste am Lenkrad bzw. Headset-Taste.
+- [ ] Trucker-Kanäle beim Start vorschlagen (z. B. „Trucker A2“).
+- [ ] Funk im Hintergrund (passt aktuell nicht zu „nur bei offener App“).
+
+### Für Trucker
+- [ ] Hinweise auf Rastplätze und Lkw-Parkplätze.
+
+### Meldungen und Fotos
+- [ ] Foto im Stau erlauben, wenn man sehr langsam ist, und erst bei echter Fahrt sperren
+      (Entscheidung offen, Sicherheit beachten).
+
+### KI
+- [ ] Zusammenfassung des Gruppen-Chats per KI („Was ist im Stau los?“).
