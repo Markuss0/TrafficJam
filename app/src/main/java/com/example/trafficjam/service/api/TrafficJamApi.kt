@@ -237,6 +237,12 @@ internal interface TrafficJamApi {
         @Body request: CreateTrafficReportRequest
     ): TrafficReportResponse
 
+    @POST("traffic-reports/voice")
+    suspend fun createVoiceReport(
+        @Header("Authorization") authorization: String,
+        @Body request: com.example.trafficjam.model.report.VoiceReportRequest
+    ): com.example.trafficjam.model.report.VoiceReportResponse
+
     @PUT("traffic-reports/{id}/photo")
     suspend fun uploadTrafficReportPhoto(
         @Header("Authorization") authorization: String,

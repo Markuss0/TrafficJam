@@ -144,6 +144,9 @@ class AuthRepository(
     suspend fun createTrafficReport(type: TrafficReportType, text: String?, place: GeoPosition? = null): TrafficReport =
         withStoredToken { token -> remote.createTrafficReport(token, type, text, place) }
 
+    suspend fun createVoiceReport(turns: List<String>) =
+        withStoredToken { token -> remote.createVoiceReport(token, turns) }
+
     suspend fun uploadTrafficReportPhoto(reportId: String, jpeg: ByteArray): TrafficReport =
         withStoredToken { token -> remote.uploadTrafficReportPhoto(token, reportId, jpeg) }
 

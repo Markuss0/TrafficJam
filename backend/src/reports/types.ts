@@ -62,8 +62,21 @@ export interface CreateTrafficReportInput {
   position?: { latitude: number; longitude: number };
 }
 
+export interface VoiceReportInput {
+  /** The driver's spoken answers of one report, oldest first (recognised on the phone). */
+  turns: string[];
+  position?: { latitude: number; longitude: number };
+}
+
+export type VoiceReportResult =
+  | { status: "created"; report: TrafficReport; language: string | null; source: "ai" | "keywords" }
+  /** Nothing stored; the app reads `question` out (or its own default question) and listens again. */
+  | { status: "unclear"; question: string | null; language: string | null };
+
 export interface TrafficReportOperations {
   createReport(accessToken: string, input: CreateTrafficReportInput): Promise<TrafficReport>;
+  /** Turns a spoken sentence into a report type (AI or keywords) and stores it like a normal report. */
+  createVoiceReport(accessToken: string, input: VoiceReportInput): Promise<VoiceReportResult>;
   /** Adds or replaces the photo of an own, fresh report (JPEG, already resized by the app). */
   attachPhoto(accessToken: string, reportId: string, jpeg: Buffer): Promise<TrafficReport>;
   listReports(accessToken: string): Promise<TrafficReport[]>;

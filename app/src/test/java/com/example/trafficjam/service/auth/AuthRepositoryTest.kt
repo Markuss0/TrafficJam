@@ -159,6 +159,8 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
     ) = throw UnsupportedOperationException()
     override suspend fun uploadTrafficReportPhoto(accessToken: String, reportId: String, jpeg: ByteArray) =
         throw UnsupportedOperationException()
+    override suspend fun createVoiceReport(accessToken: String, turns: List<String>) =
+        throw UnsupportedOperationException()
     override suspend fun getTrafficReportPhoto(accessToken: String, reportId: String) = ByteArray(0)
     override suspend fun voteTrafficReport(accessToken: String, reportId: String, stillThere: Boolean) = null
     override suspend fun deleteTrafficReport(accessToken: String, reportId: String) = Unit

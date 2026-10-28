@@ -51,6 +51,17 @@ data class CreateTrafficReportRequest(
     val longitude: Double? = null
 )
 
+/** Spoken answers of one report, oldest first; the server finds the type (AI or keywords). */
+data class VoiceReportRequest(val turns: List<String>)
+
+/** "created" with the stored report, or "unclear" with an optional follow-up question to read out. */
+data class VoiceReportResponse(
+    val status: String,
+    val report: TrafficReport? = null,
+    val question: String? = null,
+    val language: String? = null
+)
+
 data class TrafficReportVoteRequest(val vote: String)
 
 data class TrafficReportAbuseRequest(val reason: String)

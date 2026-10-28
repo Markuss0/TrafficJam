@@ -52,6 +52,31 @@
   „Meldung als Missbrauch melden“.
 - Aktualisierung: alle 20 s und sofort bei `traffic-report:changed`.
 
+## Meldung per Sprache (28.10.)
+
+- App: blauer Mikrofon-Knopf über dem Melden-Button, auch während der Fahrt (nur ein Tipp, dann
+  sprechen). Spracherkennung des Handys (`RecognizerIntent`, Gerätesprache, keine
+  Mikrofon-Berechtigung nötig). Antwort wird vorgelesen (`SpokenFeedback`, TextToSpeech in der
+  Sprache der Antwort). Bei „unklar“ liest die App die Rückfrage vor und hört wieder zu, höchstens
+  3 Antworten pro Meldung (`ui/report/VoiceReport.kt`).
+- Server: `POST /traffic-reports/voice` `{ turns: [..] }` (1–3 Sätze, je max. 300 Zeichen,
+  optional `latitude`/`longitude` wie bei normalen Meldungen). Antwort 201
+  `{ status: "created", report, language, source }` oder 200
+  `{ status: "unclear", question, language }` (nichts gespeichert).
+- Erkennung (`backend/src/reports/voice-classifier.ts`): Hauptweg Claude Haiku 5.5
+  (`claude-haiku-5-5`, offizielles SDK `@anthropic-ai/sdk`, structured output per JSON-Schema,
+  effort low). Die KI bekommt nur die gesprochenen Sätze (keine Position, kein Name, keine ID) und
+  liefert Typ-Code (6 Typen oder `unclear`), Sprache (ISO 639-1), kurze Beschreibung und
+  Ortshinweis in der gesprochenen Sprache sowie bei Unklarheit eine Rückfrage. Gespeichert werden
+  Typ-Code und Text „Beschreibung – Ortshinweis“ im Original (max. 140 Zeichen).
+- Ohne `ANTHROPIC_API_KEY` in `backend/.env` (Zeile ist leer vorbereitet) oder bei API-Fehlern:
+  Stichwort-Erkennung de/en/tr/hr-bs-sr/hu/it/sl/cs/pl. „Stau“ + ein genauerer Typ ergibt den
+  genaueren Typ, sonst bei mehreren Treffern Rückfrage statt raten. Der Server meldet beim Start,
+  welcher Weg aktiv ist (der Schlüssel selbst wird nie ausgegeben).
+- Rate-Limit: 10 Sprach-Erkennungen / 10 Min. pro Nutzer, dazu das normale Meldungs-Limit.
+- Am Handy geprüft: Knopf öffnet die Google-Spracheingabe „Was möchtest du melden?“ auf Deutsch
+  (Österreich). Ein echter gesprochener Test steht noch aus.
+
 ## Testen
 
 1. Server läuft (`TrafficJam Server starten.bat`), `npm.cmd run dev:jam-seed` läuft.

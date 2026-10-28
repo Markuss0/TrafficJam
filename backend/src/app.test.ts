@@ -315,6 +315,11 @@ const reports: TrafficReportOperations = {
     if (reportLocationMissing) throw new LocationRequiredError("no location");
     return { ...sampleReport, type: input.type, text: input.text };
   },
+  async createVoiceReport(_token, input) {
+    reportCalls.push({ method: "voice", args: [input] });
+    if (input.turns.at(-1) === "hmm") return { status: "unclear", question: "Was ist passiert?", language: "de" };
+    return { status: "created", report: { ...sampleReport, type: "accident" }, language: "de", source: "keywords" };
+  },
   async attachPhoto(_token, id, jpeg) {
     reportCalls.push({ method: "photo", args: [id, jpeg.length] });
     return { ...sampleReport, hasPhoto: true };
@@ -1007,6 +1012,31 @@ test("POST /traffic-reports forwards a chosen map position and rejects half or i
   for (const body of [{ latitude: 47.3 }, { latitude: "47", longitude: 16 }, { latitude: 91, longitude: 16 }]) {
     const response = await fetch(`${baseUrl}/traffic-reports`, {
       method: "POST", headers: authHeaders, body: JSON.stringify({ type: "hazard", ...body })
+    });
+    assert.equal(response.status, 400);
+  }
+});
+
+test("POST /traffic-reports/voice creates a report or returns the follow-up question", async () => {
+  const created = await fetch(`${baseUrl}/traffic-reports/voice`, {
+    method: "POST", headers: authHeaders,
+    body: JSON.stringify({ turns: ["Unfall auf der rechten Spur"], latitude: 47.3, longitude: 16.2 })
+  });
+  assert.equal(created.status, 201);
+  assert.equal((await created.json() as { status: string }).status, "created");
+  assert.deepEqual(reportCalls.at(-1), {
+    method: "voice", args: [{ turns: ["Unfall auf der rechten Spur"], position: { latitude: 47.3, longitude: 16.2 } }]
+  });
+
+  const unclear = await fetch(`${baseUrl}/traffic-reports/voice`, {
+    method: "POST", headers: authHeaders, body: JSON.stringify({ transcript: "hmm" })
+  });
+  assert.equal(unclear.status, 200);
+  assert.deepEqual(await unclear.json(), { status: "unclear", question: "Was ist passiert?", language: "de" });
+
+  for (const body of [{ turns: [] }, { turns: ["a", "b", "c", "d"] }, { turns: ["  "] }, { transcript: 5 }]) {
+    const response = await fetch(`${baseUrl}/traffic-reports/voice`, {
+      method: "POST", headers: authHeaders, body: JSON.stringify(body)
     });
     assert.equal(response.status, 400);
   }

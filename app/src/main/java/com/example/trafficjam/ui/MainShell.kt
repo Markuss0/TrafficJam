@@ -342,6 +342,9 @@ internal fun MainShell(
             onCreateReport = { type, text, place ->
                 authRepository.createTrafficReport(type, text, place).also { reportReloadKey++ }
             },
+            onCreateVoiceReport = { turns ->
+                authRepository.createVoiceReport(turns).also { reportReloadKey++ }
+            },
             onUploadReportPhoto = { reportId, jpeg ->
                 authRepository.uploadTrafficReportPhoto(reportId, jpeg)
                 reportReloadKey++

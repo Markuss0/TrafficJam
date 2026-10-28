@@ -28,6 +28,9 @@ const gameService = new GameService(pool, authService, realtimeEvents);
 const jamService = new JamService(pool, authService, realtimeEvents, voiceStore);
 const reportPhotoStore = new ReportPhotoStore();
 const trafficReportService = new TrafficReportService(pool, authService, realtimeEvents, reportPhotoStore);
+console.log(trafficReportService.voiceUsesAi
+  ? "Voice reports: AI classification (Claude Haiku) enabled"
+  : "Voice reports: no ANTHROPIC_API_KEY, using keyword matching");
 const privacyService = new PrivacyService(pool, authService, voiceStore, reportPhotoStore);
 const server = createApp({
   auth: authService, chat: chatService, games: gameService, jams: jamService, reports: trafficReportService,

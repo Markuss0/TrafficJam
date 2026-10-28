@@ -92,6 +92,10 @@ interface AuthRemoteDataSource {
         place: GeoPosition? = null
     ): TrafficReport
     suspend fun uploadTrafficReportPhoto(accessToken: String, reportId: String, jpeg: ByteArray): TrafficReport
+    suspend fun createVoiceReport(
+        accessToken: String,
+        turns: List<String>
+    ): com.example.trafficjam.model.report.VoiceReportResponse
     suspend fun getTrafficReportPhoto(accessToken: String, reportId: String): ByteArray
     /** Returns null when the report disappeared because of "Weg" votes. */
     suspend fun voteTrafficReport(accessToken: String, reportId: String, stillThere: Boolean): TrafficReport?
@@ -295,6 +299,12 @@ class AuthApiClient private constructor(
             CreateTrafficReportRequest(type.apiValue, text, place?.latitude, place?.longitude)
         )
             .requireReport()
+
+    override suspend fun createVoiceReport(accessToken: String, turns: List<String>) =
+        api.createVoiceReport(
+            authorizationHeader(accessToken),
+            com.example.trafficjam.model.report.VoiceReportRequest(turns)
+        )
 
     override suspend fun uploadTrafficReportPhoto(accessToken: String, reportId: String, jpeg: ByteArray): TrafficReport =
         api.uploadTrafficReportPhoto(

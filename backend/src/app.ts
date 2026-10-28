@@ -29,6 +29,7 @@ import { AuthRateLimiter, MessagingRateLimiter, RateLimitExceededError } from ".
 import { MAX_PHOTO_BYTES } from "./reports/photo.js";
 import {
   type CreateTrafficReportInput,
+  type VoiceReportInput,
   type TrafficReportOperations,
   InvalidPhotoError,
   isTrafficReportType,
@@ -634,6 +635,14 @@ async function routeTrafficReportRequest(
     return true;
   }
 
+  if (path === "/traffic-reports/voice" && request.method === "POST") {
+    const token = requireAccessToken(request);
+    const input = validateVoiceReportInput(await readJsonBody(request));
+    const result = await requireReportService(dependencies).createVoiceReport(token, input);
+    sendJson(response, result.status === "created" ? 201 : 200, result, true);
+    return true;
+  }
+
   if (path === "/traffic-reports" && request.method === "POST") {
     const token = requireAccessToken(request);
     const input = validateTrafficReportInput(await readJsonBody(request));
@@ -693,6 +702,17 @@ async function routeTrafficReportRequest(
     default:
       return false;
   }
+}
+
+function validateVoiceReportInput(value: unknown): VoiceReportInput {
+  const body = requireObject(value);
+  const turns = Array.isArray(body.turns) ? body.turns : [body.transcript];
+  if (turns.length === 0 || turns.length > 3 || !turns.every((turn) => typeof turn === "string" && turn.trim())) {
+    throw new RequestError(400, "turns must contain 1 to 3 spoken sentences");
+  }
+  const cleaned = (turns as string[]).map((turn) => turn.replace(/[\p{Cc}\p{Cf}]/gu, " ").trim().slice(0, 300));
+  const placed = validateTrafficReportInput({ type: "other", latitude: body.latitude, longitude: body.longitude });
+  return { turns: cleaned, ...(placed.position ? { position: placed.position } : {}) };
 }
 
 function validateTrafficReportInput(value: unknown): CreateTrafficReportInput {

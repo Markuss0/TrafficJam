@@ -16,8 +16,11 @@ import {
   type TrafficReport,
   type TrafficReportOperations,
   type TrafficReportType,
-  type TrafficReportVote
+  type TrafficReportVote,
+  type VoiceReportInput,
+  type VoiceReportResult
 } from "./types.js";
+import { MAX_TRANSCRIPT_LENGTH, VoiceReportClassifier } from "./voice-classifier.js";
 
 /** A report is removed when this many drivers say "Weg" (and they outnumber "Noch da"). */
 const GONE_VOTES_TO_REMOVE = 2;
@@ -89,8 +92,30 @@ export class TrafficReportService implements TrafficReportOperations {
     private readonly auth: AuthOperations,
     private readonly realtimeEvents?: RealtimeEventBus,
     private readonly photoStore: ReportPhotoStore = new ReportPhotoStore(),
-    private readonly rateLimiter: TrafficReportRateLimiter = new TrafficReportRateLimiter()
+    private readonly rateLimiter: TrafficReportRateLimiter = new TrafficReportRateLimiter(),
+    private readonly voiceClassifier: VoiceReportClassifier = new VoiceReportClassifier()
   ) {}
+
+  get voiceUsesAi(): boolean {
+    return this.voiceClassifier.usesAi;
+  }
+
+  async createVoiceReport(accessToken: string, input: VoiceReportInput): Promise<VoiceReportResult> {
+    const user = await this.auth.getProfile(accessToken);
+    const result = await this.voiceClassifier.classify(user.id, input.turns);
+    if (!result.type) return { status: "unclear", question: result.question, language: result.language };
+    // Stored as said: the AI summary (with the place hint) in the spoken language, else the last sentence.
+    const text = (result.summary
+      ? [result.summary, result.locationHint].filter(Boolean).join(" – ")
+      : input.turns.at(-1) ?? ""
+    ).slice(0, MAX_TRANSCRIPT_LENGTH).trim() || null;
+    const report = await this.createReport(accessToken, {
+      type: result.type,
+      text,
+      ...(input.position ? { position: input.position } : {})
+    });
+    return { status: "created", report, language: result.language, source: result.source };
+  }
 
   async createReport(accessToken: string, input: CreateTrafficReportInput): Promise<TrafficReport> {
     const user = await this.auth.getProfile(accessToken);
