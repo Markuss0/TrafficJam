@@ -42,7 +42,9 @@ import com.example.trafficjam.model.radio.normalizeRadioChannel
 import com.example.trafficjam.model.radio.radioChannelLabel
 import com.example.trafficjam.service.radio.RadioPlayer
 import com.example.trafficjam.service.voice.VoiceRecording
+import com.example.trafficjam.R
 import com.example.trafficjam.ui.components.HoldToTalkButton
+import com.example.trafficjam.ui.components.TjIcon
 import com.example.trafficjam.ui.theme.TrafficJamTheme
 
 /**
@@ -79,7 +81,10 @@ fun RadioSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 16.dp)
         ) {
-            Text("📻 Funk", style = MaterialTheme.typography.titleLarge)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TjIcon(R.drawable.ic_cb_mic, colors.accent, size = 28.dp)
+                Text("Funk", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp))
+            }
             Text(
                 if (channel == null) "Funk ist aus. Wähle einen Kanal."
                 else "${radioChannelLabel(channel)} · ${status.listeners} hören in deiner Nähe",
@@ -101,7 +106,7 @@ fun RadioSheet(
                     large = true,
                     enabled = !sending,
                     maxDurationMs = MAX_TRANSMISSION_MS,
-                    idleLabel = "📻 Halten zum Funken (max. 20 s)",
+                    idleLabel = "Halten zum Funken (max. 20 s)",
                     modifier = Modifier.fillMaxWidth().padding(top = 14.dp)
                 )
                 TextButton(onClick = { onSelectChannel(null) }, modifier = Modifier.align(Alignment.End)) {
@@ -223,12 +228,15 @@ fun RadioNowPlayingBanner(groupNames: Map<String, String>, modifier: Modifier = 
         contentColor = colors.panel,
         modifier = modifier
     ) {
-        Text(
-            "📻 $where · ${transmission.senderName} spricht",
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+            TjIcon(R.drawable.ic_cb_mic, colors.panel, size = 20.dp)
+            Text(
+                "$where · ${transmission.senderName} spricht",
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 6.dp)
+            )
+        }
     }
 }
 
@@ -247,7 +255,7 @@ fun GroupRadioBar(groupId: String, sending: Boolean, onTransmit: (VoiceRecording
             large = false,
             enabled = !sending,
             maxDurationMs = MAX_TRANSMISSION_MS,
-            smallIcon = "📻"
+            smallIconRes = R.drawable.ic_cb_mic
         )
         Text(
             "Gruppenfunk: halten und sprechen",

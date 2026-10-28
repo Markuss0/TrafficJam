@@ -67,7 +67,8 @@ fun HoldToTalkButton(
     modifier: Modifier = Modifier,
     maxDurationMs: Int = VoiceRecorder.MAX_DURATION_MS,
     idleLabel: String = "🎤 Gedrückt halten zum Sprechen",
-    smallIcon: String = "🎤"
+    smallIcon: String = "🎤",
+    @androidx.annotation.DrawableRes smallIconRes: Int? = null
 ) {
     val context = LocalContext.current
     val colors = TrafficJamTheme.colors
@@ -153,7 +154,9 @@ fun HoldToTalkButton(
                     .background(if (recording) colors.danger else colors.panel2)
                     .then(pressModifier)
             ) {
-                Text(
+                if (!recording && smallIconRes != null) {
+                    TjIcon(smallIconRes, colors.accent, size = 26.dp)
+                } else Text(
                     if (recording) formatVoiceDuration(elapsedMs) else smallIcon,
                     color = if (recording) Color.White else colors.text,
                     fontFamily = if (recording) OverpassMono else null,
