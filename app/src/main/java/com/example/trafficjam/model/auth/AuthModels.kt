@@ -15,6 +15,7 @@ data class LoginRequest(
 data class UpdateProfileRequest(
     val username: String? = null,
     val nickname: String? = null,
+    val spokenLanguages: List<String>? = null,
     val visibilityEnabled: Boolean? = null,
     val nearbyRadiusMeters: Int? = null,
     val chatRequestsEnabled: Boolean? = null,
@@ -38,7 +39,9 @@ data class UserProfile(
     /** Set while muted after strikes (ISO time). */
     val mutedUntil: String? = null,
     /** Admins review reported drivers. */
-    val isAdmin: Boolean = false
+    val isAdmin: Boolean = false,
+    /** "Ich spreche": ISO 639-1 codes. */
+    val spokenLanguages: List<String>? = null
 )
 
 /** Nickname if set, otherwise the username. */

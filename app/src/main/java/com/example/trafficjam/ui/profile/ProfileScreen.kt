@@ -51,6 +51,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.example.trafficjam.R
 import com.example.trafficjam.model.auth.UpdateProfileRequest
 import com.example.trafficjam.model.auth.UserProfile
 import com.example.trafficjam.model.auth.displayName
@@ -339,6 +340,15 @@ fun ProfileScreen(
         }
 
         errorMessage?.let { Text(it, color = colors.danger) }
+
+        PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
+            LanguageSection(
+                spokenLanguages = profile.spokenLanguages.orEmpty(),
+                onSpokenLanguagesChange = { languages ->
+                    save(UpdateProfileRequest(spokenLanguages = languages), context.getString(R.string.spoken_save_failed))
+                }
+            )
+        }
 
         if (profile.isAdmin && onOpenAdmin != null) {
             OutlinedButton(onClick = onOpenAdmin, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {

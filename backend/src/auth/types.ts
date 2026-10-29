@@ -26,6 +26,8 @@ export interface AuthenticatedUser {
   statusText: string | null;
   /** Set while the user is muted after strikes (ISO time). */
   mutedUntil: string | null;
+  /** ISO 639-1 codes, at most 6 ("Ich spreche"). */
+  spokenLanguages: string[];
 }
 
 export interface AuthResult {
@@ -38,6 +40,7 @@ export interface UpdateProfileInput {
   username?: string;
   /** null clears the nickname. */
   nickname?: string | null;
+  spokenLanguages?: string[];
   visibilityEnabled?: boolean;
   nearbyRadiusMeters?: number;
   chatRequestsEnabled?: boolean;
@@ -76,6 +79,7 @@ export interface NearbyDriver {
   car: string | null;
   plateDistrict: string | null;
   statusText: string | null;
+  spokenLanguages: string[];
   updatedAt: string;
 }
 

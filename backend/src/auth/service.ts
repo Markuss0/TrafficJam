@@ -33,6 +33,7 @@ interface UserRow {
   password_hash: string;
   username: string;
   nickname: string | null;
+  spoken_languages: string[];
   visibility_enabled: boolean;
   nearby_radius_meters: number;
   chat_requests_enabled: boolean;
@@ -43,7 +44,7 @@ interface UserRow {
   banned_at: Date | null;
 }
 
-const PROFILE_COLUMNS = `p.username, p.nickname, p.visibility_enabled, p.nearby_radius_meters,
+const PROFILE_COLUMNS = `p.username, p.nickname, p.spoken_languages, p.visibility_enabled, p.nearby_radius_meters,
   p.chat_requests_enabled, p.car, p.plate_district, p.status_text,
   (SELECT mu.muted_until FROM users mu WHERE mu.id = p.user_id) AS muted_until,
   (SELECT bu.banned_at FROM users bu WHERE bu.id = p.user_id) AS banned_at`;
@@ -142,6 +143,7 @@ export class AuthService implements AuthOperations {
              plate_district = CASE WHEN $8::boolean THEN $9 ELSE p.plate_district END,
              status_text = CASE WHEN $10::boolean THEN $11 ELSE p.status_text END,
              nickname = CASE WHEN $12::boolean THEN $13 ELSE p.nickname END,
+             spoken_languages = COALESCE($14::varchar(2)[], p.spoken_languages),
              updated_at = now()
          FROM users u
          WHERE p.user_id = $1 AND u.id = p.user_id
@@ -152,7 +154,8 @@ export class AuthService implements AuthOperations {
           input.car !== undefined, input.car ?? null,
           input.plateDistrict !== undefined, input.plateDistrict ?? null,
           input.statusText !== undefined, input.statusText ?? null,
-          input.nickname !== undefined, input.nickname ?? null
+          input.nickname !== undefined, input.nickname ?? null,
+          input.spokenLanguages ?? null
         ]
       );
       const updated = result.rows[0];
@@ -264,6 +267,7 @@ export class AuthService implements AuthOperations {
       car: string | null;
       plate_district: string | null;
       status_text: string | null;
+      spoken_languages: string[];
       updated_at: Date;
     }>(
       `SELECT p.user_id AS id,
@@ -284,7 +288,7 @@ export class AuthService implements AuthOperations {
               l.bearing_degrees::float8 AS bearing_degrees,
               l.motion_state,
               l.updated_at >= now() - interval '90 seconds' AS online,
-              p.chat_requests_enabled, p.car, p.plate_district, p.status_text,
+              p.chat_requests_enabled, p.car, p.plate_district, p.status_text, p.spoken_languages,
               l.updated_at
        FROM current_driver_locations own
        JOIN profiles own_profile ON own_profile.user_id = own.user_id
@@ -329,6 +333,7 @@ export class AuthService implements AuthOperations {
       car: row.car,
       plateDistrict: row.plate_district,
       statusText: row.status_text,
+      spokenLanguages: row.spoken_languages ?? [],
       updatedAt: row.updated_at.toISOString()
     }));
   }
@@ -479,6 +484,7 @@ function toAuthenticatedUser(user: UserRow): AuthenticatedUser {
     username: user.username,
     nickname: user.nickname,
     displayName: user.nickname ?? user.username,
+    spokenLanguages: user.spoken_languages ?? [],
     visibilityEnabled: user.visibility_enabled,
     nearbyRadiusMeters: user.nearby_radius_meters,
     chatRequestsEnabled: user.chat_requests_enabled,

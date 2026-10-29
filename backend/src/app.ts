@@ -978,6 +978,7 @@ function validateUpdateProfileInput(value: unknown): UpdateProfileInput {
   }
 
   if (body.nickname !== undefined) input.nickname = validateNickname(body.nickname);
+  if (body.spokenLanguages !== undefined) input.spokenLanguages = validateSpokenLanguages(body.spokenLanguages);
 
   if (body.visibilityEnabled !== undefined) {
     if (typeof body.visibilityEnabled !== "boolean") {
@@ -1015,6 +1016,16 @@ function validateUpdateProfileInput(value: unknown): UpdateProfileInput {
     throw new RequestError(400, "At least one profile field must be provided");
   }
   return input;
+}
+
+/** "Ich spreche": up to 6 distinct ISO 639-1 codes, lower case. An empty list clears it. */
+export function validateSpokenLanguages(value: unknown): string[] {
+  if (!Array.isArray(value) || !value.every((code) => typeof code === "string" && /^[a-zA-Z]{2}$/.test(code))) {
+    throw new RequestError(400, "spokenLanguages must be a list of two-letter language codes");
+  }
+  const codes = [...new Set((value as string[]).map((code) => code.toLowerCase()))];
+  if (codes.length > 6) throw new RequestError(400, "spokenLanguages may contain at most 6 languages");
+  return codes;
 }
 
 /**

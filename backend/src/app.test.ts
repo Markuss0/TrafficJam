@@ -39,7 +39,7 @@ const auth: AuthOperations = {
         displayName: input.username,
         visibilityEnabled: true,
         nearbyRadiusMeters: 500,
-        chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null, mutedUntil: null
+        chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null, mutedUntil: null, spokenLanguages: []
       },
       accessToken: "test-token",
       expiresAt: "2030-01-01T00:00:00.000Z"
@@ -55,7 +55,7 @@ const auth: AuthOperations = {
         displayName: "TestDriver",
         visibilityEnabled: true,
         nearbyRadiusMeters: 500,
-        chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null, mutedUntil: null
+        chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null, mutedUntil: null, spokenLanguages: []
       },
       accessToken: "test-token",
       expiresAt: "2030-01-01T00:00:00.000Z"
@@ -70,7 +70,7 @@ const auth: AuthOperations = {
       displayName: "TestDriver",
       visibilityEnabled: true,
       nearbyRadiusMeters: 500,
-        chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null, mutedUntil: null
+        chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null, mutedUntil: null, spokenLanguages: []
     };
   },
   async updateProfile(_token, input) {
@@ -86,7 +86,8 @@ const auth: AuthOperations = {
       car: input.car ?? null,
       plateDistrict: input.plateDistrict ?? null,
       statusText: input.statusText ?? null,
-      mutedUntil: null
+      mutedUntil: null,
+      spokenLanguages: input.spokenLanguages ?? []
     };
   },
   async getProfileImage() {
@@ -118,6 +119,7 @@ const auth: AuthOperations = {
       car: "VW Golf",
       plateDistrict: "W",
       statusText: null,
+      spokenLanguages: ["de", "en"],
       updatedAt: "2030-01-01T00:00:00.000Z"
     }];
   },
@@ -556,6 +558,20 @@ test("PATCH /me cleans the nickname, empty clears it and all car fields may stay
   assert.equal(clearedBody.user.plateDistrict, null);
 
   for (const nickname of ["L", "x".repeat(21), 42]) assert.equal((await patch({ nickname })).status, 400);
+});
+
+test("PATCH /me stores up to six spoken languages as lower-case codes", async () => {
+  const patch = (payload: object) => fetch(`${baseUrl}/me`, {
+    method: "PATCH",
+    headers: { authorization: `Bearer ${"a".repeat(43)}`, "content-type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  const ok = await patch({ spokenLanguages: ["DE", "en", "hr", "de"] });
+  assert.equal(ok.status, 200);
+  assert.deepEqual((await ok.json() as { user: { spokenLanguages: string[] } }).user.spokenLanguages, ["de", "en", "hr"]);
+  for (const spokenLanguages of [["deu"], ["a1"], ["de", "en", "hr", "it", "hu", "sl", "cs"], "de"]) {
+    assert.equal((await patch({ spokenLanguages })).status, 400);
+  }
 });
 
 test("GET /nearby-drivers returns only the service result", async () => {

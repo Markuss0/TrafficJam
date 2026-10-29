@@ -12,5 +12,7 @@ data class NearbyDriver(
     val chatRequestsEnabled: Boolean = true,
     val car: String? = null,
     val plateDistrict: String? = null,
-    val statusText: String? = null
+    val statusText: String? = null,
+    /** "Ich spreche": ISO 639-1 codes. */
+    val spokenLanguages: List<String> = emptyList()
 )

@@ -96,6 +96,15 @@ internal fun DriverSheet(
                     Modifier.weight(1f)
                 )
             }
+            if (driver.spokenLanguages.isNotEmpty()) {
+                Text(
+                    "${androidx.compose.ui.res.stringResource(com.example.trafficjam.R.string.driver_speaks)}: " +
+                        driver.spokenLanguages.joinToString(" ") { it.uppercase() },
+                    color = colors.muted,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+            }
             driver.statusText?.takeIf { it.isNotBlank() }?.let { status ->
                 Text(
                     "„$status“",
