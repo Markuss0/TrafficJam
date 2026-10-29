@@ -1,5 +1,7 @@
 package com.example.trafficjam.ui.report
 
+import com.example.trafficjam.R
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -98,7 +100,7 @@ fun CreateReportSheet(
             preparingPhoto = true
             error = null
             photo = runCatching { prepareReportPhoto(context, uri) }
-                .onFailure { error = "Das Foto konnte nicht verwendet werden." }
+                .onFailure { error = context.getString(R.string.report_photo_unusable) }
                 .getOrNull() ?: photo
             preparingPhoto = false
         }
@@ -125,7 +127,7 @@ fun CreateReportSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 16.dp)
         ) {
-            Text("Was möchtest du melden?", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.report_what), style = MaterialTheme.typography.titleMedium)
             Text(
                 placeNote,
                 color = colors.muted,
@@ -139,12 +141,12 @@ fun CreateReportSheet(
                 }
             }
 
-            Text("Foto (optional)", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 18.dp))
+            Text(stringResource(R.string.report_photo_optional), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 18.dp))
             if (preview != null) {
                 Box(Modifier.padding(top = 8.dp)) {
                     Image(
                         preview.asImageBitmap(),
-                        contentDescription = "Foto der Meldung",
+                        contentDescription = stringResource(R.string.report_photo_cd),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(14.dp))
                     )
@@ -166,14 +168,14 @@ fun CreateReportSheet(
                         },
                         enabled = !preparingPhoto,
                         modifier = Modifier.weight(1f)
-                    ) { Text("📷 Aufnehmen") }
+                    ) { Text(stringResource(R.string.report_camera)) }
                     OutlinedButton(
                         onClick = {
                             pickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         },
                         enabled = !preparingPhoto,
                         modifier = Modifier.weight(1f)
-                    ) { Text("🖼 Galerie") }
+                    ) { Text(stringResource(R.string.report_gallery)) }
                 }
                 if (preparingPhoto) {
                     CircularProgressIndicator(Modifier.padding(top = 8.dp).size(24.dp).align(Alignment.CenterHorizontally))
@@ -183,7 +185,7 @@ fun CreateReportSheet(
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it.take(MAX_TEXT_LENGTH) },
-                label = { Text("Kurze Info (optional)") },
+                label = { Text(stringResource(R.string.report_text_label)) },
                 supportingText = { Text("${text.length}/$MAX_TEXT_LENGTH") },
                 singleLine = false,
                 maxLines = 3,
@@ -203,7 +205,7 @@ fun CreateReportSheet(
                         } catch (failure: CancellationException) {
                             throw failure
                         } catch (failure: Exception) {
-                            error = reportErrorMessage(failure)
+                            error = context.getString(reportErrorMessage(failure))
                         } finally {
                             sending = false
                         }
@@ -214,7 +216,13 @@ fun CreateReportSheet(
                 colors = ButtonDefaults.buttonColors(containerColor = selected?.color ?: colors.accent),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(52.dp)
             ) {
-                Text(if (sending) "Wird gesendet …" else selected?.let { "${it.label} melden" } ?: "Typ auswählen")
+                Text(
+                    when {
+                        sending -> stringResource(R.string.report_sending)
+                        selected != null -> stringResource(R.string.report_send_type, stringResource(selected.labelRes))
+                        else -> stringResource(R.string.report_choose_type)
+                    }
+                )
             }
         }
     }
@@ -232,31 +240,31 @@ fun ReportPlacementPanel(
     val colors = TrafficJamTheme.colors
     Surface(shape = RoundedCornerShape(20.dp), color = colors.panel, shadowElevation = 6.dp, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
-            Text("Wo ist es?", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.report_where), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Karte verschieben, bis die Nadel an der richtigen Stelle ist (höchstens 2 km von dir).",
+                stringResource(R.string.report_where_hint),
                 color = colors.muted,
                 style = MaterialTheme.typography.bodySmall
             )
             Text(
                 when {
-                    !allowed -> "Zu weit weg – bitte näher an deine Position."
-                    distanceMeters == null || distanceMeters < 50 -> "📍 An deiner Position"
-                    else -> "📍 ca. ${formatDistance(distanceMeters.toInt())} von dir"
+                    !allowed -> stringResource(R.string.report_too_far)
+                    distanceMeters == null || distanceMeters < 50 -> stringResource(R.string.report_at_position)
+                    else -> stringResource(R.string.report_distance_from_you, formatDistance(distanceMeters.toInt()))
                 },
                 color = if (allowed) MaterialTheme.colorScheme.onSurface else colors.danger,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 8.dp)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 12.dp)) {
-                OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f).height(50.dp)) { Text("Abbrechen") }
+                OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f).height(50.dp)) { Text(stringResource(R.string.common_cancel)) }
                 Button(
                     onClick = onConfirm,
                     enabled = allowed,
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = colors.warning),
                     modifier = Modifier.weight(1f).height(50.dp)
-                ) { Text("Hier melden") }
+                ) { Text(stringResource(R.string.report_here)) }
             }
         }
     }
@@ -279,7 +287,7 @@ private fun TypeTile(type: TrafficReportType, selected: Boolean, modifier: Modif
             modifier = Modifier.padding(6.dp)
         ) {
             Text(type.emoji, fontSize = 30.sp)
-            Text(type.label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            Text(stringResource(type.labelRes), style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
     }
 }
@@ -330,13 +338,13 @@ fun ReportDetailSheet(
                     modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(type.color)
                 ) { Text(type.emoji, fontSize = 26.sp) }
                 Column(Modifier.padding(start = 12.dp)) {
-                    Text(type.label, style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(type.labelRes), style = MaterialTheme.typography.titleMedium)
                     Text(
                         listOfNotNull(
-                            "vor ${minutesSince(report.createdAt)} Min.",
-                            report.distanceMeters?.let { "ca. ${formatDistance(it.coerceAtLeast(100))}" },
-                            if (report.mine) "von dir" else "von ${report.reporterUsername}",
-                            "Gegenrichtung".takeIf { !report.sameDirection }
+                            stringResource(R.string.report_minutes_ago, minutesSince(report.createdAt).toInt()),
+                            report.distanceMeters?.let { stringResource(R.string.report_about_distance, formatDistance(it.coerceAtLeast(100))) },
+                            if (report.mine) stringResource(R.string.report_by_you) else stringResource(R.string.report_by, report.reporterUsername),
+                            stringResource(R.string.report_opposite).takeIf { !report.sameDirection }
                         ).joinToString(" · "),
                         color = colors.muted,
                         style = MaterialTheme.typography.bodySmall
@@ -360,17 +368,17 @@ fun ReportDetailSheet(
                     when {
                         bitmap != null -> Image(
                             bitmap.asImageBitmap(),
-                            contentDescription = "Foto der Meldung",
+                            contentDescription = stringResource(R.string.report_photo_cd),
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        photoFailed -> Text("Foto konnte nicht geladen werden.", color = colors.muted)
+                        photoFailed -> Text(stringResource(R.string.report_photo_load_failed), color = colors.muted)
                         else -> CircularProgressIndicator(Modifier.size(28.dp))
                     }
                 }
             }
             Text(
-                "👍 ${report.confirmations} noch da · 👋 ${report.goneVotes} weg",
+                stringResource(R.string.report_votes, report.confirmations, report.goneVotes),
                 color = colors.muted,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 14.dp)
@@ -381,15 +389,15 @@ fun ReportDetailSheet(
                     onClick = onDelete,
                     border = BorderStroke(1.dp, colors.danger),
                     modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(50.dp)
-                ) { Text("Meldung löschen", color = colors.danger) }
+                ) { Text(stringResource(R.string.report_delete), color = colors.danger) }
                 canInteract -> Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.padding(top = 14.dp)
                 ) {
-                    VoteButton("👍 Noch da", report.myVote == "still_there", colors.online, Modifier.weight(1f)) {
+                    VoteButton(stringResource(R.string.report_still_there), report.myVote == "still_there", colors.online, Modifier.weight(1f)) {
                         onVote(true)
                     }
-                    VoteButton("👋 Weg", report.myVote == "gone", colors.muted, Modifier.weight(1f)) { onVote(false) }
+                    VoteButton(stringResource(R.string.report_gone), report.myVote == "gone", colors.muted, Modifier.weight(1f)) { onVote(false) }
                 }
                 else -> Surface(
                     shape = RoundedCornerShape(14.dp),
@@ -397,14 +405,14 @@ fun ReportDetailSheet(
                     modifier = Modifier.fillMaxWidth().padding(top = 14.dp)
                 ) {
                     Column(Modifier.padding(12.dp)) {
-                        Text("Du fährst gerade. Bestätigen geht nur im Stillstand.", style = MaterialTheme.typography.bodyMedium)
-                        TextButton(onClick = onPassenger) { Text("Ich bin Beifahrer", color = colors.warning) }
+                        Text(stringResource(R.string.report_driving_confirm), style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = onPassenger) { Text(stringResource(R.string.passenger_button), color = colors.warning) }
                     }
                 }
             }
             if (!report.mine) {
                 TextButton(onClick = onReportAbuse, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text("Meldung als Missbrauch melden", color = colors.muted)
+                    Text(stringResource(R.string.report_abuse), color = colors.muted)
                 }
             }
         }
@@ -426,10 +434,12 @@ private fun VoteButton(label: String, selected: Boolean, color: Color, modifier:
     }
 }
 
-fun reportErrorMessage(error: Exception): String = when ((error as? HttpException)?.code()) {
-    409 -> "Dein Standort ist noch nicht bekannt. Warte kurz, bis er übertragen wurde."
-    429 -> "Du hast gerade viele Meldungen gesendet. Bitte versuche es später wieder."
-    else -> "Meldung konnte nicht gesendet werden."
+/** Text resource for a failed report. */
+fun reportErrorMessage(error: Exception): Int = when ((error as? HttpException)?.code()) {
+    409 -> R.string.report_error_location
+    429 -> R.string.report_error_too_many
+    400 -> R.string.report_error_too_far
+    else -> R.string.report_user_failed
 }
 
 private fun createPhotoUri(context: Context): Uri {

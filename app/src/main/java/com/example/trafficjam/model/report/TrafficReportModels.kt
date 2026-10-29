@@ -1,15 +1,17 @@
 package com.example.trafficjam.model.report
 
+import com.example.trafficjam.R
+import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 
 /** Kinds of traffic reports with their tile and map icon look. */
-enum class TrafficReportType(val apiValue: String, val label: String, val emoji: String, val color: Color) {
-    ACCIDENT("accident", "Unfall", "💥", Color(0xFFD92D20)),
-    HAZARD("hazard", "Hindernis", "⚠️", Color(0xFFF08C00)),
-    ROADWORKS("roadworks", "Baustelle", "🚧", Color(0xFFE8590C)),
-    POLICE("police", "Polizei", "👮", Color(0xFF1971C2)),
-    JAM("jam", "Stau", "🚦", Color(0xFFC2255C)),
-    OTHER("other", "Sonstiges", "❗", Color(0xFF667085));
+enum class TrafficReportType(val apiValue: String, @StringRes val labelRes: Int, val emoji: String, val color: Color) {
+    ACCIDENT("accident", R.string.report_type_accident, "💥", Color(0xFFD92D20)),
+    HAZARD("hazard", R.string.report_type_hazard, "⚠️", Color(0xFFF08C00)),
+    ROADWORKS("roadworks", R.string.report_type_roadworks, "🚧", Color(0xFFE8590C)),
+    POLICE("police", R.string.report_type_police, "👮", Color(0xFF1971C2)),
+    JAM("jam", R.string.report_type_jam, "🚦", Color(0xFFC2255C)),
+    OTHER("other", R.string.report_type_other, "❗", Color(0xFF667085));
 
     companion object {
         fun fromApiValue(value: String?): TrafficReportType = entries.firstOrNull { it.apiValue == value } ?: OTHER

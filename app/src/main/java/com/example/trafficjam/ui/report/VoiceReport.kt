@@ -1,5 +1,6 @@
 package com.example.trafficjam.ui.report
 
+import com.example.trafficjam.R
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -21,7 +22,6 @@ import kotlinx.coroutines.launch
 
 /** The driver answers at most this often: the first sentence plus two follow-up answers. */
 private const val MAX_TURNS = 3
-private const val DEFAULT_QUESTION = "Was möchtest du melden? Zum Beispiel Unfall, Stau oder Baustelle."
 
 /**
  * Voice report without typing: one tap starts the phone's speech recognition (in the phone's
@@ -50,24 +50,24 @@ fun rememberVoiceReporter(
                 val report = response.report
                 if (response.status == "created" && report != null) {
                     turns = emptyList()
-                    val label = report.reportType.label
-                    feedback.speak("$label gemeldet. Danke!")
-                    onMessage("${report.reportType.emoji} $label gemeldet – danke!")
+                    val label = context.getString(report.reportType.labelRes)
+                    feedback.speak(context.getString(R.string.voice_reported_spoken, label))
+                    onMessage(context.getString(R.string.voice_reported, report.reportType.emoji, label))
                 } else if (all.size < MAX_TURNS) {
-                    val question = response.question ?: DEFAULT_QUESTION
+                    val question = response.question ?: context.getString(R.string.voice_question_default)
                     onMessage(question)
                     feedback.speak(question, response.language) { listen(question) }
                 } else {
                     turns = emptyList()
-                    feedback.speak("Leider nicht verstanden. Bitte später noch einmal.")
-                    onMessage("Leider nicht verstanden – bitte noch einmal versuchen.")
+                    feedback.speak(context.getString(R.string.voice_not_understood_spoken))
+                    onMessage(context.getString(R.string.voice_not_understood))
                 }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 turns = emptyList()
-                feedback.speak("Melden hat nicht funktioniert.")
-                onMessage(reportErrorMessage(error))
+                feedback.speak(context.getString(R.string.voice_failed_spoken))
+                onMessage(context.getString(reportErrorMessage(error)))
             }
         }
     }
@@ -89,12 +89,12 @@ fun rememberVoiceReporter(
             launcher.launch(intent)
         } catch (_: ActivityNotFoundException) {
             turns = emptyList()
-            onMessage("Spracherkennung ist auf diesem Handy nicht verfügbar.")
+            onMessage(context.getString(R.string.voice_unavailable))
         }
     }
 
     return {
         turns = emptyList()
-        listen("Was möchtest du melden?")
+        listen(context.getString(R.string.report_what))
     }
 }

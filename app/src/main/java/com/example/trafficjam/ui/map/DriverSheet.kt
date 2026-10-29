@@ -1,5 +1,6 @@
 package com.example.trafficjam.ui.map
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,8 +77,8 @@ internal fun DriverSheet(
             )
             Text(
                 buildString {
-                    append(if (driver.online) "Online" else "Offline")
-                    distanceMeters?.let { append(" · ca. ${formatDistance(it)} entfernt") }
+                    append(stringResource(if (driver.online) R.string.common_online else R.string.common_offline))
+                    distanceMeters?.let { append(stringResource(R.string.driver_distance, formatDistance(it))) }
                 },
                 color = if (driver.online) colors.online else colors.muted,
                 style = MaterialTheme.typography.bodyMedium
@@ -88,17 +89,23 @@ internal fun DriverSheet(
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
             ) {
                 // Car details are optional; empty ones are left out.
-                driver.car?.takeIf { it.isNotBlank() }?.let { InfoTile("Auto", it, Modifier.weight(1f)) }
-                driver.plateDistrict?.takeIf { it.isNotBlank() }?.let { InfoTile("Bezirk", it, Modifier.weight(1f)) }
+                driver.car?.takeIf { it.isNotBlank() }?.let { InfoTile(stringResource(R.string.driver_car), it, Modifier.weight(1f)) }
+                driver.plateDistrict?.takeIf { it.isNotBlank() }?.let { InfoTile(stringResource(R.string.driver_district), it, Modifier.weight(1f)) }
                 InfoTile(
-                    "Status",
-                    if (!driver.online) "Offline" else if (driver.stationary) "Im Stau" else "Fährt",
+                    stringResource(R.string.driver_status),
+                    stringResource(
+                        when {
+                            !driver.online -> R.string.common_offline
+                            driver.stationary -> R.string.driver_in_jam
+                            else -> R.string.driver_driving
+                        }
+                    ),
                     Modifier.weight(1f)
                 )
             }
             if (driver.spokenLanguages.isNotEmpty()) {
                 Text(
-                    "${androidx.compose.ui.res.stringResource(com.example.trafficjam.R.string.driver_speaks)}: " +
+                    "${stringResource(R.string.driver_speaks)}: " +
                         driver.spokenLanguages.joinToString(" ") { it.uppercase() },
                     color = colors.muted,
                     style = MaterialTheme.typography.bodyMedium,
@@ -126,14 +133,14 @@ internal fun DriverSheet(
                         onClick = onOpenChat,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f).height(50.dp)
-                    ) { Text("Chat öffnen") }
+                    ) { Text(stringResource(R.string.chat_open)) }
                     OutlinedButton(
                         onClick = onStartGame,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f).height(50.dp)
                     ) {
                         TjIcon(R.drawable.ic_game, colors.accent, size = 18.dp)
-                        Text("Spiel starten", modifier = Modifier.padding(start = 6.dp))
+                        Text(stringResource(R.string.game_start), modifier = Modifier.padding(start = 6.dp))
                     }
                 }
                 DriverContact.RequestPending, DriverContact.Sending -> Surface(
@@ -152,8 +159,7 @@ internal fun DriverSheet(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            if (contact == DriverContact.Sending) "Anfrage wird gesendet …"
-                            else "Anfrage gesendet, warte auf Antwort …",
+                            stringResource(if (contact == DriverContact.Sending) R.string.request_sending else R.string.request_waiting),
                             color = colors.muted,
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.padding(start = 10.dp)
@@ -165,7 +171,7 @@ internal fun DriverSheet(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = colors.online),
                     modifier = Modifier.fillMaxWidth().height(50.dp)
-                ) { Text("Chat-Anfrage annehmen") }
+                ) { Text(stringResource(R.string.request_accept)) }
                 DriverContact.None -> {
                     val available = driver.online && driver.chatRequestsEnabled
                     Button(
@@ -173,11 +179,11 @@ internal fun DriverSheet(
                         enabled = available,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth().height(50.dp)
-                    ) { Text("Chat-Anfrage senden") }
+                    ) { Text(stringResource(R.string.request_send)) }
                     if (!available) {
                         Text(
-                            if (!driver.online) "Gerade offline – Anfragen gehen nur an aktive Fahrer."
-                            else "${driver.username} nimmt gerade keine Chat-Anfragen an.",
+                            if (!driver.online) stringResource(R.string.driver_offline_requests)
+                            else stringResource(R.string.driver_no_requests, driver.username),
                             color = colors.muted,
                             style = MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center,
@@ -187,7 +193,7 @@ internal fun DriverSheet(
                 }
             }
             Text(
-                "Bitte nur im Stillstand bedienen.",
+                stringResource(R.string.only_when_stopped),
                 color = colors.muted,
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.padding(top = 10.dp)
@@ -198,10 +204,10 @@ internal fun DriverSheet(
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                 ) {
                     if (onReport != null) {
-                        TextButton(onClick = onReport) { Text("Melden", color = colors.muted) }
+                        TextButton(onClick = onReport) { Text(stringResource(R.string.common_report), color = colors.muted) }
                     }
                     if (onBlock != null) {
-                        TextButton(onClick = onBlock) { Text("Blockieren", color = colors.danger) }
+                        TextButton(onClick = onBlock) { Text(stringResource(R.string.common_block), color = colors.danger) }
                     }
                 }
             }

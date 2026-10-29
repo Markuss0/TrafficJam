@@ -1,5 +1,7 @@
 package com.example.trafficjam.ui
 
+import com.example.trafficjam.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -71,6 +73,7 @@ fun TrafficJamApp(
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val resources = context.resources
     val drivingModeActive by DrivingModeController.active.collectAsState()
     var retryKey by rememberSaveable { mutableIntStateOf(0) }
     var loginNotice by rememberSaveable { mutableStateOf<String?>(null) }
@@ -80,7 +83,7 @@ fun TrafficJamApp(
         ActivityResultContracts.RequestPermission()
     ) { }
     val authState by produceState<AuthGateState>(
-        AuthGateState.Loading("Sitzung wird geprüft …"),
+        AuthGateState.Loading(resources.getString(R.string.session_checking)),
         authRepository,
         retryKey
     ) {
@@ -90,7 +93,7 @@ fun TrafficJamApp(
                 return@collectLatest
             }
 
-            value = AuthGateState.Loading("Anmeldung wird geprüft …")
+            value = AuthGateState.Loading(resources.getString(R.string.session_login_checking))
             try {
                 val profile = authRepository.getProfile().user
                 val consent = authRepository.getPrivacyConsent()
@@ -104,10 +107,10 @@ fun TrafficJamApp(
                 value = if (error is NotAuthenticatedException ||
                     (error is HttpException && error.code() == 401)
                 ) {
-                    loginNotice = "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an."
+                    loginNotice = resources.getString(R.string.session_expired)
                     AuthGateState.LoggedOut(loginNotice)
                 } else {
-                    AuthGateState.ValidationFailed(error.sessionValidationMessage())
+                    AuthGateState.ValidationFailed(resources.getString(error.sessionValidationMessage()))
                 }
             }
         }
@@ -140,7 +143,7 @@ fun TrafficJamApp(
                     } catch (error: CancellationException) {
                         throw error
                     } catch (_: Exception) {
-                        consentError = "Die Zustimmung konnte nicht gespeichert werden. Bitte versuche es erneut."
+                        consentError = resources.getString(R.string.session_consent_failed)
                     } finally {
                         consentBusy = false
                     }
@@ -169,22 +172,19 @@ fun TrafficJamApp(
                     onClick = { retryKey++ },
                     modifier = Modifier.padding(top = 16.dp)
                 ) {
-                    Text("Erneut versuchen")
+                    Text(stringResource(R.string.common_retry))
                 }
                 TextButton(onClick = { scope.launch { authRepository.logout() } }) {
-                    Text("Abmelden")
+                    Text(stringResource(R.string.common_logout))
                 }
             }
         }
     }
 }
 
-private fun Exception.sessionValidationMessage(): String = when {
-    this is java.net.SocketTimeoutException ->
-        "Die Sitzungsprüfung dauert zu lange. Prüfe, ob das Backend läuft."
-    this is java.io.IOException ->
-        "Das Backend ist nicht erreichbar. Prüfe WLAN, PC-Adresse und Serverstatus."
-    this is HttpException && code() >= 500 ->
-        "Der Server konnte deine Sitzung gerade nicht prüfen. Bitte versuche es erneut."
-    else -> "Die Sitzung konnte nicht geprüft werden. Bitte versuche es erneut."
+private fun Exception.sessionValidationMessage(): Int = when {
+    this is java.net.SocketTimeoutException -> R.string.session_error_timeout
+    this is java.io.IOException -> R.string.session_error_offline
+    this is HttpException && code() >= 500 -> R.string.session_error_server
+    else -> R.string.session_error_unknown
 }

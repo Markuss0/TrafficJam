@@ -1,5 +1,9 @@
 package com.example.trafficjam.ui.auth
 
+import com.example.trafficjam.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,6 +65,7 @@ fun AuthScreen(
     var isLoading by rememberSaveable { mutableStateOf(false) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val resources = LocalContext.current.resources
 
     Column(
         modifier = modifier
@@ -71,7 +76,7 @@ fun AuthScreen(
     ) {
         Text("Traffic Jam", style = MaterialTheme.typography.displaySmall)
         Text(
-            text = if (mode == AuthMode.LOGIN) "Anmelden" else "Konto erstellen",
+            text = stringResource(if (mode == AuthMode.LOGIN) R.string.auth_login else R.string.auth_create_account),
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.padding(top = 12.dp, bottom = 24.dp)
         )
@@ -94,7 +99,7 @@ fun AuthScreen(
                         try {
                             registerQuickTestAccount(authRepository)
                         } catch (error: Exception) {
-                            errorMessage = error.toUserMessage(AuthMode.REGISTER)
+                            errorMessage = error.toUserMessage(AuthMode.REGISTER, resources)
                         } finally {
                             isLoading = false
                         }
@@ -103,10 +108,10 @@ fun AuthScreen(
                 enabled = !isLoading,
                 modifier = Modifier.fillMaxWidth().height(56.dp)
             ) {
-                Text("Ohne Anmeldung starten", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.auth_quick_start), style = MaterialTheme.typography.titleMedium)
             }
             Text(
-                "Testphase: legt automatisch ein Testkonto an. Oder unten mit E-Mail anmelden:",
+                stringResource(R.string.auth_quick_hint),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
             )
@@ -115,7 +120,7 @@ fun AuthScreen(
         OutlinedTextField(
             value = email,
             onValueChange = { email = it; errorMessage = null },
-            label = { Text("E-Mail") },
+            label = { Text(stringResource(R.string.auth_email)) },
             singleLine = true,
             colors = credentialFieldColors(),
             keyboardOptions = KeyboardOptions(
@@ -129,8 +134,8 @@ fun AuthScreen(
             OutlinedTextField(
                 value = username,
                 onValueChange = { username = it; errorMessage = null },
-                label = { Text("Benutzername") },
-                supportingText = { Text("3–30 Zeichen") },
+                label = { Text(stringResource(R.string.auth_username)) },
+                supportingText = { Text(stringResource(R.string.auth_username_hint)) },
                 singleLine = true,
                 colors = credentialFieldColors(),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -141,9 +146,9 @@ fun AuthScreen(
         OutlinedTextField(
             value = password,
             onValueChange = { password = it; errorMessage = null },
-            label = { Text("Passwort") },
+            label = { Text(stringResource(R.string.auth_password)) },
             supportingText = if (mode == AuthMode.REGISTER) {
-                { Text("Mindestens 8 Zeichen") }
+                { Text(stringResource(R.string.auth_password_hint)) }
             } else {
                 null
             },
@@ -154,7 +159,7 @@ fun AuthScreen(
             },
             trailingIcon = {
                 TextButton(onClick = { passwordVisible = !passwordVisible }) {
-                    Text(if (passwordVisible) "Verbergen" else "Anzeigen")
+                    Text(stringResource(if (passwordVisible) R.string.auth_hide else R.string.auth_show))
                 }
             },
             singleLine = true,
@@ -176,7 +181,7 @@ fun AuthScreen(
 
         Button(
             onClick = {
-                val validationError = validate(mode, email, username, password)
+                val validationError = validate(mode, email, username, password)?.let(resources::getString)
                 if (validationError != null) {
                     errorMessage = validationError
                     return@Button
@@ -193,7 +198,7 @@ fun AuthScreen(
                             )
                         }
                     } catch (error: Exception) {
-                        errorMessage = error.toUserMessage(mode)
+                        errorMessage = error.toUserMessage(mode, resources)
                     } finally {
                         isLoading = false
                     }
@@ -211,10 +216,10 @@ fun AuthScreen(
                         modifier = Modifier.height(24.dp),
                         strokeWidth = 2.dp
                     )
-                    Text(if (mode == AuthMode.LOGIN) "Anmeldung läuft …" else "Konto wird erstellt …")
+                    Text(stringResource(if (mode == AuthMode.LOGIN) R.string.auth_logging_in else R.string.auth_creating))
                 }
             } else {
-                Text(if (mode == AuthMode.LOGIN) "Anmelden" else "Registrieren")
+                Text(stringResource(if (mode == AuthMode.LOGIN) R.string.auth_login else R.string.auth_register))
             }
         }
 
@@ -224,7 +229,7 @@ fun AuthScreen(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(if (mode == AuthMode.LOGIN) "Noch kein Konto?" else "Bereits registriert?")
+            Text(stringResource(if (mode == AuthMode.LOGIN) R.string.auth_no_account else R.string.auth_have_account))
             TextButton(
                 enabled = !isLoading,
                 onClick = {
@@ -233,7 +238,7 @@ fun AuthScreen(
                     errorMessage = null
                 }
             ) {
-                Text(if (mode == AuthMode.LOGIN) "Registrieren" else "Anmelden")
+                Text(stringResource(if (mode == AuthMode.LOGIN) R.string.auth_register else R.string.auth_login))
             }
         }
     }
@@ -261,15 +266,12 @@ private suspend fun registerQuickTestAccount(authRepository: AuthRepository) {
     }
 }
 
-private fun validate(mode: AuthMode, email: String, username: String, password: String): String? {
-    if (email.isBlank() || !email.contains('@')) return "Bitte gib eine gültige E-Mail-Adresse ein."
-    if (mode == AuthMode.REGISTER && username.trim().length !in 3..30) {
-        return "Der Benutzername muss 3–30 Zeichen lang sein."
-    }
-    if (password.isBlank()) return "Bitte gib dein Passwort ein."
-    if (mode == AuthMode.REGISTER && password.length !in 8..128) {
-        return "Das Passwort muss mindestens 8 Zeichen lang sein."
-    }
+/** The text resource of the first input problem, or null. */
+private fun validate(mode: AuthMode, email: String, username: String, password: String): Int? {
+    if (email.isBlank() || !email.contains('@')) return R.string.auth_error_email_invalid
+    if (mode == AuthMode.REGISTER && username.trim().length !in 3..30) return R.string.auth_error_username_length
+    if (password.isBlank()) return R.string.auth_error_password_empty
+    if (mode == AuthMode.REGISTER && password.length !in 8..128) return R.string.auth_error_password_length
     return null
 }
 
@@ -280,20 +282,22 @@ private fun credentialFieldColors() = OutlinedTextFieldDefaults.colors(
     disabledTextColor = CredentialTextColor
 )
 
-private fun Exception.toUserMessage(mode: AuthMode): String = when {
-    this is java.net.SocketTimeoutException ->
-        "Die Anfrage dauert zu lange. Prüfe, ob das Backend auf deinem PC läuft."
-    this is IOException -> "Backend nicht erreichbar. Prüfe die Serveradresse und Verbindung."
-    this is HttpException && code() == 401 -> "E-Mail oder Passwort ist falsch."
-    this is HttpException && code() == 409 && mode == AuthMode.REGISTER -> when (conflictField()) {
-        "email" -> "Diese E-Mail-Adresse wird bereits verwendet."
-        "username" -> "Dieser Benutzername wird bereits verwendet."
-        else -> "E-Mail-Adresse oder Benutzername wird bereits verwendet."
-    }
-    this is HttpException && code() == 429 -> retryAfterMessage()
-    this is HttpException && code() >= 500 -> "Der Server hat gerade ein Problem. Bitte versuche es später erneut."
-    this is HttpException && code() in 400..499 -> "Die eingegebenen Daten wurden abgelehnt."
-    else -> "Anmeldung derzeit nicht möglich. Bitte versuche es erneut."
+private fun Exception.toUserMessage(mode: AuthMode, resources: Resources): String = when {
+    this is java.net.SocketTimeoutException -> resources.getString(R.string.auth_error_timeout)
+    this is IOException -> resources.getString(R.string.auth_error_offline)
+    this is HttpException && code() == 401 -> resources.getString(R.string.auth_error_wrong_credentials)
+    this is HttpException && code() == 403 -> resources.getString(R.string.auth_error_banned)
+    this is HttpException && code() == 409 && mode == AuthMode.REGISTER -> resources.getString(
+        when (conflictField()) {
+            "email" -> R.string.auth_error_email_taken
+            "username" -> R.string.auth_error_username_taken
+            else -> R.string.auth_error_taken
+        }
+    )
+    this is HttpException && code() == 429 -> retryAfterMessage(resources)
+    this is HttpException && code() >= 500 -> resources.getString(R.string.auth_error_server)
+    this is HttpException && code() in 400..499 -> resources.getString(R.string.auth_error_rejected)
+    else -> resources.getString(R.string.auth_error_unknown)
 }
 
 private data class ConflictResponse(val field: String?)
@@ -301,11 +305,11 @@ private data class ConflictResponse(val field: String?)
 private fun HttpException.conflictField(): String? =
     parseConflictField(response()?.errorBody()?.string().orEmpty())
 
-private fun HttpException.retryAfterMessage(): String {
+private fun HttpException.retryAfterMessage(resources: Resources): String {
     val seconds = response()?.headers()?.get("Retry-After")?.toLongOrNull()
-        ?: return "Zu viele Versuche. Bitte warte kurz und versuche es erneut."
-    val minutes = maxOf(1, (seconds + 59) / 60)
-    return "Zu viele Versuche. Bitte warte etwa $minutes ${if (minutes == 1L) "Minute" else "Minuten"}."
+        ?: return resources.getString(R.string.auth_error_too_many)
+    val minutes = maxOf(1, (seconds + 59) / 60).toInt()
+    return resources.getQuantityString(R.plurals.auth_error_wait_minutes, minutes, minutes)
 }
 
 internal fun parseConflictField(responseBody: String): String? = runCatching {

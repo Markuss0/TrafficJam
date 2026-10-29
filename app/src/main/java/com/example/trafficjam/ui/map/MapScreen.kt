@@ -1,5 +1,6 @@
 package com.example.trafficjam.ui.map
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -220,6 +221,7 @@ fun MapScreen(
     val latestDebugModeEnabled by rememberUpdatedState(debugModeEnabled)
     val latestNearbyChanged by rememberUpdatedState(onNearbyDriversChanged)
     val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalContext.current.resources
     val coroutineScope = rememberCoroutineScope()
     val accuracyUnusable = (currentLocation?.accuracy ?: 0f) > 100f
 
@@ -303,7 +305,7 @@ fun MapScreen(
                     } catch (_: Exception) {
                         if (!uploadErrorShown) {
                             uploadErrorShown = true
-                            snackbarHostState.showSnackbar("Standort konnte nicht an den Server gesendet werden.")
+                            snackbarHostState.showSnackbar(resources.getString(R.string.map_location_send_failed))
                         }
                     } finally {
                         uploadInProgress = false
@@ -471,7 +473,7 @@ fun MapScreen(
                 }
                 if (!nearbyErrorShown) {
                     nearbyErrorShown = true
-                    snackbarHostState.showSnackbar("Fahrer in der Nähe konnten nicht geladen werden.")
+                    snackbarHostState.showSnackbar(resources.getString(R.string.map_nearby_load_failed))
                 }
             }
             delay(10_000L)
@@ -609,7 +611,7 @@ fun MapScreen(
                     icon = remember(colors) { markerFactory.ownPosition(colors.accent) },
                     anchor = Offset(0.5f, 0.5f),
                     zIndex = 3f,
-                    title = "Du"
+                    title = resources.getString(R.string.common_you)
                 )
             }
             jamGroups.forEach { group ->
@@ -629,8 +631,12 @@ fun MapScreen(
                 Marker(
                     state = rememberUpdatedMarkerState(LatLng(group.centerLatitude, group.centerLongitude)),
                     icon = remember(group.memberCount, group.unreadCount, colors) {
-                        val unread = if (group.unreadCount > 0) " · ${group.unreadCount} neu" else ""
-                        markerFactory.label("Stau · ${group.memberCount}$unread", androidx.compose.ui.graphics.Color.White, colors.danger)
+                        val unread = if (group.unreadCount > 0) resources.getString(R.string.map_marker_new, group.unreadCount) else ""
+                        markerFactory.label(
+                            resources.getString(R.string.map_marker_jam, group.memberCount) + unread,
+                            androidx.compose.ui.graphics.Color.White,
+                            colors.danger
+                        )
                     },
                     anchor = Offset(0.5f, 1.4f),
                     // Below drivers and reports so a tap on an overlapping marker opens that marker.
@@ -702,9 +708,9 @@ fun MapScreen(
                 .padding(horizontal = 14.dp, vertical = 8.dp)
         ) {
             MapTopBar(
-                title = "Fahrer in der Nähe",
-                subtitle = if (!visibilityEnabled) "Du bist unsichtbar"
-                else "$onlineCount online im Umkreis von ${radiusKm.toInt()} km",
+                title = stringResource(R.string.map_title),
+                subtitle = if (!visibilityEnabled) stringResource(R.string.map_invisible)
+                else stringResource(R.string.map_online_in_radius, onlineCount, radiusKm.toInt()),
                 ownUserId = profile.id,
                 ownName = profile.displayName,
                 ownVisible = visibilityEnabled,
@@ -735,12 +741,8 @@ fun MapScreen(
                             Manifest.permission.ACCESS_COARSE_LOCATION
                         )
                     MapBanner(
-                        title = "Standort benötigt",
-                        text = if (permissionPermanentlyDenied) {
-                            "Der Standortzugriff ist deaktiviert. Du kannst ihn in den App-Einstellungen erlauben."
-                        } else {
-                            "Ohne Standort kann die Karte keine Fahrer in deiner Nähe zeigen."
-                        },
+                        title = stringResource(R.string.map_location_needed),
+                        text = if (permissionPermanentlyDenied) stringResource(R.string.map_location_denied) else stringResource(R.string.map_location_missing),
                         tone = BannerTone.WARNING,
                         action = {
                             TextButton(onClick = {
@@ -760,12 +762,12 @@ fun MapScreen(
                                         )
                                     )
                                 }
-                            }) { Text(if (permissionPermanentlyDenied) "Einstellungen" else "Erlauben") }
+                            }) { Text(stringResource(if (permissionPermanentlyDenied) R.string.map_settings else R.string.map_allow)) }
                         }
                     )
                 }
                 ownJam != null -> MapBanner(
-                    title = "Du stehst im Stau",
+                    title = stringResource(R.string.map_in_jam),
                     text = "${rememberJamName(ownJam).removePrefix("Stau ")}\n${jamStats(ownJam)}",
                     tone = BannerTone.DANGER,
                     action = {
@@ -776,7 +778,7 @@ fun MapScreen(
                             onClick = { onOpenJam(ownJam) }
                         ) {
                             Text(
-                                "Gruppe",
+                                stringResource(R.string.map_group_button),
                                 style = MaterialTheme.typography.labelLarge,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                             )
@@ -784,27 +786,27 @@ fun MapScreen(
                     }
                 )
                 nearbyConnectionLost -> MapBanner(
-                    title = "Keine Verbindung",
-                    text = "Angezeigte Fahrer können veraltet sein.",
+                    title = stringResource(R.string.map_no_connection),
+                    text = stringResource(R.string.map_no_connection_text),
                     tone = BannerTone.WARNING
                 )
                 accuracy > 100f -> MapBanner(
-                    title = "Standort zu ungenau",
-                    text = "Fahrer in der Nähe werden vorübergehend pausiert.",
+                    title = stringResource(R.string.map_location_too_inaccurate),
+                    text = stringResource(R.string.map_location_too_inaccurate_text),
                     tone = BannerTone.WARNING
                 )
                 accuracy > 50f -> MapBanner(
-                    title = "Standort ungenau",
-                    text = "Fahrer werden nur grob angezeigt.",
+                    title = stringResource(R.string.map_location_inaccurate),
+                    text = stringResource(R.string.map_location_inaccurate_text),
                     tone = BannerTone.WARNING
                 )
                 else -> MapBanner(
-                    title = "Freie Fahrt",
+                    title = stringResource(R.string.map_free_ride),
                     text = when {
-                        nextJam != null -> "Nächster Stau: ${rememberJamName(nextJam)}" +
-                            (nextJam.distanceMeters?.let { " in ${formatDistance(it)}" } ?: "")
-                        drivingModeActive -> "Fahrmodus aktiv – Tippen nur als Beifahrer."
-                        else -> "Kein Stau in deiner Nähe erkannt."
+                        nextJam != null -> stringResource(R.string.map_next_jam, rememberJamName(nextJam)) +
+                            (nextJam.distanceMeters?.let { stringResource(R.string.map_next_jam_distance, formatDistance(it)) } ?: "")
+                        drivingModeActive -> stringResource(R.string.map_driving_mode)
+                        else -> stringResource(R.string.map_no_jam)
                     },
                     tone = BannerTone.CALM
                 )
@@ -879,7 +881,7 @@ fun MapScreen(
                     }
                     if (onStartDriving != null && onStopDriving != null) {
                         SmallMapButton(
-                            label = if (drivingModeActive) "Fahrt beenden" else "Fahrt starten",
+                            label = stringResource(if (drivingModeActive) R.string.map_stop_driving else R.string.map_start_driving),
                             enabled = drivingModeActive || (visibilityEnabled && hasLocationPermission),
                             onClick = {
                                 if (drivingModeActive) {
@@ -909,7 +911,7 @@ fun MapScreen(
                             // Off: white button with orange hand-mic; on: green button with white hand-mic.
                             background = if (radioOn) colors.online else colors.panel,
                             tint = if (radioOn) androidx.compose.ui.graphics.Color.White else colors.warning,
-                            contentDescription = "Funk",
+                            contentDescription = stringResource(R.string.map_radio_cd),
                             onClick = onOpenRadio
                         )
                     }
@@ -920,7 +922,7 @@ fun MapScreen(
                             background = colors.accent,
                             tint = androidx.compose.ui.graphics.Color.White,
                             size = 56.dp,
-                            contentDescription = "Per Sprache melden",
+                            contentDescription = stringResource(R.string.map_voice_report_cd),
                             onClick = {
                                 showReports = true
                                 startVoiceReport()
@@ -933,7 +935,7 @@ fun MapScreen(
                             background = colors.warning,
                             tint = androidx.compose.ui.graphics.Color.White,
                             size = 56.dp,
-                            contentDescription = "Verkehr melden",
+                            contentDescription = stringResource(R.string.map_report_cd),
                             onClick = {
                                 showReports = true
                                 if (canInteract) startReportPlacement() else drivingLockShown = true
@@ -973,10 +975,9 @@ fun MapScreen(
         val ownPosition = currentLocation?.let { GeoPosition(it.latitude, it.longitude) }
         CreateReportSheet(
             placeNote = if (place == null || ownPosition == null) {
-                "Deine ungefähre Position und Fahrtrichtung werden mitgesendet."
+                stringResource(R.string.report_place_own)
             } else {
-                "Ort: gewählte Stelle, ca. ${formatDistance(placementDistanceMeters(ownPosition, place).toInt())} von dir. " +
-                    "Deine Fahrtrichtung wird mitgesendet."
+                stringResource(R.string.report_place_chosen, formatDistance(placementDistanceMeters(ownPosition, place).toInt()))
             },
             onSend = { type, text, photo ->
                 val report = onCreateReport(type, text, place)
@@ -984,8 +985,8 @@ fun MapScreen(
                 val photoFailed = photo != null && upload != null && runCatching { upload(report.id, photo) }.isFailure
                 coroutineScope.launch {
                     snackbarHostState.showSnackbar(
-                        if (photoFailed) "Meldung gesendet, aber das Foto konnte nicht hochgeladen werden."
-                        else "Danke! Deine Meldung „${type.label}“ ist jetzt sichtbar."
+                        if (photoFailed) resources.getString(R.string.report_sent_photo_failed)
+                        else resources.getString(R.string.report_sent, resources.getString(type.labelRes))
                     )
                 }
             },
@@ -1006,11 +1007,11 @@ fun MapScreen(
                 coroutineScope.launch {
                     val message = try {
                         callback(report.id, stillThere)
-                        if (stillThere) "Danke, die Meldung bleibt länger sichtbar." else "Danke für die Rückmeldung."
+                        resources.getString(if (stillThere) R.string.report_vote_still else R.string.report_vote_thanks)
                     } catch (error: kotlinx.coroutines.CancellationException) {
                         throw error
                     } catch (_: Exception) {
-                        "Abstimmung hat nicht funktioniert."
+                        resources.getString(R.string.report_vote_failed)
                     }
                     selectedReportId = null
                     snackbarHostState.showSnackbar(message)
@@ -1022,11 +1023,11 @@ fun MapScreen(
                     val message = try {
                         callback(report.id)
                         selectedReportId = null
-                        "Meldung gelöscht."
+                        resources.getString(R.string.report_deleted)
                     } catch (error: kotlinx.coroutines.CancellationException) {
                         throw error
                     } catch (_: Exception) {
-                        "Löschen hat nicht funktioniert."
+                        resources.getString(R.string.report_delete_failed)
                     }
                     snackbarHostState.showSnackbar(message)
                 }
@@ -1040,23 +1041,23 @@ fun MapScreen(
     if (drivingLockShown) {
         AlertDialog(
             onDismissRequest = { drivingLockShown = false },
-            title = { Text("Du fährst gerade") },
-            text = { Text("Melden geht nur im Stillstand oder wenn du Beifahrer bist. Bitte konzentriere dich auf die Straße.") },
-            confirmButton = { TextButton(onClick = { drivingLockShown = false }) { Text("OK") } },
+            title = { Text(stringResource(R.string.driving_lock_title)) },
+            text = { Text(stringResource(R.string.driving_lock_report_text)) },
+            confirmButton = { TextButton(onClick = { drivingLockShown = false }) { Text(stringResource(R.string.common_ok)) } },
             dismissButton = {
                 TextButton(onClick = {
                     drivingLockShown = false
                     DrivingModeController.setPassengerMode(true)
                     // A place chosen before stays; otherwise the pin starts at the own position.
                     if (reportPlace != null) creatingReport = true else startReportPlacement()
-                }) { Text("Ich bin Beifahrer") }
+                }) { Text(stringResource(R.string.passenger_button)) }
             }
         )
     }
 
     abuseCandidate?.let { report ->
         ReportUserDialog(
-            username = "Meldung von ${report.reporterUsername}",
+            username = stringResource(R.string.report_abuse_title, report.reporterUsername),
             onDismiss = { abuseCandidate = null },
             onReport = { reason ->
                 abuseCandidate = null
@@ -1065,11 +1066,11 @@ fun MapScreen(
                     val message = try {
                         callback(report.id, reason)
                         selectedReportId = null
-                        "Danke, wir sehen uns die Meldung an."
+                        resources.getString(R.string.report_abuse_thanks)
                     } catch (error: kotlinx.coroutines.CancellationException) {
                         throw error
                     } catch (_: Exception) {
-                        "Konnte nicht gesendet werden."
+                        resources.getString(R.string.common_send_failed)
                     }
                     snackbarHostState.showSnackbar(message)
                 }
@@ -1103,7 +1104,7 @@ fun MapScreen(
                         callback(driver.id)
                     } catch (_: Exception) {
                         snackbarHostState.showSnackbar(
-                            "Chat-Anfrage konnte nicht gesendet werden. Vielleicht besteht schon eine Anfrage."
+                            resources.getString(R.string.chat_request_failed)
                         )
                     } finally {
                         messageRequestTargetId = null
@@ -1130,9 +1131,9 @@ fun MapScreen(
                         callback(candidate.id)
                         selectedDriverId = null
                         nearbyDrivers = nearbyDrivers.filterNot { it.id == candidate.id }
-                        snackbarHostState.showSnackbar("${candidate.username} wurde blockiert.")
+                        snackbarHostState.showSnackbar(resources.getString(R.string.user_blocked, candidate.username))
                     } catch (_: Exception) {
-                        snackbarHostState.showSnackbar("Blockieren hat nicht funktioniert.")
+                        snackbarHostState.showSnackbar(resources.getString(R.string.block_failed))
                     }
                 }
             }
@@ -1149,9 +1150,9 @@ fun MapScreen(
                 coroutineScope.launch {
                     val message = try {
                         callback(candidate.id, reason)
-                        "Danke, deine Meldung wurde übermittelt."
+                        resources.getString(R.string.report_user_thanks)
                     } catch (_: Exception) {
-                        "Meldung konnte nicht gesendet werden."
+                        resources.getString(R.string.report_user_failed)
                     }
                     snackbarHostState.showSnackbar(message)
                 }

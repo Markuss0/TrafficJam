@@ -1,5 +1,7 @@
 package com.example.trafficjam.ui.map
 
+import com.example.trafficjam.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -87,10 +89,10 @@ internal fun FilterChipRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.horizontalScroll(rememberScrollState())
     ) {
-        MapChip("Nur online", onlyOnline, onToggleOnline)
-        MapChip("Meldungen", showReports, onToggleReports)
-        MapChip("Steht im Stau", onlyStationary, onToggleStationary)
-        MapChip("Meine Chats", onlyChats, onToggleChats)
+        MapChip(stringResource(R.string.filter_online), onlyOnline, onToggleOnline)
+        MapChip(stringResource(R.string.filter_reports), showReports, onToggleReports)
+        MapChip(stringResource(R.string.filter_stationary), onlyStationary, onToggleStationary)
+        MapChip(stringResource(R.string.filter_chats), onlyChats, onToggleChats)
     }
 }
 
@@ -177,9 +179,9 @@ internal fun RadiusCard(
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 6.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
-                    Text("UMKREIS", color = colors.muted, style = MaterialTheme.typography.labelSmall)
+                    Text(stringResource(R.string.radius_label), color = colors.muted, style = MaterialTheme.typography.labelSmall)
                     Text(
-                        "$onlineCount online, $offlineCount offline",
+                        stringResource(R.string.radius_counts, onlineCount, offlineCount),
                         color = colors.muted,
                         style = MaterialTheme.typography.bodySmall
                     )
