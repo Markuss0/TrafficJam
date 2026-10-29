@@ -92,6 +92,13 @@ fun RadioSheet(
                 color = colors.muted,
                 style = MaterialTheme.typography.bodyMedium
             )
+            Text(
+                "Funk-Kanäle sind öffentlich: Jeder in Reichweite auf dem Kanal kann mithören. " +
+                    "Bitte keine Namen, Adressen oder Telefonnummern durchgeben.",
+                color = colors.muted,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp)
+            )
             if (channel == EMERGENCY_CHANNEL) {
                 Text(
                     "Kanal 9 ist für Notfälle – bitte nicht zum Plaudern.",

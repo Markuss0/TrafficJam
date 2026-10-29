@@ -26,7 +26,13 @@ import { GAME_TYPES, InvalidMoveError, isGameType } from "./games/logic.js";
 import { type Game, type GameOperations, GameStateError } from "./games/types.js";
 import { type JamOperations, NotJamMemberError } from "./jams/types.js";
 import { MAX_VOICE_BYTES, MAX_VOICE_DURATION_MS } from "./voice/store.js";
-import { ModerationService, MutedError, NotAdminError, type ReportResolution } from "./moderation/service.js";
+import {
+  MessageBlockedError,
+  ModerationService,
+  MutedError,
+  NotAdminError,
+  type ReportResolution
+} from "./moderation/service.js";
 import {
   InvalidChannelError,
   MAX_RANGE_KM,
@@ -143,6 +149,13 @@ export function createApp(dependencies: AppDependencies = {}): Server {
         sendJson(response, 400, { error: error.message });
       } else if (error instanceof WrongPasswordError) {
         sendJson(response, 403, { error: "Wrong password", code: "wrong_password" });
+      } else if (error instanceof MessageBlockedError) {
+        sendJson(response, 422, {
+          error: "Message blocked by the filter",
+          code: "message_blocked",
+          step: error.strike.step,
+          mutedUntil: error.strike.mutedUntil
+        });
       } else if (error instanceof MutedError) {
         sendJson(response, 403, { error: "You are muted", code: "muted", mutedUntil: error.mutedUntil });
       } else if (error instanceof AccountBannedError) {
@@ -456,7 +469,7 @@ async function routeChatRequest(
     const conversationId = requireUuid(messagesMatch[1], "conversationId");
     const body = validateChatMessageInput(await readJsonBody(request));
     dependencies.messagingLimiter?.checkMessage(token);
-    await dependencies.moderation?.assertCanSend(token);
+    await dependencies.moderation?.checkMessage(token, body);
     sendJson(
       response,
       201,
@@ -620,7 +633,7 @@ async function routeChatRequest(
     const groupId = requireUuid(jamMessagesMatch[1], "groupId");
     const body = validateChatMessageInput(await readJsonBody(request));
     dependencies.messagingLimiter?.checkMessage(token);
-    await dependencies.moderation?.assertCanSend(token);
+    await dependencies.moderation?.checkMessage(token, body);
     sendJson(response, 201, { message: await requireJamService(dependencies).sendJamMessage(token, groupId, body) }, true);
     return true;
   }

@@ -36,6 +36,9 @@ console.log(trafficReportService.voiceUsesAi
 const privacyService = new PrivacyService(pool, authService, voiceStore, reportPhotoStore);
 const radioService = new RadioService(pool, authService, realtimeEvents);
 const moderationService = new ModerationService(pool, authService, realtimeEvents);
+console.log(process.env.ANTHROPIC_API_KEY?.trim()
+  ? "Chat filter: word list and AI check (Claude Haiku)"
+  : "Chat filter: word list only (no ANTHROPIC_API_KEY)");
 const server = createApp({
   radio: radioService,
   moderation: moderationService,

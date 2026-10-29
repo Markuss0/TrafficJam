@@ -58,6 +58,8 @@ import com.example.trafficjam.service.realtime.TrafficJamRealtimeClient
 import com.example.trafficjam.service.voice.VoiceRecording
 import com.example.trafficjam.ui.components.DrivingVoiceBar
 import com.example.trafficjam.ui.radio.GroupRadioBar
+import com.example.trafficjam.ui.moderation.moderationRejection
+import com.example.trafficjam.ui.moderation.moderationRejectionText
 import com.example.trafficjam.model.chat.ChatUser
 import com.example.trafficjam.service.radio.RadioPlayer
 import com.example.trafficjam.ui.chat.ConfirmBlockDialog
@@ -149,7 +151,9 @@ fun JamChatScreen(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                if (error is HttpException && error.code() == 403) onLeft()
+                val rejection = moderationRejection(error)
+                if (rejection != null) snackbarHostState.showSnackbar(moderationRejectionText(rejection))
+                else if (error is HttpException && error.code() == 403) onLeft()
                 else snackbarHostState.showSnackbar("Sprachnachricht konnte nicht gesendet werden.")
             } finally {
                 sending = false
@@ -170,8 +174,9 @@ fun JamChatScreen(
                 throw error
             } catch (error: Exception) {
                 snackbarHostState.showSnackbar(
-                    if (error is HttpException && error.code() == 429) "Zu viele Funksprüche – kurz warten."
-                    else "Funkspruch konnte nicht gesendet werden."
+                    moderationRejection(error)?.let(::moderationRejectionText)
+                        ?: if (error is HttpException && error.code() == 429) "Zu viele Funksprüche – kurz warten."
+                        else "Funkspruch konnte nicht gesendet werden."
                 )
             } finally {
                 sending = false
@@ -190,7 +195,9 @@ fun JamChatScreen(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                if (error is HttpException && error.code() == 403) onLeft()
+                val rejection = moderationRejection(error)
+                if (rejection != null) snackbarHostState.showSnackbar(moderationRejectionText(rejection))
+                else if (error is HttpException && error.code() == 403) onLeft()
                 else snackbarHostState.showSnackbar("Nachricht konnte nicht gesendet werden.")
             } finally {
                 sending = false

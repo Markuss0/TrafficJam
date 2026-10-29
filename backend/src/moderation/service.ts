@@ -1,6 +1,7 @@
 import type { Pool } from "pg";
 import type { AuthenticatedUser, AuthOperations } from "../auth/types.js";
 import type { RealtimeEventBus } from "../realtime/events.js";
+import { MessageFilter } from "./filter.js";
 
 /** Strikes older than this no longer count, so a single slip is forgotten after a while. */
 const STRIKE_MEMORY = "90 days";
@@ -24,6 +25,13 @@ export class MutedError extends Error {
 
 /** Only the admin may do this. */
 export class NotAdminError extends Error {}
+
+/** The filter stopped the message; it was not delivered and counts as a strike. */
+export class MessageBlockedError extends Error {
+  constructor(readonly strike: StrikeResult) {
+    super("Message blocked");
+  }
+}
 
 export interface ReportedCase {
   userId: string;
@@ -59,7 +67,8 @@ export class ModerationService {
     private readonly pool: Pick<Pool, "query">,
     private readonly auth: AuthOperations,
     private readonly realtimeEvents?: RealtimeEventBus,
-    adminEmails = process.env.ADMIN_EMAILS ?? ""
+    adminEmails = process.env.ADMIN_EMAILS ?? "",
+    private readonly filter: Pick<MessageFilter, "check"> = new MessageFilter()
   ) {
     this.adminEmails = new Set(adminEmails.split(",").map((email) => email.trim().toLowerCase()).filter(Boolean));
   }
@@ -73,6 +82,16 @@ export class ModerationService {
     const user = await this.auth.getProfile(accessToken);
     assertNotMuted(user);
     return user;
+  }
+
+  /**
+   * For text messages: rejects muted users, then runs the filter. A blocked message is not
+   * delivered and gives the sender a strike.
+   */
+  async checkMessage(accessToken: string, text: string): Promise<void> {
+    const user = await this.assertCanSend(accessToken);
+    const result = await this.filter.check(text);
+    if (result.blocked) throw new MessageBlockedError(await this.addStrike(user.id, "filter", result.reason));
   }
 
   /** Adds a strike and mutes according to the steps; tells the user live. */

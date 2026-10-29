@@ -60,6 +60,8 @@ import com.example.trafficjam.service.location.DrivingModeController
 import com.example.trafficjam.service.realtime.TrafficJamRealtimeClient
 import com.example.trafficjam.service.voice.VoiceRecording
 import com.example.trafficjam.ui.components.Avatar
+import com.example.trafficjam.ui.moderation.moderationRejection
+import com.example.trafficjam.ui.moderation.moderationRejectionText
 import com.example.trafficjam.ui.components.DrivingVoiceBar
 import com.example.trafficjam.ui.components.HoldToTalkButton
 import com.example.trafficjam.ui.components.VoiceMessageContent
@@ -219,7 +221,9 @@ fun ChatScreen(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                if (error is HttpException && error.code() == 403) onBlocked()
+                val rejection = moderationRejection(error)
+                if (rejection != null) snackbarHostState.showSnackbar(moderationRejectionText(rejection))
+                else if (error is HttpException && error.code() == 403) onBlocked()
                 else snackbarHostState.showSnackbar("Sprachnachricht konnte nicht gesendet werden.")
             } finally {
                 sending = false
@@ -239,7 +243,10 @@ fun ChatScreen(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                if (error is HttpException && error.code() == 403) {
+                val rejection = moderationRejection(error)
+                if (rejection != null) {
+                    snackbarHostState.showSnackbar(moderationRejectionText(rejection))
+                } else if (error is HttpException && error.code() == 403) {
                     onBlocked()
                 } else {
                     snackbarHostState.showSnackbar("Nachricht konnte nicht gesendet werden.")
