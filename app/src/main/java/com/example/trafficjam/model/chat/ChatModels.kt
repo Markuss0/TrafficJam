@@ -1,5 +1,8 @@
 package com.example.trafficjam.model.chat
 
+import androidx.annotation.StringRes
+import com.example.trafficjam.R
+
 data class ChatUser(
     val id: String,
     val username: String
@@ -57,11 +60,11 @@ data class ChatMessageResponse(val message: ChatMessage)
 
 data class BlockUserRequest(val userId: String)
 
-enum class ReportReason(val apiValue: String, val label: String) {
-    SPAM("spam", "Spam oder Werbung"),
-    HARASSMENT("harassment", "Belästigung"),
-    INAPPROPRIATE("inappropriate", "Unangemessene Inhalte"),
-    OTHER("other", "Sonstiges")
+enum class ReportReason(val apiValue: String, @StringRes val labelRes: Int) {
+    SPAM("spam", R.string.report_reason_spam),
+    HARASSMENT("harassment", R.string.report_reason_harassment),
+    INAPPROPRIATE("inappropriate", R.string.report_reason_inappropriate),
+    OTHER("other", R.string.report_reason_other)
 }
 
 data class ReportUserRequest(
@@ -74,11 +77,11 @@ data class ReportUserRequest(
 
 data class BlockedUsersResponse(val users: List<ChatUser>)
 
-enum class GameType(val apiValue: String, val label: String, val tagline: String) {
-    TIC_TAC_TOE("tic_tac_toe", "Tic-Tac-Toe", "Drei in einer Reihe"),
-    CONNECT_FOUR("connect_four", "Vier gewinnt", "Vier in einer Reihe"),
-    ROCK_PAPER_SCISSORS("rock_paper_scissors", "Schere, Stein, Papier", "Best of 5 – wer zuerst 3 hat"),
-    PLATE_DUEL("plate_duel", "Kennzeichen-Duell", "Wer kennt mehr Bezirke?");
+enum class GameType(val apiValue: String, @StringRes val labelRes: Int, @StringRes val taglineRes: Int) {
+    TIC_TAC_TOE("tic_tac_toe", R.string.game_tic_tac_toe, R.string.game_tic_tac_toe_tagline),
+    CONNECT_FOUR("connect_four", R.string.game_connect_four, R.string.game_connect_four_tagline),
+    ROCK_PAPER_SCISSORS("rock_paper_scissors", R.string.game_rps, R.string.game_rps_tagline),
+    PLATE_DUEL("plate_duel", R.string.game_plate_duel, R.string.game_plate_duel_tagline);
 
     /** Both players pick at the same time each round instead of taking turns. */
     val simultaneous: Boolean get() = this == ROCK_PAPER_SCISSORS || this == PLATE_DUEL

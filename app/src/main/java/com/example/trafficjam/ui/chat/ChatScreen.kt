@@ -1,5 +1,7 @@
 package com.example.trafficjam.ui.chat
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -91,6 +93,7 @@ fun ChatScreen(
     val colors = TrafficJamTheme.colors
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalContext.current.resources
     val listState = rememberLazyListState()
     var messages by remember(conversationId) { mutableStateOf<List<ChatMessage>>(emptyList()) }
     var nextBefore by remember(conversationId) { mutableStateOf<String?>(null) }
@@ -144,8 +147,9 @@ fun ChatScreen(
                     return@launch
                 }
                 snackbarHostState.showSnackbar(
-                    if (error is HttpException && error.code() == 409) "Das Spiel hat sich inzwischen geändert."
-                    else "Spielaktion hat nicht funktioniert."
+                    resources.getString(
+                        if (error is HttpException && error.code() == 409) R.string.chat_game_changed else R.string.chat_game_action_failed
+                    )
                 )
                 runCatching { game = authRepository.getCurrentGame(conversationId) }
             } finally {
@@ -159,9 +163,9 @@ fun ChatScreen(
         when {
             current != null && current.status in OPEN_GAME_STATUSES -> {
                 overlayDismissedGameId = null
-                scope.launch { snackbarHostState.showSnackbar("Es läuft bereits ein Spiel.") }
+                scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.chat_game_running)) }
             }
-            !canType -> scope.launch { snackbarHostState.showSnackbar("Nur im Stillstand oder als Beifahrer") }
+            !canType -> scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.only_stopped_or_passenger)) }
             else -> showGamePicker = true
         }
     }
@@ -224,7 +228,7 @@ fun ChatScreen(
                 val rejection = moderationRejection(error)
                 if (rejection != null) snackbarHostState.showSnackbar(moderationRejectionText(rejection))
                 else if (error is HttpException && error.code() == 403) onBlocked()
-                else snackbarHostState.showSnackbar("Sprachnachricht konnte nicht gesendet werden.")
+                else snackbarHostState.showSnackbar(resources.getString(R.string.chat_voice_failed))
             } finally {
                 sending = false
             }
@@ -249,7 +253,7 @@ fun ChatScreen(
                 } else if (error is HttpException && error.code() == 403) {
                     onBlocked()
                 } else {
-                    snackbarHostState.showSnackbar("Nachricht konnte nicht gesendet werden.")
+                    snackbarHostState.showSnackbar(resources.getString(R.string.chat_send_failed))
                 }
             } finally {
                 sending = false
@@ -276,7 +280,7 @@ fun ChatScreen(
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     !initialLoadDone && loadFailed -> ErrorWithRetry(
-                        message = "Nachrichten konnten nicht geladen werden.",
+                        message = stringResource(R.string.chat_load_failed),
                         onRetry = { scope.launch { loadLatest() } },
                         modifier = Modifier.align(Alignment.Center)
                     )
@@ -301,16 +305,16 @@ fun ChatScreen(
                                             } catch (error: CancellationException) {
                                                 throw error
                                             } catch (_: Exception) {
-                                                snackbarHostState.showSnackbar("Ältere Nachrichten konnten nicht geladen werden.")
+                                                snackbarHostState.showSnackbar(resources.getString(R.string.chat_older_failed))
                                             } finally {
                                                 loadingOlder = false
                                             }
                                         }
                                     },
                                     modifier = Modifier.fillMaxWidth()
-                                ) { Text(if (loadingOlder) "Wird geladen …" else "Ältere Nachrichten laden") }
+                                ) { Text(stringResource(if (loadingOlder) R.string.common_loading else R.string.chat_load_older)) }
                             } else if (messages.isEmpty()) {
-                                SystemLine("Ihr seid verbunden. Sag hallo zu ${otherUser.username}!")
+                                SystemLine(stringResource(R.string.chat_connected, otherUser.username))
                             }
                         }
                         items(messages, key = { it.id }) { message ->
@@ -353,7 +357,7 @@ fun ChatScreen(
                     OutlinedTextField(
                         value = draft,
                         onValueChange = { draft = it.take(MAX_MESSAGE_LENGTH) },
-                        placeholder = { Text("Nachricht") },
+                        placeholder = { Text(stringResource(R.string.chat_message_placeholder)) },
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         maxLines = 4,
                         shape = RoundedCornerShape(22.dp),
@@ -431,7 +435,7 @@ fun ChatScreen(
                     } catch (error: CancellationException) {
                         throw error
                     } catch (_: Exception) {
-                        snackbarHostState.showSnackbar("Blockieren hat nicht funktioniert.")
+                        snackbarHostState.showSnackbar(resources.getString(R.string.block_failed))
                     }
                 }
             }
@@ -446,11 +450,11 @@ fun ChatScreen(
                 scope.launch {
                     val message = try {
                         authRepository.reportUser(otherUser.id, reason, conversationId, context = "chat")
-                        "Danke, deine Meldung wurde übermittelt."
+                        resources.getString(R.string.report_user_thanks)
                     } catch (error: CancellationException) {
                         throw error
                     } catch (_: Exception) {
-                        "Meldung konnte nicht gesendet werden."
+                        resources.getString(R.string.report_user_failed)
                     }
                     snackbarHostState.showSnackbar(message)
                 }
@@ -487,11 +491,9 @@ private fun ChatHeader(
                 Text(otherUser.username, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                 Text(
                     when {
-                        otherDriver == null -> "Nicht in deiner Nähe"
-                        else -> buildString {
-                            append(if (otherDriver.online) "Online" else "Offline")
-                            otherDriver.approximateDistanceMeters?.let { append(" · ca. ${formatDistance(it)}") }
-                        }
+                        otherDriver == null -> stringResource(R.string.chat_not_nearby)
+                        else -> stringResource(if (otherDriver.online) R.string.common_online else R.string.common_offline) +
+                            (otherDriver.approximateDistanceMeters?.let { stringResource(R.string.chat_distance, formatDistance(it)) } ?: "")
                     },
                     color = if (otherDriver?.online == true) colors.online else colors.muted,
                     style = MaterialTheme.typography.bodySmall
@@ -508,7 +510,7 @@ private fun ChatHeader(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     TjIcon(R.drawable.ic_game, colors.accent, size = 18.dp)
-                    Text("Spiel", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
+                    Text(stringResource(R.string.chat_game), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
                 }
             }
             Box {
@@ -516,8 +518,8 @@ private fun ChatHeader(
                     TjIcon(R.drawable.ic_more, colors.muted, modifier = Modifier.padding(10.dp))
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpenChange(false) }) {
-                    DropdownMenuItem(text = { Text("Melden") }, onClick = onReport)
-                    DropdownMenuItem(text = { Text("Blockieren", color = colors.danger) }, onClick = onBlock)
+                    DropdownMenuItem(text = { Text(stringResource(R.string.common_report)) }, onClick = onReport)
+                    DropdownMenuItem(text = { Text(stringResource(R.string.common_block), color = colors.danger) }, onClick = onBlock)
                 }
             }
         }
@@ -538,9 +540,9 @@ internal fun DrivingLockBar(onPassenger: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(14.dp)) {
             Column(Modifier.weight(1f)) {
-                Text("Du fährst gerade. Tippen ist gesperrt.", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.chat_driving_locked), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Neue Nachrichten siehst du trotzdem.",
+                    stringResource(R.string.chat_driving_still_see),
                     color = colors.muted,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -549,7 +551,7 @@ internal fun DrivingLockBar(onPassenger: () -> Unit) {
                 onClick = onPassenger,
                 border = BorderStroke(1.dp, colors.warning),
                 shape = RoundedCornerShape(12.dp)
-            ) { Text("Ich bin Beifahrer", color = colors.warning) }
+            ) { Text(stringResource(R.string.passenger_button), color = colors.warning) }
         }
     }
 }

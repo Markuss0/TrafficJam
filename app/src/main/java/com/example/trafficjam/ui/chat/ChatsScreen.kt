@@ -1,5 +1,7 @@
 package com.example.trafficjam.ui.chat
 
+import com.example.trafficjam.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -65,7 +67,7 @@ fun ChatsScreen(
     ) {
         when {
             !overview.loaded && overview.loadFailed -> ErrorWithRetry(
-                message = "Chats konnten nicht geladen werden.",
+                message = stringResource(R.string.chats_load_failed),
                 onRetry = onRetry,
                 modifier = Modifier.align(Alignment.Center)
             )
@@ -80,19 +82,19 @@ fun ChatsScreen(
             ) {
                 item {
                     Text(
-                        "Chats",
+                        stringResource(R.string.chats_title),
                         style = MaterialTheme.typography.headlineMedium,
                         modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
                     )
                 }
                 val myJams = jamGroups.filter { it.isMember }
                 if (myJams.isNotEmpty()) {
-                    item { SectionTitle("Stau-Gruppen · automatisch") }
+                    item { SectionTitle(stringResource(R.string.chats_jam_groups)) }
                     items(myJams, key = { "jam-${it.id}" }) { group -> JamRow(group, onClick = { onOpenJam(group) }) }
                 }
                 val incoming = overview.requests.incoming
                 if (incoming.isNotEmpty()) {
-                    item { SectionTitle("Anfragen an dich") }
+                    item { SectionTitle(stringResource(R.string.chats_requests_in)) }
                     items(incoming, key = { "in-${it.id}" }) { request ->
                         PanelCard(shadow = 2.dp, modifier = Modifier.fillMaxWidth()) {
                             Row(
@@ -108,7 +110,7 @@ fun ChatsScreen(
                                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                     Text(request.otherUser.username, style = MaterialTheme.typography.titleSmall)
                                     Text(
-                                        "möchte mit dir chatten",
+                                        stringResource(R.string.chats_wants_to_chat),
                                         color = colors.muted,
                                         style = MaterialTheme.typography.bodySmall
                                     )
@@ -120,7 +122,7 @@ fun ChatsScreen(
                                     shape = RoundedCornerShape(12.dp),
                                     contentPadding = PaddingValues(horizontal = 12.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = colors.online)
-                                ) { Text("Annehmen") }
+                                ) { Text(stringResource(R.string.common_accept)) }
                                 Button(
                                     onClick = { onAnswerRequest(request, false) },
                                     enabled = enabled,
@@ -128,13 +130,13 @@ fun ChatsScreen(
                                     contentPadding = PaddingValues(horizontal = 12.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = colors.danger),
                                     modifier = Modifier.padding(start = 6.dp)
-                                ) { Text("Ablehnen") }
+                                ) { Text(stringResource(R.string.common_decline)) }
                             }
                         }
                     }
                 }
 
-                item { SectionTitle("Deine Chats") }
+                item { SectionTitle(stringResource(R.string.chats_your_chats)) }
                 if (overview.conversations.isEmpty()) {
                     item { EmptyChatsHint() }
                 }
@@ -149,7 +151,7 @@ fun ChatsScreen(
 
                 val outgoing = overview.requests.outgoing
                 if (outgoing.isNotEmpty()) {
-                    item { SectionTitle("Gesendete Anfragen") }
+                    item { SectionTitle(stringResource(R.string.chats_requests_out)) }
                     items(outgoing, key = { "out-${it.id}" }) { request ->
                         PanelCard(shadow = 2.dp, modifier = Modifier.fillMaxWidth()) {
                             Row(
@@ -160,7 +162,7 @@ fun ChatsScreen(
                                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                     Text(request.otherUser.username, style = MaterialTheme.typography.titleSmall)
                                     Text(
-                                        "Warte auf Antwort …",
+                                        stringResource(R.string.chats_waiting),
                                         color = colors.muted,
                                         style = MaterialTheme.typography.bodySmall
                                     )
@@ -200,9 +202,9 @@ private fun ConversationRow(
                 val lastMessage = conversation.lastMessage
                 Text(
                     text = when {
-                        lastMessage == null -> "Noch keine Nachrichten"
+                        lastMessage == null -> stringResource(R.string.chats_no_messages)
                         lastMessage.isSystem -> lastMessage.body
-                        lastMessage.senderUserId == ownUserId -> "Du: ${lastMessage.body}"
+                        lastMessage.senderUserId == ownUserId -> stringResource(R.string.chats_you_prefix, lastMessage.body)
                         else -> lastMessage.body
                     },
                     color = if (conversation.unreadCount > 0) colors.text else colors.muted,
@@ -243,7 +245,7 @@ private fun JamRow(group: JamGroup, onClick: () -> Unit) {
 private fun EmptyChatsHint() {
     val colors = TrafficJamTheme.colors
     Text(
-        "Noch keine Chats. Tippe auf der Karte auf einen Fahrer mit grünem Punkt und sende eine Anfrage.",
+        stringResource(R.string.chats_empty),
         color = colors.muted,
         textAlign = TextAlign.Center,
         style = MaterialTheme.typography.bodyMedium,
@@ -278,6 +280,6 @@ internal fun SectionTitle(text: String) {
 internal fun ErrorWithRetry(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.padding(24.dp)) {
         Text(message)
-        Button(onClick = onRetry, modifier = Modifier.padding(top = 12.dp)) { Text("Erneut versuchen") }
+        Button(onClick = onRetry, modifier = Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.common_retry)) }
     }
 }

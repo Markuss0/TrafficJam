@@ -1,5 +1,7 @@
 package com.example.trafficjam.ui.chat
 
+import com.example.trafficjam.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,15 +32,12 @@ fun ConfirmBlockDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("$username blockieren?") },
+        title = { Text(stringResource(R.string.block_title, username)) },
         text = {
-            Text(
-                "Ihr seht euch nicht mehr auf der Karte und könnt euch keine Anfragen oder " +
-                    "Nachrichten mehr senden. Bestehende Chats werden ausgeblendet."
-            )
+            Text(stringResource(R.string.block_text))
         },
-        confirmButton = { TextButton(onClick = onConfirm) { Text("Blockieren") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } }
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.common_block)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
     )
 }
 
@@ -51,10 +50,10 @@ fun ReportUserDialog(
     var selectedReason by rememberSaveable { mutableStateOf<ReportReason?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("$username melden") },
+        title = { Text(stringResource(R.string.report_title, username)) },
         text = {
             Column(Modifier.selectableGroup()) {
-                Text("Warum möchtest du diese Person melden?", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.report_why), style = MaterialTheme.typography.bodyMedium)
                 ReportReason.entries.forEach { reason ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -67,7 +66,7 @@ fun ReportUserDialog(
                             )
                     ) {
                         RadioButton(selected = selectedReason == reason, onClick = null)
-                        Text(reason.label, modifier = Modifier.padding(start = 8.dp))
+                        Text(stringResource(reason.labelRes), modifier = Modifier.padding(start = 8.dp))
                     }
                 }
             }
@@ -76,9 +75,9 @@ fun ReportUserDialog(
             TextButton(
                 onClick = { selectedReason?.let(onReport) },
                 enabled = selectedReason != null
-            ) { Text("Melden") }
+            ) { Text(stringResource(R.string.common_report)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
     )
 }
 

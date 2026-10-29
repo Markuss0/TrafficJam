@@ -1,5 +1,8 @@
 package com.example.trafficjam.ui.chat
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import android.content.res.Resources
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -88,9 +91,9 @@ fun GamePickerSheet(otherUsername: String, onPick: (GameType) -> Unit, onDismiss
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 20.dp)
         ) {
-            Text("Spiel starten", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.game_start_title), style = MaterialTheme.typography.titleLarge)
             Text(
-                "$otherUsername bekommt eine Einladung und muss sie annehmen.",
+                stringResource(R.string.game_invite_hint, otherUsername),
                 color = colors.muted,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 2.dp, bottom = 14.dp)
@@ -111,9 +114,9 @@ fun GamePickerSheet(otherUsername: String, onPick: (GameType) -> Unit, onDismiss
                             Column(Modifier.padding(14.dp)) {
                                 Text(type.symbol(), fontSize = 26.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.weight(1f))
-                                Text(type.label, style = MaterialTheme.typography.titleSmall)
+                                Text(stringResource(type.labelRes), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    type.tagline,
+                                    stringResource(type.taglineRes),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color.White.copy(alpha = 0.85f)
                                 )
@@ -158,13 +161,13 @@ fun GameInviteCard(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(type.color())
                 ) { Text(type.symbol(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp) }
-                Text(type.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                Text(stringResource(type.labelRes), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
                 val invitedMe = game.status == "invited" && game.inviteeUserId == ownUserId
                 Text(
                     when {
-                        invitedMe -> "$otherUsername lädt dich ein."
-                        game.status == "invited" -> "Warte, bis $otherUsername annimmt …"
-                        else -> "Das Spiel läuft."
+                        invitedMe -> stringResource(R.string.game_invites_you, otherUsername)
+                        game.status == "invited" -> stringResource(R.string.game_wait_accept, otherUsername)
+                        else -> stringResource(R.string.game_running)
                     },
                     color = colors.muted,
                     style = MaterialTheme.typography.bodySmall
@@ -177,17 +180,17 @@ fun GameInviteCard(
                             enabled = !busy && canPlay,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Mitspielen") }
-                        TextButton(onClick = onDecline, enabled = !busy) { Text("Ablehnen", color = colors.muted) }
+                        ) { Text(stringResource(R.string.game_join)) }
+                        TextButton(onClick = onDecline, enabled = !busy) { Text(stringResource(R.string.common_decline), color = colors.muted) }
                         if (!canPlay) DrivingHint()
                     }
                     game.status == "invited" ->
-                        TextButton(onClick = onWithdraw, enabled = !busy) { Text("Einladung zurückziehen") }
+                        TextButton(onClick = onWithdraw, enabled = !busy) { Text(stringResource(R.string.game_withdraw)) }
                     else -> Button(
                         onClick = onOpen,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Spiel öffnen") }
+                    ) { Text(stringResource(R.string.game_open)) }
                 }
             }
         }
@@ -197,7 +200,7 @@ fun GameInviteCard(
 @Composable
 private fun DrivingHint() {
     Text(
-        "Nur im Stillstand oder als Beifahrer",
+        stringResource(R.string.only_stopped_or_passenger),
         color = TrafficJamTheme.colors.warning,
         style = MaterialTheme.typography.labelMedium,
         textAlign = TextAlign.Center,
@@ -237,7 +240,7 @@ fun GameOverlay(
                     TjIcon(R.drawable.ic_close, colors.text, modifier = Modifier.padding(10.dp), size = 20.dp)
                 }
                 Text(
-                    type.label,
+                    stringResource(type.labelRes),
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f)
@@ -257,7 +260,7 @@ fun GameOverlay(
                     horizontalArrangement = Arrangement.Center,
                     modifier = Modifier.padding(vertical = 14.dp, horizontal = 16.dp)
                 ) {
-                    Text("Du", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
+                    Text(stringResource(R.string.common_you), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
                     Text(
                         "$ownScore : $otherScore",
                         fontFamily = OverpassMono,
@@ -270,7 +273,7 @@ fun GameOverlay(
                 }
             }
             Text(
-                statusText(game, ownUserId, otherUsername),
+                statusText(LocalContext.current.resources, game, ownUserId, otherUsername),
                 style = MaterialTheme.typography.titleSmall,
                 color = if (game.status == "finished" && game.winnerUserId == ownUserId) colors.online else colors.text,
                 textAlign = TextAlign.Center,
@@ -297,15 +300,15 @@ fun GameOverlay(
 
             Spacer(Modifier.height(20.dp))
             if (active) {
-                TextButton(onClick = onEnd, enabled = !busy) { Text("Spiel beenden", color = colors.danger) }
+                TextButton(onClick = onEnd, enabled = !busy) { Text(stringResource(R.string.game_end), color = colors.danger) }
             } else {
                 Button(
                     onClick = onRematch,
                     enabled = !busy && canPlay,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth().height(50.dp)
-                ) { Text("Revanche") }
-                TextButton(onClick = onClose) { Text("Zurück zum Chat") }
+                ) { Text(stringResource(R.string.game_rematch)) }
+                TextButton(onClick = onClose) { Text(stringResource(R.string.game_back_to_chat)) }
             }
         }
     }
@@ -322,11 +325,11 @@ private fun scoresFor(game: Game, ownUserId: String): Pair<Int, Int> {
 }
 
 private val COUNTRY_NAMES = mapOf(
-    "A" to "Österreich", "D" to "Deutschland", "CH" to "Schweiz", "I" to "Italien",
-    "SLO" to "Slowenien", "SK" to "Slowakei"
+    "A" to R.string.game_country_a, "D" to R.string.game_country_d, "CH" to R.string.game_country_ch,
+    "I" to R.string.game_country_i, "SLO" to R.string.game_country_slo, "SK" to R.string.game_country_sk
 )
 
-private val RPS_LABELS = listOf("✊" to "Stein", "✋" to "Papier", "✌" to "Schere")
+private val RPS_LABELS = listOf("✊" to R.string.game_rock, "✋" to R.string.game_paper, "✌" to R.string.game_scissors)
 
 @Composable
 private fun RockPaperScissors(
@@ -346,13 +349,13 @@ private fun RockPaperScissors(
         val other = if (isInviter) inviteePick else inviterPick
         val winner = RoundGameRules.rpsRoundWinner(inviterPick, inviteePick)
         val text = when (winner) {
-            null -> "Unentschieden"
-            if (isInviter) 1 else 2 -> "Punkt für dich"
-            else -> "Punkt für $otherUsername"
+            null -> stringResource(R.string.game_draw_round)
+            if (isInviter) 1 else 2 -> stringResource(R.string.game_point_you)
+            else -> stringResource(R.string.game_point_other, otherUsername)
         }
         Surface(color = colors.panel2, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(12.dp)) {
-                Text("Runde ${rounds.size}", color = colors.muted, style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.game_round, rounds.size), color = colors.muted, style = MaterialTheme.typography.labelSmall)
                 Text(
                     "${RPS_LABELS.getOrNull(own)?.first ?: "?"}  vs  ${RPS_LABELS.getOrNull(other)?.first ?: "?"}",
                     fontSize = 34.sp
@@ -365,9 +368,9 @@ private fun RockPaperScissors(
 
     if (game.status == "active") {
         if (picked) {
-            WaitingFor(otherUsername, lastPick?.let { "Du hast ${RPS_LABELS[it].second} gewählt." })
+            WaitingFor(otherUsername, lastPick?.let { stringResource(R.string.game_you_picked, stringResource(RPS_LABELS[it].second)) })
         } else {
-            Text("Wähle verdeckt:", color = colors.muted, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.game_pick_hidden), color = colors.muted, style = MaterialTheme.typography.bodyMedium)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
@@ -386,7 +389,7 @@ private fun RockPaperScissors(
                             verticalArrangement = Arrangement.Center
                         ) {
                             Text(emoji, fontSize = 40.sp)
-                            Text(label, style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
@@ -416,11 +419,11 @@ private fun PlateDuel(
         Surface(color = colors.panel2, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 Text(
-                    "Auflösung: ${question.code} = ${correct?.let(question.options::getOrNull) ?: "?"}",
+                    stringResource(R.string.game_solution, question.code, correct?.let(question.options::getOrNull) ?: "?"),
                     style = MaterialTheme.typography.titleSmall
                 )
                 Text(
-                    "Du ${if (own == correct) "✓" else "✗"}   ·   $otherUsername ${if (other == correct) "✓" else "✗"}",
+                    "${stringResource(R.string.common_you)} ${if (own == correct) "✓" else "✗"}   ·   $otherUsername ${if (other == correct) "✓" else "✗"}",
                     color = colors.muted,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -432,13 +435,16 @@ private fun PlateDuel(
     val question = quiz.getOrNull(rounds.size)
     if (game.status != "active" || question == null) return
     Text(
-        "Frage ${rounds.size + 1} von ${quiz.size}",
+        stringResource(R.string.game_question_of, rounds.size + 1, quiz.size),
         color = colors.muted,
         style = MaterialTheme.typography.labelMedium
     )
     Text(
-        if (question.asksForCountry) "Welches Land hat dieses Kennzeichen?"
-        else "Welcher Bezirk? (${COUNTRY_NAMES[question.country] ?: question.country})",
+        if (question.asksForCountry) stringResource(R.string.game_which_country)
+        else stringResource(
+            R.string.game_which_district,
+            COUNTRY_NAMES[question.country]?.let { stringResource(it) } ?: question.country.orEmpty()
+        ),
         style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.padding(top = 6.dp)
     )
@@ -509,7 +515,7 @@ private fun WaitingFor(otherUsername: String, detail: String?) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
         CircularProgressIndicator(strokeWidth = 2.dp, color = colors.accent, modifier = Modifier.size(18.dp))
         Column(Modifier.padding(start = 10.dp)) {
-            Text("Warte auf $otherUsername …", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.game_waiting_for, otherUsername), style = MaterialTheme.typography.titleSmall)
             if (detail != null) Text(detail, color = colors.muted, style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -576,20 +582,20 @@ private fun GameBoard(
     }
 }
 
-private fun statusText(game: Game, ownUserId: String, otherUsername: String): String = when (game.status) {
-    "invited" -> if (game.inviteeUserId == ownUserId) "$otherUsername lädt dich zum Spielen ein."
-    else "Warte, bis $otherUsername die Einladung annimmt …"
+private fun statusText(resources: Resources, game: Game, ownUserId: String, otherUsername: String): String = when (game.status) {
+    "invited" -> if (game.inviteeUserId == ownUserId) resources.getString(R.string.game_status_invites_you, otherUsername)
+    else resources.getString(R.string.game_status_wait_accept, otherUsername)
     "active" -> when {
-        game.gameType?.simultaneous == true -> "Ihr wählt gleichzeitig – der Server deckt auf."
-        game.currentTurnUserId == ownUserId -> "Du bist dran."
-        else -> "$otherUsername ist dran."
+        game.gameType?.simultaneous == true -> resources.getString(R.string.game_status_simultaneous)
+        game.currentTurnUserId == ownUserId -> resources.getString(R.string.game_status_your_turn)
+        else -> resources.getString(R.string.game_status_their_turn, otherUsername)
     }
     "finished" -> when (game.winnerUserId) {
-        null -> "Unentschieden!"
-        ownUserId -> "Du hast gewonnen!"
-        else -> "$otherUsername hat gewonnen."
+        null -> resources.getString(R.string.game_status_draw)
+        ownUserId -> resources.getString(R.string.game_status_you_won)
+        else -> resources.getString(R.string.game_status_they_won, otherUsername)
     }
-    "declined" -> if (game.inviteeUserId == ownUserId) "Du hast die Einladung abgelehnt."
-    else "$otherUsername hat die Einladung abgelehnt."
-    else -> "Das Spiel wurde beendet."
+    "declined" -> if (game.inviteeUserId == ownUserId) resources.getString(R.string.game_status_you_declined)
+    else resources.getString(R.string.game_status_they_declined, otherUsername)
+    else -> resources.getString(R.string.game_status_ended)
 }
