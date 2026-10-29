@@ -24,6 +24,8 @@ export interface AuthenticatedUser {
   /** German licence plate district code such as "M" or "HH". */
   plateDistrict: string | null;
   statusText: string | null;
+  /** Set while the user is muted after strikes (ISO time). */
+  mutedUntil: string | null;
 }
 
 export interface AuthResult {
@@ -109,6 +111,8 @@ export class RegistrationConflictError extends Error {
   }
 }
 export class InvalidCredentialsError extends Error {}
+/** The account was locked by the admin. */
+export class AccountBannedError extends Error {}
 export class UnauthorizedError extends Error {}
 export class ProfileConflictError extends Error {}
 export class PendingMessageRequestError extends Error {}

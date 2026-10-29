@@ -67,7 +67,9 @@ enum class ReportReason(val apiValue: String, val label: String) {
 data class ReportUserRequest(
     val userId: String,
     val reason: String,
-    val conversationId: String? = null
+    val conversationId: String? = null,
+    /** "chat", "map", "radio" or "jam". */
+    val context: String? = null
 )
 
 data class BlockedUsersResponse(val users: List<ChatUser>)

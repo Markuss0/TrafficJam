@@ -62,6 +62,7 @@ fun RadioSheet(
     onRangeChange: (Int) -> Unit,
     onTransmit: (VoiceRecording) -> Unit,
     onReport: (ChatUser) -> Unit,
+    onBlock: (ChatUser) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = TrafficJamTheme.colors
@@ -190,6 +191,7 @@ fun RadioSheet(
                         TextButton(onClick = { RadioPlayer.setUserMuted(sender.id, !muted) }) {
                             Text(if (muted) "Laut" else "Stumm")
                         }
+                        TextButton(onClick = { onBlock(sender) }) { Text("Blockieren") }
                         TextButton(onClick = { onReport(sender) }) { Text("Melden", color = colors.danger) }
                     }
                 }

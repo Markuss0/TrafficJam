@@ -34,7 +34,11 @@ data class UserProfile(
     val plateDistrict: String? = null,
     val statusText: String? = null,
     /** Optional name shown to others instead of the username. */
-    val nickname: String? = null
+    val nickname: String? = null,
+    /** Set while muted after strikes (ISO time). */
+    val mutedUntil: String? = null,
+    /** Admins review reported drivers. */
+    val isAdmin: Boolean = false
 )
 
 /** Nickname if set, otherwise the username. */

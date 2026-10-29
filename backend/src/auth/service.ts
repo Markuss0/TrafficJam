@@ -12,6 +12,7 @@ import {
   type DriverLocationInput,
   type NearbyDriver,
   type MessageRequest,
+  AccountBannedError,
   InvalidCredentialsError,
   ProfileConflictError,
   PendingMessageRequestError,
@@ -38,10 +39,14 @@ interface UserRow {
   car: string | null;
   plate_district: string | null;
   status_text: string | null;
+  muted_until: Date | null;
+  banned_at: Date | null;
 }
 
 const PROFILE_COLUMNS = `p.username, p.nickname, p.visibility_enabled, p.nearby_radius_meters,
-  p.chat_requests_enabled, p.car, p.plate_district, p.status_text`;
+  p.chat_requests_enabled, p.car, p.plate_district, p.status_text,
+  (SELECT mu.muted_until FROM users mu WHERE mu.id = p.user_id) AS muted_until,
+  (SELECT bu.banned_at FROM users bu WHERE bu.id = p.user_id) AS banned_at`;
 
 export class AuthService implements AuthOperations {
   constructor(
@@ -113,6 +118,7 @@ export class AuthService implements AuthOperations {
     if (!user || !passwordMatches) {
       throw new InvalidCredentialsError("Invalid email or password");
     }
+    if (user.banned_at) throw new AccountBannedError("Account banned");
 
     const session = await createSession(this.pool, user.id);
     return { user: toAuthenticatedUser(user), ...session };
@@ -440,7 +446,7 @@ export class AuthService implements AuthOperations {
       [hashAccessToken(accessToken)]
     );
     const user = result.rows[0];
-    if (!user) throw new UnauthorizedError("Invalid or expired access token");
+    if (!user || user.banned_at) throw new UnauthorizedError("Invalid or expired access token");
     return toAuthenticatedUser(user);
   }
 }
@@ -478,6 +484,7 @@ function toAuthenticatedUser(user: UserRow): AuthenticatedUser {
     chatRequestsEnabled: user.chat_requests_enabled,
     car: user.car,
     plateDistrict: user.plate_district,
-    statusText: user.status_text
+    statusText: user.status_text,
+    mutedUntil: user.muted_until && user.muted_until > new Date() ? user.muted_until.toISOString() : null
   };
 }

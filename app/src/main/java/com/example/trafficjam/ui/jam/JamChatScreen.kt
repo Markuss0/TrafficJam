@@ -58,6 +58,11 @@ import com.example.trafficjam.service.realtime.TrafficJamRealtimeClient
 import com.example.trafficjam.service.voice.VoiceRecording
 import com.example.trafficjam.ui.components.DrivingVoiceBar
 import com.example.trafficjam.ui.radio.GroupRadioBar
+import com.example.trafficjam.model.chat.ChatUser
+import com.example.trafficjam.service.radio.RadioPlayer
+import com.example.trafficjam.ui.chat.ConfirmBlockDialog
+import com.example.trafficjam.ui.chat.ReportUserDialog
+import androidx.compose.foundation.clickable
 import com.example.trafficjam.ui.components.HoldToTalkButton
 import com.example.trafficjam.ui.components.VoiceMessageContent
 import com.example.trafficjam.ui.chat.SystemLine
@@ -92,6 +97,9 @@ fun JamChatScreen(
     var draft by rememberSaveable(group.id) { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
+    var safetyTarget by remember { mutableStateOf<ChatUser?>(null) }
+    var blockTarget by remember { mutableStateOf<ChatUser?>(null) }
+    var reportTarget by remember { mutableStateOf<ChatUser?>(null) }
     val lastDrivingAtMillis by DrivingModeController.lastDrivingAtMillis.collectAsState()
     val passengerMode by DrivingModeController.passengerMode.collectAsState()
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -251,7 +259,8 @@ fun JamChatScreen(
                                     isOwn = message.senderUserId == ownUserId,
                                     distanceMeters = message.senderDistanceMeters
                                         ?: nearbyDrivers.firstOrNull { it.id == message.senderUserId }?.approximateDistanceMeters,
-                                    loadVoice = authRepository::getVoiceAudio
+                                    loadVoice = authRepository::getVoiceAudio,
+                                    onSenderClick = { safetyTarget = ChatUser(message.senderUserId, message.senderUsername) }
                                 )
                             }
                         }
@@ -309,6 +318,64 @@ fun JamChatScreen(
         }
     }
 
+    safetyTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { safetyTarget = null },
+            title = { Text(target.username) },
+            text = { Text("Bei Problemen kannst du diese Person blockieren oder melden.") },
+            confirmButton = {
+                TextButton(onClick = { safetyTarget = null; reportTarget = target }) {
+                    Text("Melden", color = colors.danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { safetyTarget = null; blockTarget = target }) { Text("Blockieren") }
+            }
+        )
+    }
+    blockTarget?.let { target ->
+        ConfirmBlockDialog(
+            username = target.username,
+            onConfirm = {
+                blockTarget = null
+                RadioPlayer.setUserMuted(target.id, true)
+                scope.launch {
+                    val text = try {
+                        authRepository.blockUser(target.id)
+                        messages = messages.filter { it.senderUserId != target.id }
+                        "${target.username} ist blockiert."
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        "Blockieren hat nicht funktioniert."
+                    }
+                    snackbarHostState.showSnackbar(text)
+                }
+            },
+            onDismiss = { blockTarget = null }
+        )
+    }
+    reportTarget?.let { target ->
+        ReportUserDialog(
+            username = target.username,
+            onReport = { reason ->
+                reportTarget = null
+                scope.launch {
+                    val text = try {
+                        authRepository.reportUser(target.id, reason, context = "jam")
+                        "Danke, die Meldung ist eingegangen."
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        "Melden hat nicht funktioniert."
+                    }
+                    snackbarHostState.showSnackbar(text)
+                }
+            },
+            onDismiss = { reportTarget = null }
+        )
+    }
+
     if (confirmLeave) {
         AlertDialog(
             onDismissRequest = { confirmLeave = false },
@@ -339,7 +406,8 @@ private fun JamBubble(
     message: JamMessage,
     isOwn: Boolean,
     distanceMeters: Int?,
-    loadVoice: suspend (String) -> ByteArray
+    loadVoice: suspend (String) -> ByteArray,
+    onSenderClick: () -> Unit = {}
 ) {
     val colors = TrafficJamTheme.colors
     Column(
@@ -351,7 +419,9 @@ private fun JamBubble(
                 message.senderUsername + (distanceMeters?.let { " · ${formatDistance(it)}" } ?: ""),
                 color = avatarColorFor(message.senderUserId),
                 style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.padding(start = 6.dp, bottom = 2.dp)
+                modifier = Modifier
+                    .clickable(onClick = onSenderClick)
+                    .padding(start = 6.dp, bottom = 2.dp)
             )
         }
         Surface(

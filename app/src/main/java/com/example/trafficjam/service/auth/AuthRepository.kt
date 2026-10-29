@@ -116,8 +116,15 @@ class AuthRepository(
     suspend fun blockUser(userId: String) =
         withStoredToken { token -> remote.blockUser(token, userId) }
 
-    suspend fun reportUser(userId: String, reason: ReportReason, conversationId: String? = null) =
-        withStoredToken { token -> remote.reportUser(token, userId, reason, conversationId) }
+    suspend fun reportUser(userId: String, reason: ReportReason, conversationId: String? = null, context: String? = null) =
+        withStoredToken { token -> remote.reportUser(token, userId, reason, conversationId, context) }
+
+    suspend fun getReportedCases() = withStoredToken { token -> remote.getReportedCases(token) }
+
+    suspend fun resolveCase(userId: String, resolution: String) =
+        withStoredToken { token -> remote.resolveCase(token, userId, resolution) }
+
+    suspend fun unbanUser(userId: String) = withStoredToken { token -> remote.unbanUser(token, userId) }
 
     suspend fun getBlockedUsers(): List<ChatUser> = withStoredToken(remote::getBlockedUsers)
 

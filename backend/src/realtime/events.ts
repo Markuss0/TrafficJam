@@ -74,6 +74,14 @@ export interface RadioTransmissionEvent {
   transmission: RadioTransmission;
 }
 
+/** Tells a user about a new strike (warning or mute). */
+export interface ModerationNoticeEvent {
+  userId: string;
+  strikes: number;
+  step: "warning" | "mute_1h" | "mute_24h" | "review";
+  mutedUntil: string | null;
+}
+
 export class RealtimeEventBus {
   private readonly emitter = new EventEmitter();
 
@@ -140,6 +148,15 @@ export class RealtimeEventBus {
   onRadioTransmission(listener: (event: RadioTransmissionEvent) => void): () => void {
     this.emitter.on("radio-transmission", listener);
     return () => this.emitter.off("radio-transmission", listener);
+  }
+
+  publishModerationNotice(event: ModerationNoticeEvent): void {
+    this.emitter.emit("moderation-notice", event);
+  }
+
+  onModerationNotice(listener: (event: ModerationNoticeEvent) => void): () => void {
+    this.emitter.on("moderation-notice", listener);
+    return () => this.emitter.off("moderation-notice", listener);
   }
 
   publishTrafficReportChanged(event: TrafficReportChangedEvent): void {

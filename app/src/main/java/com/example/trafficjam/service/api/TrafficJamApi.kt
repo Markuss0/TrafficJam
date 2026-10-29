@@ -206,6 +206,19 @@ internal interface TrafficJamApi {
         @Body request: SendChatMessageRequest
     ): JamMessageResponse
 
+    @GET("admin/reports")
+    suspend fun getReportedCases(@Header("Authorization") authorization: String): com.example.trafficjam.model.moderation.ReportedCasesResponse
+
+    @POST("admin/users/{id}/resolve")
+    suspend fun resolveCase(
+        @Header("Authorization") authorization: String,
+        @Path("id") userId: String,
+        @Body request: com.example.trafficjam.model.moderation.ResolveCaseRequest
+    ): ResponseBody
+
+    @POST("admin/users/{id}/unban")
+    suspend fun unbanUser(@Header("Authorization") authorization: String, @Path("id") userId: String): ResponseBody
+
     @GET("radio/channel")
     suspend fun getRadioStatus(@Header("Authorization") authorization: String): com.example.trafficjam.model.radio.RadioStatus
 

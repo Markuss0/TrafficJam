@@ -5,6 +5,7 @@ import {
   type RegisterInput,
   type UpdateProfileInput,
   type DriverLocationInput,
+  AccountBannedError,
   InvalidCredentialsError,
   ProfileConflictError,
   RegistrationConflictError,
@@ -25,6 +26,7 @@ import { GAME_TYPES, InvalidMoveError, isGameType } from "./games/logic.js";
 import { type Game, type GameOperations, GameStateError } from "./games/types.js";
 import { type JamOperations, NotJamMemberError } from "./jams/types.js";
 import { MAX_VOICE_BYTES, MAX_VOICE_DURATION_MS } from "./voice/store.js";
+import { ModerationService, MutedError, NotAdminError, type ReportResolution } from "./moderation/service.js";
 import {
   InvalidChannelError,
   MAX_RANGE_KM,
@@ -75,6 +77,7 @@ export interface AppDependencies {
   reports?: TrafficReportOperations;
   privacy?: PrivacyOperations;
   radio?: RadioService;
+  moderation?: ModerationService;
   rateLimiter?: AuthRateLimiter;
   messagingLimiter?: MessagingRateLimiter;
 }
@@ -140,6 +143,12 @@ export function createApp(dependencies: AppDependencies = {}): Server {
         sendJson(response, 400, { error: error.message });
       } else if (error instanceof WrongPasswordError) {
         sendJson(response, 403, { error: "Wrong password", code: "wrong_password" });
+      } else if (error instanceof MutedError) {
+        sendJson(response, 403, { error: "You are muted", code: "muted", mutedUntil: error.mutedUntil });
+      } else if (error instanceof AccountBannedError) {
+        sendJson(response, 403, { error: "This account is locked", code: "banned" });
+      } else if (error instanceof NotAdminError) {
+        sendJson(response, 403, { error: "Admin only", code: "not_admin" });
       } else if (error instanceof OutdatedConsentVersionError) {
         sendJson(response, 409, { error: error.message, code: "outdated_privacy_version" });
       } else if (error instanceof GameStateError) {
@@ -186,7 +195,32 @@ async function routeRequest(
 
   if (request.method === "GET" && request.url === "/me") {
     const token = requireAccessToken(request);
-    sendJson(response, 200, { user: await requireAuthService(dependencies).getProfile(token) }, true);
+    const user = await requireAuthService(dependencies).getProfile(token);
+    sendJson(response, 200, { user: await withAdminFlag(dependencies, user) }, true);
+    return;
+  }
+
+  if (request.url === "/admin/reports" && request.method === "GET") {
+    const moderation = requireModeration(dependencies);
+    sendJson(response, 200, { cases: await moderation.listOpenCases(requireAccessToken(request)) }, true);
+    return;
+  }
+
+  const adminCaseMatch = request.url?.match(/^\/admin\/users\/([^/]+)\/(resolve|unban)$/);
+  if (adminCaseMatch && request.method === "POST") {
+    const moderation = requireModeration(dependencies);
+    const token = requireAccessToken(request);
+    const userId = requireUuid(adminCaseMatch[1], "userId");
+    if (adminCaseMatch[2] === "unban") {
+      await moderation.unban(token, userId);
+      sendJson(response, 200, { ok: true });
+      return;
+    }
+    const resolution = requireObject(await readJsonBody(request)).resolution;
+    if (resolution !== "dismissed" && resolution !== "strike" && resolution !== "ban") {
+      throw new RequestError(400, "resolution must be dismissed, strike or ban");
+    }
+    sendJson(response, 200, { strike: await moderation.resolveCase(token, userId, resolution as ReportResolution) }, true);
     return;
   }
 
@@ -275,7 +309,7 @@ async function routeRequest(
     sendJson(
       response,
       200,
-      { user: await requireAuthService(dependencies).updateProfile(token, input) },
+      { user: await withAdminFlag(dependencies, await requireAuthService(dependencies).updateProfile(token, input)) },
       true
     );
     return;
@@ -313,6 +347,7 @@ async function routeRequest(
     const token = requireAccessToken(request);
     const recipientUserId = validateMessageRequestInput(await readJsonBody(request));
     dependencies.messagingLimiter?.checkMessageRequest(token);
+    await dependencies.moderation?.assertCanSend(token);
     sendJson(
       response,
       201,
@@ -421,6 +456,7 @@ async function routeChatRequest(
     const conversationId = requireUuid(messagesMatch[1], "conversationId");
     const body = validateChatMessageInput(await readJsonBody(request));
     dependencies.messagingLimiter?.checkMessage(token);
+    await dependencies.moderation?.assertCanSend(token);
     sendJson(
       response,
       201,
@@ -584,6 +620,7 @@ async function routeChatRequest(
     const groupId = requireUuid(jamMessagesMatch[1], "groupId");
     const body = validateChatMessageInput(await readJsonBody(request));
     dependencies.messagingLimiter?.checkMessage(token);
+    await dependencies.moderation?.assertCanSend(token);
     sendJson(response, 201, { message: await requireJamService(dependencies).sendJamMessage(token, groupId, body) }, true);
     return true;
   }
@@ -594,6 +631,7 @@ async function routeChatRequest(
     const targetId = requireUuid(voiceUploadMatch[2], voiceUploadMatch[1] === "conversations" ? "conversationId" : "groupId");
     const { audio, durationMs } = await readVoiceUpload(request);
     dependencies.messagingLimiter?.checkMessage(token);
+    await dependencies.moderation?.assertCanSend(token);
     if (voiceUploadMatch[1] === "conversations") {
       sendJson(response, 201, {
         message: await requireChatService(dependencies).sendVoiceMessage(token, targetId, audio, durationMs)
@@ -670,6 +708,7 @@ async function routeRadioRequest(
       ? { groupId: requireUuid(groupId, "groupId") }
       : { channel: requireRadioChannel(url.searchParams.get("channel")) };
     const { audio, durationMs } = await readVoiceUpload(request);
+    await dependencies.moderation?.assertCanSend(token);
     if (durationMs > MAX_TRANSMISSION_MS) {
       throw new RequestError(400, `Radio messages can be at most ${MAX_TRANSMISSION_MS / 1_000} seconds long`);
     }
@@ -705,6 +744,7 @@ async function routeTrafficReportRequest(
   if (path === "/traffic-reports/voice" && request.method === "POST") {
     const token = requireAccessToken(request);
     const input = validateVoiceReportInput(await readJsonBody(request));
+    await dependencies.moderation?.assertCanSend(token);
     const result = await requireReportService(dependencies).createVoiceReport(token, input);
     sendJson(response, result.status === "created" ? 201 : 200, result, true);
     return true;
@@ -713,6 +753,7 @@ async function routeTrafficReportRequest(
   if (path === "/traffic-reports" && request.method === "POST") {
     const token = requireAccessToken(request);
     const input = validateTrafficReportInput(await readJsonBody(request));
+    await dependencies.moderation?.assertCanSend(token);
     sendJson(response, 201, { report: await requireReportService(dependencies).createReport(token, input) }, true);
     return true;
   }
@@ -806,6 +847,16 @@ function validateTrafficReportInput(value: unknown): CreateTrafficReportInput {
 function clientIdentifier(request: IncomingMessage): string {
   const address = request.socket.remoteAddress ?? "unknown";
   return address.startsWith("::ffff:") ? address.slice(7) : address;
+}
+
+/** The app shows the report review only to admins. */
+async function withAdminFlag<T extends { email: string }>(dependencies: AppDependencies, user: T): Promise<T & { isAdmin: boolean }> {
+  return { ...user, isAdmin: dependencies.moderation?.isAdmin(user) ?? false };
+}
+
+function requireModeration(dependencies: AppDependencies): ModerationService {
+  if (!dependencies.moderation) throw new RequestError(503, "Moderation unavailable");
+  return dependencies.moderation;
 }
 
 function requireAuthService(dependencies: AppDependencies): AuthOperations {
@@ -1035,11 +1086,16 @@ function validateReportInput(value: unknown): ReportInput {
   const { reason, details } = validateReportReason(body);
   const conversationId = body.conversationId === undefined || body.conversationId === null
     ? undefined : requireUuid(body.conversationId, "conversationId");
+  const context = body.context;
+  if (context !== undefined && context !== null && !["chat", "map", "radio", "jam"].includes(context as string)) {
+    throw new RequestError(400, "context must be chat, map, radio or jam");
+  }
   return {
     userId,
     reason,
     ...(details === undefined ? {} : { details }),
-    ...(conversationId === undefined ? {} : { conversationId })
+    ...(conversationId === undefined ? {} : { conversationId }),
+    ...(context ? { context: context as NonNullable<ReportInput["context"]> } : {})
   };
 }
 

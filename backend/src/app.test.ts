@@ -39,7 +39,7 @@ const auth: AuthOperations = {
         displayName: input.username,
         visibilityEnabled: true,
         nearbyRadiusMeters: 500,
-        chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null
+        chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null, mutedUntil: null
       },
       accessToken: "test-token",
       expiresAt: "2030-01-01T00:00:00.000Z"
@@ -55,7 +55,7 @@ const auth: AuthOperations = {
         displayName: "TestDriver",
         visibilityEnabled: true,
         nearbyRadiusMeters: 500,
-        chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null
+        chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null, mutedUntil: null
       },
       accessToken: "test-token",
       expiresAt: "2030-01-01T00:00:00.000Z"
@@ -70,7 +70,7 @@ const auth: AuthOperations = {
       displayName: "TestDriver",
       visibilityEnabled: true,
       nearbyRadiusMeters: 500,
-        chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null
+        chatRequestsEnabled: true, car: null, plateDistrict: null, statusText: null, mutedUntil: null
     };
   },
   async updateProfile(_token, input) {
@@ -85,7 +85,8 @@ const auth: AuthOperations = {
       chatRequestsEnabled: input.chatRequestsEnabled ?? true,
       car: input.car ?? null,
       plateDistrict: input.plateDistrict ?? null,
-      statusText: input.statusText ?? null
+      statusText: input.statusText ?? null,
+      mutedUntil: null
     };
   },
   async getProfileImage() {

@@ -65,6 +65,9 @@ export class TrafficJamSocketServer {
         const { audio, ...meta } = transmission;
         this.io.to(recipientUserIds.map(userRoom)).emit("radio:transmission", { ...meta, audio: audio.toString("base64") });
       }),
+      events.onModerationNotice(({ userId, ...notice }) => {
+        this.io.to(userRoom(userId)).emit("moderation:notice", notice);
+      }),
       events.onTrafficReportChanged((event) => {
         // Only a hint; the app reloads GET /traffic-reports, which applies radius and blocks per reader.
         if (event.recipientUserIds.length === 0) return;

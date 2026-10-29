@@ -438,7 +438,7 @@ fun ChatScreen(
                 showReport = false
                 scope.launch {
                     val message = try {
-                        authRepository.reportUser(otherUser.id, reason, conversationId)
+                        authRepository.reportUser(otherUser.id, reason, conversationId, context = "chat")
                         "Danke, deine Meldung wurde übermittelt."
                     } catch (error: CancellationException) {
                         throw error

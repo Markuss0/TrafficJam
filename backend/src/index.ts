@@ -4,6 +4,7 @@ import { ChatService } from "./chat/service.js";
 import { GameService } from "./games/service.js";
 import { JamService } from "./jams/service.js";
 import { RadioService } from "./radio/service.js";
+import { ModerationService } from "./moderation/service.js";
 import { VoiceStore } from "./voice/store.js";
 import { VoiceCleanupJob } from "./voice/cleanup-job.js";
 import { JamDetectionJob } from "./jams/detection-job.js";
@@ -34,8 +35,10 @@ console.log(trafficReportService.voiceUsesAi
   : "Voice reports: no ANTHROPIC_API_KEY, using keyword matching");
 const privacyService = new PrivacyService(pool, authService, voiceStore, reportPhotoStore);
 const radioService = new RadioService(pool, authService, realtimeEvents);
+const moderationService = new ModerationService(pool, authService, realtimeEvents);
 const server = createApp({
   radio: radioService,
+  moderation: moderationService,
   auth: authService, chat: chatService, games: gameService, jams: jamService, reports: trafficReportService,
   privacy: privacyService
 });

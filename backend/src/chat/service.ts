@@ -346,10 +346,11 @@ export class ChatService implements ChatOperations {
     }
     try {
       const result = await this.pool.query<{ id: string }>(
-        `INSERT INTO user_reports (reporter_user_id, reported_user_id, conversation_id, reason, details)
-         VALUES ($1, $2, $3, $4, $5)
+        `INSERT INTO user_reports (reporter_user_id, reported_user_id, conversation_id, reason, details, context)
+         VALUES ($1, $2, $3, $4, $5, $6)
          RETURNING id`,
-        [user.id, input.userId, input.conversationId ?? null, input.reason, input.details ?? null]
+        [user.id, input.userId, input.conversationId ?? null, input.reason, input.details ?? null,
+          input.context ?? (input.conversationId ? "chat" : null)]
       );
       return { id: result.rows[0]!.id };
     } catch (error) {

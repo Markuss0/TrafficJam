@@ -48,6 +48,8 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
     private val mutableRadioTransmissions =
         MutableSharedFlow<com.example.trafficjam.model.radio.RadioTransmission>(extraBufferCapacity = 16)
     val radioTransmissions: SharedFlow<com.example.trafficjam.model.radio.RadioTransmission> = mutableRadioTransmissions
+    private val mutableModerationNotices = MutableSharedFlow<com.example.trafficjam.model.moderation.ModerationNotice>(extraBufferCapacity = 4)
+    val moderationNotices: SharedFlow<com.example.trafficjam.model.moderation.ModerationNotice> = mutableModerationNotices
     private val mutableTrafficReportChanges = MutableSharedFlow<String>(extraBufferCapacity = 16)
     /** Id of a nearby traffic report that was created, changed or removed; reload the reports. */
     val trafficReportChanges: SharedFlow<String> = mutableTrafficReportChanges
@@ -146,6 +148,16 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
                     audio = audio
                 )
                 if (transmission.id.isNotBlank() && audio.isNotEmpty()) mutableRadioTransmissions.tryEmit(transmission)
+            }
+            newSocket.on("moderation:notice") { arguments ->
+                val payload = arguments.firstOrNull() as? JSONObject ?: return@on
+                mutableModerationNotices.tryEmit(
+                    com.example.trafficjam.model.moderation.ModerationNotice(
+                        strikes = payload.optInt("strikes"),
+                        step = payload.optString("step"),
+                        mutedUntil = payload.optNullableString("mutedUntil")
+                    )
+                )
             }
             newSocket.on("traffic-report:changed") { arguments ->
                 val payload = arguments.firstOrNull() as? JSONObject ?: return@on

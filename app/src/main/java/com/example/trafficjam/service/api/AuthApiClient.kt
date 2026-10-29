@@ -66,7 +66,16 @@ interface AuthRemoteDataSource {
     suspend fun getMessages(accessToken: String, conversationId: String, before: String?): MessagePage
     suspend fun sendChatMessage(accessToken: String, conversationId: String, body: String): ChatMessage
     suspend fun blockUser(accessToken: String, userId: String)
-    suspend fun reportUser(accessToken: String, userId: String, reason: ReportReason, conversationId: String?)
+    suspend fun reportUser(
+        accessToken: String,
+        userId: String,
+        reason: ReportReason,
+        conversationId: String?,
+        context: String? = null
+    )
+    suspend fun getReportedCases(accessToken: String): List<com.example.trafficjam.model.moderation.ReportedCase>
+    suspend fun resolveCase(accessToken: String, userId: String, resolution: String)
+    suspend fun unbanUser(accessToken: String, userId: String)
     suspend fun getBlockedUsers(accessToken: String): List<ChatUser>
     suspend fun unblockUser(accessToken: String, userId: String)
     suspend fun markConversationRead(accessToken: String, conversationId: String)
@@ -212,12 +221,24 @@ class AuthApiClient private constructor(
         accessToken: String,
         userId: String,
         reason: ReportReason,
-        conversationId: String?
+        conversationId: String?,
+        context: String?
     ) {
         api.reportUser(
             authorizationHeader(accessToken),
-            ReportUserRequest(userId, reason.apiValue, conversationId)
+            ReportUserRequest(userId, reason.apiValue, conversationId, context)
         ).close()
+    }
+
+    override suspend fun getReportedCases(accessToken: String) =
+        api.getReportedCases(authorizationHeader(accessToken)).cases
+
+    override suspend fun resolveCase(accessToken: String, userId: String, resolution: String) {
+        api.resolveCase(authorizationHeader(accessToken), userId, com.example.trafficjam.model.moderation.ResolveCaseRequest(resolution)).close()
+    }
+
+    override suspend fun unbanUser(accessToken: String, userId: String) {
+        api.unbanUser(authorizationHeader(accessToken), userId).close()
     }
 
     override suspend fun getBlockedUsers(accessToken: String): List<ChatUser> =

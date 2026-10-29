@@ -70,6 +70,9 @@ import com.example.trafficjam.model.radio.RadioStatus
 import com.example.trafficjam.service.radio.RadioPlayer
 import com.example.trafficjam.service.voice.VoiceRecording
 import com.example.trafficjam.ui.chat.ReportUserDialog
+import com.example.trafficjam.ui.chat.ConfirmBlockDialog
+import com.example.trafficjam.ui.moderation.AdminReportsScreen
+import com.example.trafficjam.ui.moderation.moderationNoticeText
 import com.example.trafficjam.ui.radio.RadioNowPlayingBanner
 import com.example.trafficjam.ui.radio.RadioSheet
 import androidx.compose.ui.zIndex
@@ -129,6 +132,8 @@ internal fun MainShell(
     var showRadio by rememberSaveable { mutableStateOf(false) }
     var radioSending by remember { mutableStateOf(false) }
     var radioReportCandidate by remember { mutableStateOf<ChatUser?>(null) }
+    var radioBlockCandidate by remember { mutableStateOf<ChatUser?>(null) }
+    var showAdmin by rememberSaveable { mutableStateOf(false) }
 
     fun updateRadio(channel: String?, rangeKm: Int? = null) {
         scope.launch {
@@ -239,6 +244,11 @@ internal fun MainShell(
             val sender = ChatUser(transmission.senderUserId, transmission.senderName)
             recentRadioSenders = (listOf(sender) + recentRadioSenders.filter { it.id != sender.id }).take(5)
             RadioPlayer.enqueue(transmission)
+        }
+    }
+    LaunchedEffect(realtimeClient, loggedInProfile.id) {
+        realtimeClient.moderationNotices.collect { notice ->
+            snackbarHostState.showSnackbar(moderationNoticeText(notice.step, notice.mutedUntil))
         }
     }
     LaunchedEffect(showRadio) {
@@ -418,7 +428,7 @@ internal fun MainShell(
                 authRepository.blockUser(userId)
                 overviewReloadKey++
             },
-            onReportUser = { userId, reason -> authRepository.reportUser(userId, reason) },
+            onReportUser = { userId, reason -> authRepository.reportUser(userId, reason, context = "map") },
             trafficReports = trafficReports,
             onCreateReport = { type, text, place ->
                 authRepository.createTrafficReport(type, text, place).also { reportReloadKey++ }
@@ -467,6 +477,7 @@ internal fun MainShell(
                     profile = profile,
                     authRepository = authRepository,
                     onProfileUpdated = ::updateProfile,
+                    onOpenAdmin = { showAdmin = true },
                     onLogout = {
                         DrivingModeController.stop(context)
                         scope.launch {
@@ -539,9 +550,32 @@ internal fun MainShell(
                 onRangeChange = { updateRadio(radioStatus?.channel, it) },
                 onTransmit = ::sendChannelRadio,
                 onReport = { radioReportCandidate = it },
+                onBlock = { radioBlockCandidate = it },
                 onDismiss = { showRadio = false }
             )
         }
+        radioBlockCandidate?.let { candidate ->
+            ConfirmBlockDialog(
+                username = candidate.username,
+                onConfirm = {
+                    radioBlockCandidate = null
+                    RadioPlayer.setUserMuted(candidate.id, true)
+                    scope.launch {
+                        val message = try {
+                            authRepository.blockUser(candidate.id)
+                            "${candidate.username} ist blockiert."
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (_: Exception) {
+                            "Blockieren hat nicht funktioniert."
+                        }
+                        snackbarHostState.showSnackbar(message)
+                    }
+                },
+                onDismiss = { radioBlockCandidate = null }
+            )
+        }
+        if (showAdmin) AdminReportsScreen(authRepository = authRepository, onBack = { showAdmin = false })
         radioReportCandidate?.let { candidate ->
             ReportUserDialog(
                 username = candidate.username,
@@ -550,7 +584,7 @@ internal fun MainShell(
                     RadioPlayer.setUserMuted(candidate.id, true)
                     scope.launch {
                         val message = try {
-                            authRepository.reportUser(candidate.id, reason)
+                            authRepository.reportUser(candidate.id, reason, context = "radio")
                             "Danke, die Meldung ist eingegangen. ${candidate.username} ist stumm geschaltet."
                         } catch (error: CancellationException) {
                             throw error

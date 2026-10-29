@@ -53,6 +53,8 @@ export interface ReportInput {
   reason: ReportReason;
   details?: string;
   conversationId?: string;
+  /** Where the report was made. */
+  context?: "chat" | "map" | "radio" | "jam";
 }
 
 export interface ChatOperations {

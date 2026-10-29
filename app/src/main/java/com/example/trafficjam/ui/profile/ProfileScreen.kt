@@ -82,6 +82,7 @@ fun ProfileScreen(
     onLogout: () -> Unit,
     onAccountDeleted: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenAdmin: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues()
 ) {
     val colors = TrafficJamTheme.colors
@@ -338,6 +339,12 @@ fun ProfileScreen(
         }
 
         errorMessage?.let { Text(it, color = colors.danger) }
+
+        if (profile.isAdmin && onOpenAdmin != null) {
+            OutlinedButton(onClick = onOpenAdmin, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Text("🛡 Meldungen prüfen (Admin)")
+            }
+        }
 
         PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
