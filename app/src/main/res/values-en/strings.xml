@@ -448,4 +448,13 @@
     <string name="drive_channel_description">Location sharing during an active Traffic Jam drive</string>
     <string name="drive_notification_title">Traffic Jam is active during your drive</string>
     <string name="drive_notification_text">Tap End to stop sharing your location.</string>
+    <string name="sys_jam_joined">%1$s joined the group.</string>
+    <string name="sys_jam_left">%1$s left the group.</string>
+    <string name="sys_jam_auto_added">%1$s was added automatically.</string>
+    <string name="sys_jam_report">⚠️ %1$s reports: %2$s</string>
+    <string name="sys_jam_report_text">⚠️ %1$s reports: %2$s – “%3$s”</string>
+    <string name="sys_game_won">%1$s: %2$s wins against %3$s</string>
+    <string name="sys_game_won_score">%1$s: %2$s wins %4$s against %3$s</string>
+    <string name="sys_game_draw">%1$s: draw</string>
+    <string name="sys_game_draw_score">%1$s: draw %2$s</string>
 </resources>

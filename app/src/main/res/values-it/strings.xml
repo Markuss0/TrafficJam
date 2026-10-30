@@ -448,4 +448,13 @@
     <string name="drive_channel_description">Condivisione della posizione durante un viaggio Traffic Jam attivo</string>
     <string name="drive_notification_title">Traffic Jam è attivo durante il viaggio</string>
     <string name="drive_notification_text">Tocca Termina per interrompere la condivisione della posizione.</string>
+    <string name="sys_jam_joined">%1$s si è unito al gruppo.</string>
+    <string name="sys_jam_left">%1$s ha lasciato il gruppo.</string>
+    <string name="sys_jam_auto_added">%1$s è stato aggiunto automaticamente.</string>
+    <string name="sys_jam_report">⚠️ %1$s segnala: %2$s</string>
+    <string name="sys_jam_report_text">⚠️ %1$s segnala: %2$s – “%3$s”</string>
+    <string name="sys_game_won">%1$s: %2$s vince contro %3$s</string>
+    <string name="sys_game_won_score">%1$s: %2$s vince %4$s contro %3$s</string>
+    <string name="sys_game_draw">%1$s: pareggio</string>
+    <string name="sys_game_draw_score">%1$s: pareggio %2$s</string>
 </resources>

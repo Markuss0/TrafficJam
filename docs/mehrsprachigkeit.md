@@ -28,6 +28,11 @@ Dezimalzeichen der App-Sprache. Am Handy über die App-Sprache Englisch geprüft
 - Push-Benachrichtigungen und Android Auto (`service/push`, `car/`) – werden abgeschaltet
   (kein Firebase, nur Handy).
 - Debug-Werkzeuge (GPS-Test).
-- Texte vom Server: Systemnachrichten in Stau-Gruppen (z. B. „X wurde automatisch hinzugefügt“),
-  Spiel-Ergebnisse und die Länder-Antworten im Kennzeichen-Duell. Nächster Schritt: Server schickt
-  Codes, die App übersetzt.
+- Länder-Antworten im Kennzeichen-Duell (kommen als Text vom Server).
+
+## Server-Texte (30.10.)
+
+Systemnachrichten (Stau-Gruppe beigetreten/verlassen/automatisch hinzugefügt, Verkehrsmeldung in der
+Gruppe, Spielergebnis) speichert der Server mit `system_code` + `system_args` (Migration 000022).
+Die App baut daraus den Satz in ihrer Sprache (`ui/chat/SystemMessages.kt`); `body` bleibt deutsch
+für ältere Apps und alte Nachrichten.

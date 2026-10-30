@@ -449,4 +449,13 @@
     <string name="drive_channel_description">Standortübertragung während einer aktiven Traffic-Jam-Fahrt</string>
     <string name="drive_notification_title">Traffic Jam ist während deiner Fahrt aktiv</string>
     <string name="drive_notification_text">Tippe auf Beenden, um die Standortübertragung zu stoppen.</string>
+    <string name="sys_jam_joined">%1$s ist der Gruppe beigetreten.</string>
+    <string name="sys_jam_left">%1$s hat die Gruppe verlassen.</string>
+    <string name="sys_jam_auto_added">%1$s wurde automatisch hinzugefügt.</string>
+    <string name="sys_jam_report">⚠️ %1$s meldet: %2$s</string>
+    <string name="sys_jam_report_text">⚠️ %1$s meldet: %2$s – „%3$s“</string>
+    <string name="sys_game_won">%1$s: %2$s gewinnt gegen %3$s</string>
+    <string name="sys_game_won_score">%1$s: %2$s gewinnt %4$s gegen %3$s</string>
+    <string name="sys_game_draw">%1$s: Unentschieden</string>
+    <string name="sys_game_draw_score">%1$s: Unentschieden %2$s</string>
 </resources>

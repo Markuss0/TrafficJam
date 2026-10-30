@@ -56,6 +56,8 @@ interface MessageRow {
   body: string;
   kind: "text" | "system" | "voice";
   voice_duration_ms: number | null;
+  system_code: string | null;
+  system_args: Record<string, string> | null;
   created_at: Date;
   sender_distance_meters: number | null;
 }
@@ -117,7 +119,7 @@ export class JamService implements JamOperations {
          ON CONFLICT (group_id, user_id) DO UPDATE SET left_at = NULL, joined_at = now()`,
         [groupId, user.id]
       );
-      await this.insertSystemMessage(this.pool, groupId, user.id, `${user.displayName} ist der Gruppe beigetreten.`);
+      await this.insertSystemMessage(this.pool, groupId, user.id, `${user.displayName} ist der Gruppe beigetreten.`, "jam_joined");
     }
     return this.findGroup(user.id, groupId);
   }
@@ -130,7 +132,7 @@ export class JamService implements JamOperations {
       [groupId, user.id]
     );
     if (result.rowCount === 0) throw new NotJamMemberError("Not a member");
-    await this.insertSystemMessage(this.pool, groupId, user.id, `${user.displayName} hat die Gruppe verlassen.`);
+    await this.insertSystemMessage(this.pool, groupId, user.id, `${user.displayName} hat die Gruppe verlassen.`, "jam_left");
   }
 
   async getJamMessages(
@@ -143,7 +145,7 @@ export class JamService implements JamOperations {
     // Loading the newest page means the member has seen the chat.
     if (!options.before) await this.markRead(user.id, groupId);
     const result = await this.pool.query<MessageRow>(
-      `SELECT m.id, m.group_id, m.sender_user_id, COALESCE(p.nickname, p.username) AS sender_username, m.body, m.kind, m.voice_duration_ms, m.created_at,
+      `SELECT m.id, m.group_id, m.sender_user_id, COALESCE(p.nickname, p.username) AS sender_username, m.body, m.kind, m.voice_duration_ms, m.system_code, m.system_args, m.created_at,
               (round(ST_Distance(own.position, sender.position) / 100) * 100)::int AS sender_distance_meters
        FROM jam_group_messages m
        JOIN profiles p ON p.user_id = m.sender_user_id
@@ -211,7 +213,7 @@ export class JamService implements JamOperations {
 
   /** Posts a new traffic report as a system message in active jam groups close to it. */
   async announceTrafficReport(report: {
-    latitude: number; longitude: number; reporterUserId: string; label: string; text: string | null;
+    latitude: number; longitude: number; reporterUserId: string; type: string; label: string; text: string | null;
   }): Promise<void> {
     const groups = await this.pool.query<{ id: string }>(
       `SELECT g.id FROM jam_groups g
@@ -225,7 +227,10 @@ export class JamService implements JamOperations {
     const username = name.rows[0]?.username ?? "Jemand";
     const body = `⚠️ ${username} meldet: ${report.label}${report.text ? ` – „${report.text}“` : ""}`;
     for (const group of groups.rows) {
-      await this.insertMessage(this.pool, group.id, report.reporterUserId, username, body, "system");
+      await this.insertMessage(this.pool, group.id, report.reporterUserId, username, body, "system", undefined, {
+        code: "jam_report",
+        args: { name: username, type: report.type, ...(report.text ? { text: report.text } : {}) }
+      });
     }
   }
 
@@ -349,7 +354,7 @@ export class JamService implements JamOperations {
         [group.id, cluster.members.map((member) => member.userId)]
       );
       for (const member of added.rows) {
-        await this.insertSystemMessage(client, group.id, member.user_id, `${member.username} wurde automatisch hinzugefügt.`);
+        await this.insertSystemMessage(client, group.id, member.user_id, `${member.username} wurde automatisch hinzugefügt.`, "jam_auto_added");
         joined.push({ userId: member.user_id, groupId: group.id, groupName: group.name });
       }
       await client.query("COMMIT");
@@ -362,9 +367,16 @@ export class JamService implements JamOperations {
     for (const event of joined) this.realtimeEvents?.publishJamJoined(event);
   }
 
-  private async insertSystemMessage(client: Pick<PoolClient, "query">, groupId: string, userId: string, body: string) {
+  private async insertSystemMessage(
+    client: Pick<PoolClient, "query">,
+    groupId: string,
+    userId: string,
+    body: string,
+    code: string
+  ) {
     const name = await client.query<{ username: string }>("SELECT COALESCE(nickname, username) AS username FROM profiles WHERE user_id = $1", [userId]);
-    return this.insertMessage(client, groupId, userId, name.rows[0]?.username ?? "?", body, "system");
+    const username = name.rows[0]?.username ?? "?";
+    return this.insertMessage(client, groupId, userId, username, body, "system", undefined, { code, args: { name: username } });
   }
 
   private async insertMessage(
@@ -374,12 +386,14 @@ export class JamService implements JamOperations {
     senderUsername: string,
     body: string,
     kind: "text" | "system" | "voice",
-    voice?: { file: string; durationMs: number }
+    voice?: { file: string; durationMs: number },
+    system?: { code: string; args: Record<string, string> }
   ): Promise<JamMessage> {
     const inserted = await client.query<{ id: string; created_at: Date }>(
-      `INSERT INTO jam_group_messages (group_id, sender_user_id, body, kind, voice_file, voice_duration_ms)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at`,
-      [groupId, senderUserId, body, kind, voice?.file ?? null, voice?.durationMs ?? null]
+      `INSERT INTO jam_group_messages (group_id, sender_user_id, body, kind, voice_file, voice_duration_ms, system_code, system_args)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, created_at`,
+      [groupId, senderUserId, body, kind, voice?.file ?? null, voice?.durationMs ?? null,
+        system?.code ?? null, system ? JSON.stringify(system.args) : null]
     );
     const message: JamMessage = {
       id: inserted.rows[0]!.id,
@@ -389,6 +403,8 @@ export class JamService implements JamOperations {
       body,
       kind,
       voiceDurationMs: voice?.durationMs ?? null,
+      systemCode: system?.code ?? null,
+      systemArgs: system?.args ?? null,
       createdAt: inserted.rows[0]!.created_at.toISOString(),
       senderDistanceMeters: null
     };
@@ -454,6 +470,8 @@ function toMessage(row: MessageRow): JamMessage {
     body: row.body,
     kind: row.kind,
     voiceDurationMs: row.voice_duration_ms,
+    systemCode: row.system_code,
+    systemArgs: row.system_args,
     createdAt: row.created_at.toISOString(),
     senderDistanceMeters: row.sender_distance_meters
   };

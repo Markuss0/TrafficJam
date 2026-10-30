@@ -28,7 +28,10 @@ data class ChatMessage(
     val createdAt: String,
     /** "system" for server messages such as game results, "voice" for voice messages. */
     val kind: String? = "text",
-    val voiceDurationMs: Int? = null
+    val voiceDurationMs: Int? = null,
+    /** System messages: code and arguments for the text in the app language. */
+    val systemCode: String? = null,
+    val systemArgs: Map<String, String>? = null
 ) {
     val isSystem: Boolean get() = kind == "system"
     val isVoice: Boolean get() = kind == "voice"

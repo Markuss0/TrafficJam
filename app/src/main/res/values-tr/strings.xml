@@ -448,4 +448,13 @@
     <string name="drive_channel_description">Aktif Traffic Jam sürüşü sırasında konum paylaşımı</string>
     <string name="drive_notification_title">Traffic Jam sürüşün boyunca etkin</string>
     <string name="drive_notification_text">Konum paylaşımını durdurmak için Bitir\'e dokun.</string>
+    <string name="sys_jam_joined">%1$s gruba katıldı.</string>
+    <string name="sys_jam_left">%1$s gruptan ayrıldı.</string>
+    <string name="sys_jam_auto_added">%1$s otomatik olarak eklendi.</string>
+    <string name="sys_jam_report">⚠️ %1$s bildiriyor: %2$s</string>
+    <string name="sys_jam_report_text">⚠️ %1$s bildiriyor: %2$s – “%3$s”</string>
+    <string name="sys_game_won">%1$s: %2$s, %3$s karşısında kazandı</string>
+    <string name="sys_game_won_score">%1$s: %2$s, %3$s karşısında %4$s kazandı</string>
+    <string name="sys_game_draw">%1$s: berabere</string>
+    <string name="sys_game_draw_score">%1$s: berabere %2$s</string>
 </resources>

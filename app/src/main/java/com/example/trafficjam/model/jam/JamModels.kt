@@ -35,7 +35,10 @@ data class JamMessage(
     val kind: String?,
     val createdAt: String,
     val senderDistanceMeters: Int? = null,
-    val voiceDurationMs: Int? = null
+    val voiceDurationMs: Int? = null,
+    /** System messages: code and arguments for the text in the app language. */
+    val systemCode: String? = null,
+    val systemArgs: Map<String, String>? = null
 ) {
     val isSystem: Boolean get() = kind == "system"
     val isVoice: Boolean get() = kind == "voice"

@@ -450,4 +450,13 @@
     <string name="drive_channel_description">Sdílení polohy během aktivní jízdy Traffic Jam</string>
     <string name="drive_notification_title">Traffic Jam je během jízdy aktivní</string>
     <string name="drive_notification_text">Klepni na Ukončit a sdílení polohy se zastaví.</string>
+    <string name="sys_jam_joined">%1$s se připojil ke skupině.</string>
+    <string name="sys_jam_left">%1$s opustil skupinu.</string>
+    <string name="sys_jam_auto_added">%1$s byl přidán automaticky.</string>
+    <string name="sys_jam_report">⚠️ %1$s hlásí: %2$s</string>
+    <string name="sys_jam_report_text">⚠️ %1$s hlásí: %2$s – „%3$s“</string>
+    <string name="sys_game_won">%1$s: %2$s vyhrává proti %3$s</string>
+    <string name="sys_game_won_score">%1$s: %2$s vyhrává %4$s proti %3$s</string>
+    <string name="sys_game_draw">%1$s: remíza</string>
+    <string name="sys_game_draw_score">%1$s: remíza %2$s</string>
 </resources>

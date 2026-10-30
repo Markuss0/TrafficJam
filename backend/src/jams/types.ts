@@ -32,6 +32,9 @@ export interface JamMessage {
   body: string;
   kind: "text" | "system" | "voice";
   voiceDurationMs: number | null;
+  /** System messages: code and arguments so the app can show them in its own language. */
+  systemCode?: string | null;
+  systemArgs?: Record<string, string> | null;
   createdAt: string;
   /** Approximate distance between sender and reader, filled per reader. */
   senderDistanceMeters: number | null;

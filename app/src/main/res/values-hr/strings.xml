@@ -449,4 +449,13 @@
     <string name="drive_channel_description">Dijeljenje lokacije tijekom aktivne Traffic Jam vožnje</string>
     <string name="drive_notification_title">Traffic Jam je aktivan tijekom vožnje</string>
     <string name="drive_notification_text">Dodirni Završi za zaustavljanje dijeljenja lokacije.</string>
+    <string name="sys_jam_joined">%1$s se pridružio grupi.</string>
+    <string name="sys_jam_left">%1$s je napustio grupu.</string>
+    <string name="sys_jam_auto_added">%1$s je automatski dodan.</string>
+    <string name="sys_jam_report">⚠️ %1$s prijavljuje: %2$s</string>
+    <string name="sys_jam_report_text">⚠️ %1$s prijavljuje: %2$s – „%3$s”</string>
+    <string name="sys_game_won">%1$s: %2$s pobjeđuje protiv %3$s</string>
+    <string name="sys_game_won_score">%1$s: %2$s pobjeđuje %4$s protiv %3$s</string>
+    <string name="sys_game_draw">%1$s: neriješeno</string>
+    <string name="sys_game_draw_score">%1$s: neriješeno %2$s</string>
 </resources>

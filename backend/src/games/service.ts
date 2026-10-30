@@ -215,22 +215,28 @@ async function insertResultMessage(
     score = winnerIsInvitee ? ` ${invitee}:${inviter}` : ` ${inviter}:${invitee}`;
   }
   let body: string;
+  let systemCode: string;
+  let systemArgs: Record<string, string>;
   if (row.winner_user_id) {
     const loser = row.winner_user_id === row.inviter_user_id ? row.invitee_user_id : row.inviter_user_id;
     body = `${name}: ${nameOf(row.winner_user_id)} gewinnt${score} gegen ${nameOf(loser)}`;
+    systemCode = "game_won";
+    systemArgs = { game: row.game_type, winner: nameOf(row.winner_user_id), loser: nameOf(loser), score: score.trim() };
   } else {
     body = `${name}: Unentschieden${score}`;
+    systemCode = "game_draw";
+    systemArgs = { game: row.game_type, score: score.trim() };
   }
   const inserted = await client.query<{ id: string; created_at: Date }>(
     `WITH inserted AS (
-       INSERT INTO messages (conversation_id, sender_user_id, body, kind)
-       VALUES ($1, $2, $3, 'system')
+       INSERT INTO messages (conversation_id, sender_user_id, body, kind, system_code, system_args)
+       VALUES ($1, $2, $3, 'system', $4, $5)
        RETURNING id, created_at
      ), touched AS (
        UPDATE conversations SET last_message_at = (SELECT created_at FROM inserted) WHERE id = $1
      )
      SELECT * FROM inserted`,
-    [row.conversation_id, actorUserId, body]
+    [row.conversation_id, actorUserId, body, systemCode, JSON.stringify(systemArgs)]
   );
   return {
     recipientUserId: actorUserId === row.inviter_user_id ? row.invitee_user_id : row.inviter_user_id,
@@ -241,6 +247,8 @@ async function insertResultMessage(
       body,
       kind: "system",
       voiceDurationMs: null,
+      systemCode,
+      systemArgs,
       createdAt: inserted.rows[0]!.created_at.toISOString()
     }
   };

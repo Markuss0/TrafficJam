@@ -34,6 +34,8 @@ interface MessageRow {
   body: string;
   kind: "text" | "system" | "voice";
   voice_duration_ms: number | null;
+  system_code?: string | null;
+  system_args?: Record<string, string> | null;
   created_at: Date;
 }
 
@@ -47,6 +49,8 @@ interface ConversationRow {
   message_body: string | null;
   message_kind: "text" | "system" | "voice" | null;
   message_voice_duration_ms: number | null;
+  message_system_code: string | null;
+  message_system_args: Record<string, string> | null;
   message_created_at: Date | null;
   unread_count: number;
 }
@@ -191,7 +195,7 @@ export class ChatService implements ChatOperations {
     // Loading the newest page means the user has seen the conversation.
     if (!options.before) await markRead(this.pool, user.id, conversationId);
     const result = await this.pool.query<MessageRow>(
-      `SELECT id, conversation_id, sender_user_id, body, kind, voice_duration_ms, created_at
+      `SELECT id, conversation_id, sender_user_id, body, kind, voice_duration_ms, system_code, system_args, created_at
        FROM messages
        WHERE conversation_id = $1
          AND ($2::uuid IS NULL OR (created_at, id) < (
@@ -368,6 +372,7 @@ export class ChatService implements ChatOperations {
       `SELECT c.id, c.created_at, other.user_id AS other_id, COALESCE(other.nickname, other.username) AS other_username,
               m.id AS message_id, m.sender_user_id AS message_sender_user_id,
               m.body AS message_body, m.kind AS message_kind, m.voice_duration_ms AS message_voice_duration_ms,
+              m.system_code AS message_system_code, m.system_args AS message_system_args,
               m.created_at AS message_created_at,
               (SELECT count(*)::int FROM messages unread
                WHERE unread.conversation_id = c.id
@@ -406,6 +411,8 @@ export class ChatService implements ChatOperations {
             body: row.message_body!,
             kind: row.message_kind!,
             voiceDurationMs: row.message_voice_duration_ms,
+            systemCode: row.message_system_code,
+            systemArgs: row.message_system_args,
             createdAt: row.message_created_at!.toISOString()
           }
         : null,
@@ -443,6 +450,8 @@ function toChatMessage(row: MessageRow): ChatMessage {
     body: row.body,
     kind: row.kind,
     voiceDurationMs: row.voice_duration_ms,
+    systemCode: row.system_code ?? null,
+    systemArgs: row.system_args ?? null,
     createdAt: row.created_at.toISOString()
   };
 }

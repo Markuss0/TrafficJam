@@ -1,5 +1,6 @@
 package com.example.trafficjam.ui.chat
 
+import androidx.compose.ui.platform.LocalContext
 import com.example.trafficjam.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -203,7 +204,9 @@ private fun ConversationRow(
                 Text(
                     text = when {
                         lastMessage == null -> stringResource(R.string.chats_no_messages)
-                        lastMessage.isSystem -> lastMessage.body
+                        lastMessage.isSystem -> systemMessageText(
+                            LocalContext.current.resources, lastMessage.systemCode, lastMessage.systemArgs, lastMessage.body
+                        )
                         lastMessage.senderUserId == ownUserId -> stringResource(R.string.chats_you_prefix, lastMessage.body)
                         else -> lastMessage.body
                     },

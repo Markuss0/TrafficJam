@@ -448,4 +448,13 @@
     <string name="drive_channel_description">Helymegosztás aktív Traffic Jam út közben</string>
     <string name="drive_notification_title">A Traffic Jam aktív az utad alatt</string>
     <string name="drive_notification_text">Koppints a Befejezésre a helymegosztás leállításához.</string>
+    <string name="sys_jam_joined">%1$s csatlakozott a csoporthoz.</string>
+    <string name="sys_jam_left">%1$s kilépett a csoportból.</string>
+    <string name="sys_jam_auto_added">%1$s automatikusan hozzáadva.</string>
+    <string name="sys_jam_report">⚠️ %1$s jelenti: %2$s</string>
+    <string name="sys_jam_report_text">⚠️ %1$s jelenti: %2$s – „%3$s”</string>
+    <string name="sys_game_won">%1$s: %2$s nyer %3$s ellen</string>
+    <string name="sys_game_won_score">%1$s: %2$s %4$s-ra nyer %3$s ellen</string>
+    <string name="sys_game_draw">%1$s: döntetlen</string>
+    <string name="sys_game_draw_score">%1$s: döntetlen %2$s</string>
 </resources>

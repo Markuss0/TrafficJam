@@ -24,6 +24,9 @@ export interface ChatMessage {
   kind: "text" | "system" | "voice";
   /** Voice messages only; the audio is served by GET /voice/:messageId. */
   voiceDurationMs: number | null;
+  /** System messages: code and arguments so the app can show them in its own language. */
+  systemCode?: string | null;
+  systemArgs?: Record<string, string> | null;
   createdAt: string;
 }
 

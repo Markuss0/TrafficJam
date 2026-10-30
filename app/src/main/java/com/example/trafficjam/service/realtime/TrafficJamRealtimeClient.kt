@@ -105,7 +105,9 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
                     body = payload.optString("body"),
                     createdAt = payload.optString("createdAt"),
                     kind = payload.optString("kind", "text"),
-                    voiceDurationMs = if (payload.isNull("voiceDurationMs")) null else payload.optInt("voiceDurationMs")
+                    voiceDurationMs = if (payload.isNull("voiceDurationMs")) null else payload.optInt("voiceDurationMs"),
+                    systemCode = payload.optNullableString("systemCode"),
+                    systemArgs = payload.optStringMap("systemArgs")
                 )
                 if (message.id.isNotBlank() && message.conversationId.isNotBlank()) {
                     mutableChatMessages.tryEmit(message)
@@ -125,7 +127,9 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
                     body = payload.optString("body"),
                     kind = payload.optString("kind", "text"),
                     createdAt = payload.optString("createdAt"),
-                    voiceDurationMs = if (payload.isNull("voiceDurationMs")) null else payload.optInt("voiceDurationMs")
+                    voiceDurationMs = if (payload.isNull("voiceDurationMs")) null else payload.optInt("voiceDurationMs"),
+                    systemCode = payload.optNullableString("systemCode"),
+                    systemArgs = payload.optStringMap("systemArgs")
                 )
                 if (message.id.isNotBlank() && message.groupId.isNotBlank()) mutableJamMessages.tryEmit(message)
             }
@@ -178,6 +182,9 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
 
 private fun JSONObject.optNullableString(name: String): String? =
     if (isNull(name)) null else optString(name).takeIf { it.isNotBlank() }
+
+private fun JSONObject.optStringMap(name: String): Map<String, String>? =
+    optJSONObject(name)?.let { json -> json.keys().asSequence().associateWith { json.optString(it) } }
 
 private fun JSONObject.toGame(): Game? {
     val game = Game(

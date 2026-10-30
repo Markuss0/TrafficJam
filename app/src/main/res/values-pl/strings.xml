@@ -450,4 +450,13 @@
     <string name="drive_channel_description">Udostępnianie lokalizacji podczas aktywnej jazdy Traffic Jam</string>
     <string name="drive_notification_title">Traffic Jam działa podczas jazdy</string>
     <string name="drive_notification_text">Dotknij Zakończ, aby przestać udostępniać lokalizację.</string>
+    <string name="sys_jam_joined">%1$s dołączył do grupy.</string>
+    <string name="sys_jam_left">%1$s opuścił grupę.</string>
+    <string name="sys_jam_auto_added">%1$s został dodany automatycznie.</string>
+    <string name="sys_jam_report">⚠️ %1$s zgłasza: %2$s</string>
+    <string name="sys_jam_report_text">⚠️ %1$s zgłasza: %2$s – „%3$s”</string>
+    <string name="sys_game_won">%1$s: %2$s wygrywa z %3$s</string>
+    <string name="sys_game_won_score">%1$s: %2$s wygrywa %4$s z %3$s</string>
+    <string name="sys_game_draw">%1$s: remis</string>
+    <string name="sys_game_draw_score">%1$s: remis %2$s</string>
 </resources>

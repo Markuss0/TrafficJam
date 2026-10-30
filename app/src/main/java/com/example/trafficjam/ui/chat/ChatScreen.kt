@@ -318,7 +318,7 @@ fun ChatScreen(
                             }
                         }
                         items(messages, key = { it.id }) { message ->
-                            if (message.isSystem) SystemLine(message.body)
+                            if (message.isSystem) SystemLine(systemMessageText(resources, message.systemCode, message.systemArgs, message.body))
                             else MessageBubble(message, isOwn = message.senderUserId == ownUserId, loadVoice = authRepository::getVoiceAudio)
                         }
                         item {

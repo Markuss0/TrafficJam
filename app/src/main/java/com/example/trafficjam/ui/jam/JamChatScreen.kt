@@ -1,5 +1,6 @@
 package com.example.trafficjam.ui.jam
 
+import com.example.trafficjam.ui.chat.systemMessageText
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
@@ -261,9 +262,12 @@ fun JamChatScreen(
                         items(messages, key = { it.id }) { message ->
                             when {
                                 message.isSystem && message.senderUserId == ownUserId &&
-                                    message.body.endsWith("automatisch hinzugefügt.") ->
+                                    (message.systemCode == "jam_auto_added" ||
+                                        message.systemCode == null && message.body.endsWith("automatisch hinzugefügt.")) ->
                                     SystemLine(stringResource(R.string.jam_auto_added_you))
-                                message.isSystem -> SystemLine(message.body)
+                                message.isSystem -> SystemLine(
+                                    systemMessageText(resources, message.systemCode, message.systemArgs, message.body)
+                                )
                                 else -> JamBubble(
                                     message = message,
                                     isOwn = message.senderUserId == ownUserId,
