@@ -25,7 +25,7 @@ Dezimalzeichen der App-Sprache. Am Handy über die App-Sprache Englisch geprüft
 
 - Die ausführliche Datenschutzerklärung (Entwurf, rechtlich ungeprüft); in anderen Sprachen steht ein
   Hinweis davor.
-- Push-Benachrichtigungen und Android Auto (, ) – werden abgeschaltet
+- Push-Benachrichtigungen und Android Auto (`service/push`, `car/`) – werden abgeschaltet
   (kein Firebase, nur Handy).
 - Debug-Werkzeuge (GPS-Test).
 - Texte vom Server: Systemnachrichten in Stau-Gruppen (z. B. „X wurde automatisch hinzugefügt“),
