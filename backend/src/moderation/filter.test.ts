@@ -71,3 +71,27 @@ test("a blocked message is not delivered and counts as a strike; muted users are
     error instanceof MessageBlockedError && error.strike.step === "warning");
   await assert.rejects(moderation.checkMessage("t2", "Hallo"), MutedError);
 });
+
+test("a flagged radio transcript gives a strike and leaves only a short snippet for the admin", async () => {
+  const queries: Array<{ sql: string; values: unknown[] }> = [];
+  let strikes = 0;
+  const pool = {
+    query: async (sql: string, values: unknown[] = []) => {
+      queries.push({ sql, values });
+      if (sql.startsWith("INSERT INTO user_strikes")) strikes++;
+      if (sql.includes("count(*)::int AS count")) return { rows: [{ count: strikes }] };
+      return { rows: [] };
+    }
+  };
+  const auth = { getProfile: async () => ({ id: "u1", email: "a@example.com", mutedUntil: null }) } as unknown as AuthOperations;
+  const moderation = new ModerationService(pool as never, auth, undefined, "", new MessageFilter(null));
+
+  assert.equal(await moderation.checkRadioTranscript("t", "Stau auf der A2, alle stehen"), null);
+  assert.equal(queries.length, 0);
+
+  const strike = await moderation.checkRadioTranscript("t", "du bist ein Arschloch");
+  assert.equal(strike?.step, "warning");
+  const report = queries.find((query) => query.sql.includes("INSERT INTO user_reports"))!;
+  assert.equal(report.values[0], "u1");
+  assert.match(report.values[1] as string, /Arschloch/);
+});

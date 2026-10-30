@@ -88,6 +88,7 @@ interface AuthRemoteDataSource {
     suspend fun getRadioStatus(accessToken: String): com.example.trafficjam.model.radio.RadioStatus
     suspend fun setRadioChannel(accessToken: String, channel: String?, rangeKm: Int?): com.example.trafficjam.model.radio.RadioStatus
     suspend fun getActiveRadioChannels(accessToken: String): List<com.example.trafficjam.model.radio.ActiveRadioChannel>
+    suspend fun sendRadioTranscript(accessToken: String, transcript: String)
     suspend fun sendRadio(
         accessToken: String,
         channel: String?,
@@ -271,6 +272,13 @@ class AuthApiClient private constructor(
     }
 
     override suspend fun getRadioStatus(accessToken: String) = api.getRadioStatus(authorizationHeader(accessToken))
+
+    override suspend fun sendRadioTranscript(accessToken: String, transcript: String) {
+        api.sendRadioTranscript(
+            authorizationHeader(accessToken),
+            com.example.trafficjam.model.radio.RadioTranscriptRequest(transcript)
+        ).close()
+    }
 
     override suspend fun getActiveRadioChannels(accessToken: String) =
         api.getActiveRadioChannels(authorizationHeader(accessToken)).channels

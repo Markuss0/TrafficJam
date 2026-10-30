@@ -19,6 +19,9 @@ const val MAX_RANGE_KM = 50
 
 data class RadioSendResult(val listeners: Int)
 
+/** Text of an own radio message, transcribed on the phone, for the server's filter. */
+data class RadioTranscriptRequest(val transcript: String)
+
 /** A channel with listeners in range. */
 data class ActiveRadioChannel(val channel: String, val listeners: Int)
 

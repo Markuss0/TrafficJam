@@ -1,5 +1,6 @@
 package com.example.trafficjam.ui
 
+import com.example.trafficjam.service.radio.RadioModeration
 import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.os.Build
@@ -162,6 +163,7 @@ internal fun MainShell(
         scope.launch {
             try {
                 val result = authRepository.sendRadio(channel, null, recording.audio, recording.durationMs)
+                RadioModeration.checkAfterSending(context, authRepository, recording.audio)
                 snackbarHostState.showSnackbar(
                     if (result.listeners == 0) resources.getString(R.string.radio_nobody_range) else resources.getString(R.string.radio_sent, result.listeners)
                 )

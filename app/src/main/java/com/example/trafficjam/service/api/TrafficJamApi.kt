@@ -228,6 +228,12 @@ internal interface TrafficJamApi {
         @Body request: com.example.trafficjam.model.radio.RadioChannelRequest
     ): com.example.trafficjam.model.radio.RadioStatus
 
+    @POST("radio/transcripts")
+    suspend fun sendRadioTranscript(
+        @Header("Authorization") authorization: String,
+        @Body request: com.example.trafficjam.model.radio.RadioTranscriptRequest
+    ): ResponseBody
+
     @GET("radio/channels")
     suspend fun getActiveRadioChannels(
         @Header("Authorization") authorization: String

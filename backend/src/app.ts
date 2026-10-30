@@ -728,6 +728,15 @@ async function routeRadioRequest(
     sendJson(response, 200, await radio.transmit(token, target, audio, durationMs), true);
     return true;
   }
+  if (url.pathname === "/radio/transcripts" && request.method === "POST") {
+    const token = requireAccessToken(request);
+    const transcript = requireString(requireObject(await readJsonBody(request)).transcript, "transcript");
+    if (transcript.length > 2_000) throw new RequestError(400, "transcript is too long");
+    dependencies.messagingLimiter?.checkMessage(token);
+    const strike = await requireModeration(dependencies).checkRadioTranscript(token, transcript);
+    sendJson(response, 200, { flagged: strike !== null, strike }, true);
+    return true;
+  }
   return false;
 }
 

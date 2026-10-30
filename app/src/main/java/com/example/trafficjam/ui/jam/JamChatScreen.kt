@@ -1,5 +1,6 @@
 package com.example.trafficjam.ui.jam
 
+import com.example.trafficjam.service.radio.RadioModeration
 import com.example.trafficjam.ui.chat.systemMessageText
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -96,7 +97,8 @@ fun JamChatScreen(
     val colors = TrafficJamTheme.colors
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val resources = LocalContext.current.resources
+    val appContext = LocalContext.current
+    val resources = appContext.resources
     val listState = rememberLazyListState()
     var messages by remember(group.id) { mutableStateOf<List<JamMessage>>(emptyList()) }
     var loaded by remember(group.id) { mutableStateOf(false) }
@@ -171,6 +173,7 @@ fun JamChatScreen(
         scope.launch {
             try {
                 val result = authRepository.sendRadio(null, group.id, recording.audio, recording.durationMs)
+                RadioModeration.checkAfterSending(appContext, authRepository, recording.audio)
                 snackbarHostState.showSnackbar(
                     if (result.listeners == 0) resources.getString(R.string.radio_nobody_group) else resources.getString(R.string.radio_sent_group, result.listeners)
                 )

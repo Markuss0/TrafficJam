@@ -25,6 +25,25 @@
   danach. Kanal und Reichweite liegen nur im Arbeitsspeicher des Servers (die App merkt sich
   beides und meldet es nach einem Neustart wieder an).
 
+## Funk-Moderation (30.10.)
+
+- Nach jedem eigenen Funkspruch schreibt das **Handy selbst** den Spruch in Text um (Android-Spracherkennung
+  auf dem Gerät, offline, kostenlos, das Audio verlässt dafür nicht das Handy; `service/radio/RadioTranscriber.kt`).
+  Der Funkspruch wird dadurch **nicht verzögert** – die Prüfung läuft danach im Hintergrund.
+- Nur der Text geht an `POST /radio/transcripts`. Der Server prüft ihn wie Chat-Nachrichten (Wortliste,
+  mit `ANTHROPIC_API_KEY` zusätzlich Claude Haiku). Treffer = Strike für den Sprecher (Verwarnung, 1 h,
+  24 h, Prüfung) und eine automatische Meldung „Funk-Filter“ mit kurzem Textausschnitt in „Meldungen
+  prüfen“. Unauffällige Texte und das Audio werden nicht gespeichert.
+- Voraussetzung: Android 13+ mit Spracherkennung auf dem Gerät (bei George: Google „Android System
+  Intelligence“). Beim ersten Mal lädt das Handy das Sprachpaket (Deutsch ca. 58 MB von Google). Ohne
+  diese Möglichkeit bleibt der Funkspruch ungeprüft (kein Cloud-Dienst).
+- Grenze: Die Prüfung läuft in der App des Sprechers; eine manipulierte App könnte sie auslassen.
+  Melden durch Zuhörer bleibt deshalb wichtig.
+- Test (nur Debug-App): `adb shell am broadcast -a com.example.trafficjam.DEBUG_TRANSCRIBE -p com.example.trafficjam --es file test.wav`
+  (`debug/DebugTranscribeReceiver.kt`, Datei vorher nach `/sdcard/Android/data/com.example.trafficjam/files/`).
+  Mit einer Windows-Sprachausgabe-Datei erkannt:
+  „… hier spricht der Testfahrer auf Kanal 19“.
+
 ## Technik
 
 - Server: `backend/src/radio/service.ts` (`RadioService`), Endpunkte `GET/PUT /radio/channel`

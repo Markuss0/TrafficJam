@@ -94,6 +94,25 @@ export class ModerationService {
     if (result.blocked) throw new MessageBlockedError(await this.addStrike(user.id, "filter", result.reason));
   }
 
+  /**
+   * Radio messages are delivered live; the sender's phone transcribes them afterwards (on the
+   * device) and sends only the text here. A hit counts as a strike and leaves a short snippet as a
+   * report for the admin; nothing else (no audio, no clean transcripts) is stored.
+   */
+  async checkRadioTranscript(accessToken: string, transcript: string): Promise<StrikeResult | null> {
+    const user = await this.auth.getProfile(accessToken);
+    const text = transcript.trim().slice(0, 500);
+    if (!text) return null;
+    const result = await this.filter.check(text);
+    if (!result.blocked) return null;
+    await this.pool.query(
+      `INSERT INTO user_reports (reporter_user_id, reported_user_id, reason, details, context)
+       VALUES (NULL, $1, 'inappropriate', $2, 'radio')`,
+      [user.id, `Automatisch (${result.reason ?? "Filter"}): „${text.slice(0, 160)}“`.slice(0, 500)]
+    );
+    return this.addStrike(user.id, "filter", `Funk: ${result.reason ?? "Filter"}`);
+  }
+
   /** Adds a strike and mutes according to the steps; tells the user live. */
   async addStrike(userId: string, source: StrikeSource, reason: string | null): Promise<StrikeResult> {
     await this.pool.query(
@@ -129,14 +148,14 @@ export class ModerationService {
       details: string | null; context: string | null; created_at: Date; muted_until: Date | null;
       banned_at: Date | null; strikes: number;
     }>(
-      `SELECT r.id, r.reported_user_id, p.username, rp.username AS reporter_name, r.reason, r.details, r.context,
+      `SELECT r.id, r.reported_user_id, p.username, COALESCE(rp.username, 'Funk-Filter') AS reporter_name, r.reason, r.details, r.context,
               r.created_at, u.muted_until, u.banned_at,
               (SELECT count(*)::int FROM user_strikes s
                WHERE s.user_id = r.reported_user_id AND s.created_at > now() - interval '${STRIKE_MEMORY}') AS strikes
        FROM user_reports r
        JOIN users u ON u.id = r.reported_user_id
        JOIN profiles p ON p.user_id = r.reported_user_id
-       JOIN profiles rp ON rp.user_id = r.reporter_user_id
+       LEFT JOIN profiles rp ON rp.user_id = r.reporter_user_id
        WHERE r.resolved_at IS NULL
        ORDER BY r.created_at DESC
        LIMIT 200`

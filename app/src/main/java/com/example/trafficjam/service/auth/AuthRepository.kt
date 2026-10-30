@@ -156,6 +156,9 @@ class AuthRepository(
     suspend fun setRadioChannel(channel: String?, rangeKm: Int? = null) =
         withStoredToken { token -> remote.setRadioChannel(token, channel, rangeKm) }
 
+    suspend fun sendRadioTranscript(transcript: String) =
+        withStoredToken { token -> remote.sendRadioTranscript(token, transcript) }
+
     suspend fun getActiveRadioChannels() = withStoredToken { token -> remote.getActiveRadioChannels(token) }
 
     suspend fun sendRadio(channel: String?, groupId: String?, audio: ByteArray, durationMs: Int) =

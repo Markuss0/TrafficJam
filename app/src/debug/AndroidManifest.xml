@@ -9,5 +9,13 @@
                 <action android:name="com.example.trafficjam.DEBUG_PUSH" />
             </intent-filter>
         </receiver>
+        <!-- Debug only: on-device transcription test (see DebugTranscribeReceiver). -->
+        <receiver
+            android:name=".debug.DebugTranscribeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.example.trafficjam.DEBUG_TRANSCRIBE" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
