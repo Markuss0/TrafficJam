@@ -10,11 +10,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    <!-- Android Auto connection state (AndroidAutoConnection). -->
-    <queries>
-        <provider android:authorities="androidx.car.app.connection" />
-    </queries>
-
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -41,13 +36,6 @@
             android:name=".service.location.DrivingLocationService"
             android:exported="false"
             android:foregroundServiceType="location" />
-        <service
-            android:name=".service.push.TrafficJamFirebaseMessagingService"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.google.firebase.MESSAGING_EVENT" />
-            </intent-filter>
-        </service>
         <receiver
             android:name=".service.push.MessageActionReceiver"
             android:exported="false" />
@@ -60,12 +48,6 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/report_photo_paths" />
         </provider>
-        <meta-data
-            android:name="com.google.android.gms.car.application"
-            android:resource="@xml/automotive_app_desc" />
-        <meta-data
-            android:name="com.google.firebase.messaging.default_notification_icon"
-            android:resource="@drawable/ic_notification" />
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${MAPS_API_KEY}" />

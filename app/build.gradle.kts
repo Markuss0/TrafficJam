@@ -11,8 +11,6 @@ val localProperties = Properties().apply {
     if (file.exists()) file.inputStream().use(::load)
 }
 val apiBaseUrl = localProperties.getProperty("API_BASE_URL", "http://10.0.2.2:3000/")
-val firebaseConfigured = file("google-services.json").exists()
-if (firebaseConfigured) pluginManager.apply("com.google.gms.google-services")
 
 android {
     namespace = "com.example.trafficjam"
@@ -28,7 +26,6 @@ android {
         versionName = "1.0"
 
         buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.replace("\"", "\\\"")}\"")
-        buildConfigField("boolean", "FIREBASE_ENABLED", firebaseConfigured.toString())
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -67,8 +64,10 @@ dependencies {
     implementation(libs.socket.io.client) {
         exclude(group = "org.json", module = "json")
     }
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.messaging)
+    constraints {
+        // Without Firebase the maps library would fall back to an older version; keep the one in use so far.
+        implementation("com.google.android.gms:play-services-tasks:18.4.0")
+    }
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

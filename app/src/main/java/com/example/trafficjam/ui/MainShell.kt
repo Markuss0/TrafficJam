@@ -55,7 +55,6 @@ import com.example.trafficjam.model.report.TrafficReport
 import com.example.trafficjam.service.auth.AuthRepository
 import com.example.trafficjam.service.location.DrivingModeController
 import com.example.trafficjam.service.push.NotificationTarget
-import com.example.trafficjam.service.push.PushTokenManager
 import com.example.trafficjam.service.realtime.TrafficJamRealtimeClient
 import com.example.trafficjam.ui.chat.ChatOverview
 import com.example.trafficjam.ui.chat.ChatScreen
@@ -98,7 +97,6 @@ internal fun MainShell(
     loggedInProfile: UserProfile,
     authRepository: AuthRepository,
     realtimeClient: TrafficJamRealtimeClient,
-    firebaseEnabled: Boolean,
     notificationTarget: StateFlow<NotificationTarget?>,
     onNotificationTargetHandled: () -> Unit
 ) {
@@ -323,15 +321,6 @@ internal fun MainShell(
         }
     }
 
-    LaunchedEffect(loggedInProfile.id, firebaseEnabled) {
-        if (firebaseEnabled) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-            PushTokenManager.registerCurrentDevice()
-        }
-    }
-
     DisposableEffect(lifecycleOwner, realtimeClient, loggedInProfile.id) {
         var connectJob: kotlinx.coroutines.Job? = null
         fun connect() {
@@ -491,7 +480,6 @@ internal fun MainShell(
                         DrivingModeController.stop(context)
                         scope.launch {
                             runCatching { authRepository.deleteLocation() }
-                            PushTokenManager.unregisterCurrentDevice()
                             authRepository.logout()
                         }
                     },

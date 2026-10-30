@@ -12,8 +12,6 @@ composeBom = "2026.02.01"
 mapsCompose = "8.4.0"
 retrofit = "3.0.0"
 socketIoClient = "2.1.1"
-firebaseBom = "34.19.0"
-googleServices = "4.5.0"
 secretsGradlePlugin = "2.0.1"
 
 [libraries]
@@ -37,11 +35,8 @@ maps-compose = { module = "com.google.maps.android:maps-compose", version.ref = 
 retrofit-core = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
 retrofit-converter-gson = { module = "com.squareup.retrofit2:converter-gson", version.ref = "retrofit" }
 socket-io-client = { module = "io.socket:socket.io-client", version.ref = "socketIoClient" }
-firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
-firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 secrets-gradle-plugin = { id = "com.google.android.libraries.mapsplatform.secrets-gradle-plugin", version.ref = "secretsGradlePlugin" }
-google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }

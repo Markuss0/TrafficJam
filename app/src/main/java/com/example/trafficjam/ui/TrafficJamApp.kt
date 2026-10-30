@@ -43,7 +43,6 @@ import com.example.trafficjam.service.realtime.AnsweredMessageRequest
 import com.example.trafficjam.service.realtime.IncomingMessageRequest
 import com.example.trafficjam.service.realtime.TrafficJamRealtimeClient
 import com.example.trafficjam.service.push.NotificationTarget
-import com.example.trafficjam.service.push.PushTokenManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import com.example.trafficjam.ui.auth.AuthScreen
@@ -67,7 +66,6 @@ private sealed interface AuthGateState {
 fun TrafficJamApp(
     authRepository: AuthRepository,
     realtimeClient: TrafficJamRealtimeClient,
-    firebaseEnabled: Boolean,
     notificationTarget: StateFlow<NotificationTarget?> = MutableStateFlow(null),
     onNotificationTargetHandled: () -> Unit = {}
 ) {
@@ -155,7 +153,6 @@ fun TrafficJamApp(
             loggedInProfile = (authState as AuthGateState.LoggedIn).profile,
             authRepository = authRepository,
             realtimeClient = realtimeClient,
-            firebaseEnabled = firebaseEnabled,
             notificationTarget = notificationTarget,
             onNotificationTargetHandled = onNotificationTargetHandled
         )

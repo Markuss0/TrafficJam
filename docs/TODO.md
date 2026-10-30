@@ -12,8 +12,8 @@ Stand: 28.10.2026. Neue Ideen bitte einfach unten anhängen. Erledigtes mit `[x]
       Android-Einstellungen sichtbar).
 - [ ] **Profilfeld „Ich spreche“:** mehrere Sprachen (bis 6), im Fahrer-Fenster als Kürzel
       (z. B. DE EN HR).
-- [ ] **Android Auto ausschalten** (nur Handy-Version).
-- [ ] **Kein Firebase:** Nachrichten nur bei offener App.
+- [x] **Android Auto ausschalten** (nur Handy-Version) – 30.10.: Manifest-Einträge und automotive_app_desc entfernt.
+- [x] **Kein Firebase:** Nachrichten nur bei offener App – 30.10.: Firebase-Bibliothek, Dienst und Push-Token aus der App entfernt.
 - [ ] **Bestätigungs-Mail und „Passwort vergessen“** (SMTP über Env-Variablen, später
       World4You-SMTP).
 - [ ] **Railway-Deployment** vorbereiten (Schritt-für-Schritt-Anleitung für George).

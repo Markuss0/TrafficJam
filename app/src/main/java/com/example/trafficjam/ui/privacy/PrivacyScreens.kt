@@ -80,7 +80,7 @@ Fahrer im selben Stau zusammenbringen, Nachrichten zustellen, vor Gefahren auf d
 Du kannst deine Daten jederzeit im Tab „Ich“ herunterladen (Auskunft, Datenübertragbarkeit) und dein Konto löschen. Beim Löschen werden auch deine Chats entfernt – auch für deine Chatpartner. Für weitere Fragen: [Kontakt folgt].
 
 6. Weitergabe
-Keine Weitergabe an Werbepartner. Push-Nachrichten werden über Firebase Cloud Messaging (Google) zugestellt. Der Server läuft bei [Hosting-Anbieter folgt]."""
+Keine Weitergabe an Werbepartner. Es gibt keine Push-Nachrichten über Dritte: Nachrichten kommen nur an, solange die App geöffnet ist. Der Server läuft bei [Hosting-Anbieter folgt]."""
 
 @Composable
 fun PrivacyConsentScreen(
