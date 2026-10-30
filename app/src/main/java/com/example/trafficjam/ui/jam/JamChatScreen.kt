@@ -1,5 +1,7 @@
 package com.example.trafficjam.ui.jam
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -93,6 +95,7 @@ fun JamChatScreen(
     val colors = TrafficJamTheme.colors
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalContext.current.resources
     val listState = rememberLazyListState()
     var messages by remember(group.id) { mutableStateOf<List<JamMessage>>(emptyList()) }
     var loaded by remember(group.id) { mutableStateOf(false) }
@@ -120,7 +123,7 @@ fun JamChatScreen(
             throw error
         } catch (error: Exception) {
             if (error is HttpException && error.code() == 403) onLeft()
-            else snackbarHostState.showSnackbar("Nachrichten konnten nicht geladen werden.")
+            else snackbarHostState.showSnackbar(resources.getString(R.string.chat_load_failed))
         } finally {
             loaded = true
         }
@@ -152,9 +155,9 @@ fun JamChatScreen(
                 throw error
             } catch (error: Exception) {
                 val rejection = moderationRejection(error)
-                if (rejection != null) snackbarHostState.showSnackbar(moderationRejectionText(rejection))
+                if (rejection != null) snackbarHostState.showSnackbar(moderationRejectionText(resources, rejection))
                 else if (error is HttpException && error.code() == 403) onLeft()
-                else snackbarHostState.showSnackbar("Sprachnachricht konnte nicht gesendet werden.")
+                else snackbarHostState.showSnackbar(resources.getString(R.string.chat_voice_failed))
             } finally {
                 sending = false
             }
@@ -168,15 +171,15 @@ fun JamChatScreen(
             try {
                 val result = authRepository.sendRadio(null, group.id, recording.audio, recording.durationMs)
                 snackbarHostState.showSnackbar(
-                    if (result.listeners == 0) "Gerade hört niemand aus der Gruppe zu." else "Gefunkt an ${result.listeners} in der Gruppe."
+                    if (result.listeners == 0) resources.getString(R.string.radio_nobody_group) else resources.getString(R.string.radio_sent_group, result.listeners)
                 )
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 snackbarHostState.showSnackbar(
-                    moderationRejection(error)?.let(::moderationRejectionText)
-                        ?: if (error is HttpException && error.code() == 429) "Zu viele Funksprüche – kurz warten."
-                        else "Funkspruch konnte nicht gesendet werden."
+                    moderationRejection(error)?.let { moderationRejectionText(resources, it) }
+                        ?: if (error is HttpException && error.code() == 429) resources.getString(R.string.radio_too_many)
+                        else resources.getString(R.string.radio_send_failed)
                 )
             } finally {
                 sending = false
@@ -196,9 +199,9 @@ fun JamChatScreen(
                 throw error
             } catch (error: Exception) {
                 val rejection = moderationRejection(error)
-                if (rejection != null) snackbarHostState.showSnackbar(moderationRejectionText(rejection))
+                if (rejection != null) snackbarHostState.showSnackbar(moderationRejectionText(resources, rejection))
                 else if (error is HttpException && error.code() == 403) onLeft()
-                else snackbarHostState.showSnackbar("Nachricht konnte nicht gesendet werden.")
+                else snackbarHostState.showSnackbar(resources.getString(R.string.chat_send_failed))
             } finally {
                 sending = false
             }
@@ -238,7 +241,7 @@ fun JamChatScreen(
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
                         Text(
-                            "Verlassen",
+                            stringResource(R.string.jam_leave),
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                         )
@@ -254,12 +257,12 @@ fun JamChatScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)
                     ) {
-                        item { SystemLine("Automatische Stau-Gruppe: alle, die hier mit dir im Stau stehen.") }
+                        item { SystemLine(stringResource(R.string.jam_intro)) }
                         items(messages, key = { it.id }) { message ->
                             when {
                                 message.isSystem && message.senderUserId == ownUserId &&
                                     message.body.endsWith("automatisch hinzugefügt.") ->
-                                    SystemLine("Du wurdest automatisch hinzugefügt, weil du hier im Stau stehst.")
+                                    SystemLine(stringResource(R.string.jam_auto_added_you))
                                 message.isSystem -> SystemLine(message.body)
                                 else -> JamBubble(
                                     message = message,
@@ -290,7 +293,7 @@ fun JamChatScreen(
                     OutlinedTextField(
                         value = draft,
                         onValueChange = { draft = it.take(MAX_MESSAGE_LENGTH) },
-                        placeholder = { Text("Nachricht an die Gruppe") },
+                        placeholder = { Text(stringResource(R.string.jam_message_placeholder)) },
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         maxLines = 4,
                         shape = RoundedCornerShape(22.dp),
@@ -329,14 +332,14 @@ fun JamChatScreen(
         AlertDialog(
             onDismissRequest = { safetyTarget = null },
             title = { Text(target.username) },
-            text = { Text("Bei Problemen kannst du diese Person blockieren oder melden.") },
+            text = { Text(stringResource(R.string.jam_safety_text)) },
             confirmButton = {
                 TextButton(onClick = { safetyTarget = null; reportTarget = target }) {
-                    Text("Melden", color = colors.danger)
+                    Text(stringResource(R.string.common_report), color = colors.danger)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { safetyTarget = null; blockTarget = target }) { Text("Blockieren") }
+                TextButton(onClick = { safetyTarget = null; blockTarget = target }) { Text(stringResource(R.string.common_block)) }
             }
         )
     }
@@ -350,11 +353,11 @@ fun JamChatScreen(
                     val text = try {
                         authRepository.blockUser(target.id)
                         messages = messages.filter { it.senderUserId != target.id }
-                        "${target.username} ist blockiert."
+                        resources.getString(R.string.user_is_blocked, target.username)
                     } catch (error: CancellationException) {
                         throw error
                     } catch (_: Exception) {
-                        "Blockieren hat nicht funktioniert."
+                        resources.getString(R.string.block_failed)
                     }
                     snackbarHostState.showSnackbar(text)
                 }
@@ -370,11 +373,11 @@ fun JamChatScreen(
                 scope.launch {
                     val text = try {
                         authRepository.reportUser(target.id, reason, context = "jam")
-                        "Danke, die Meldung ist eingegangen."
+                        resources.getString(R.string.report_received)
                     } catch (error: CancellationException) {
                         throw error
                     } catch (_: Exception) {
-                        "Melden hat nicht funktioniert."
+                        resources.getString(R.string.report_failed)
                     }
                     snackbarHostState.showSnackbar(text)
                 }
@@ -386,8 +389,8 @@ fun JamChatScreen(
     if (confirmLeave) {
         AlertDialog(
             onDismissRequest = { confirmLeave = false },
-            title = { Text("Gruppe verlassen?") },
-            text = { Text("Du wirst zu diesem Stau nicht mehr automatisch hinzugefügt. Über die Karte kannst du wieder beitreten.") },
+            title = { Text(stringResource(R.string.jam_leave_title)) },
+            text = { Text(stringResource(R.string.jam_leave_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmLeave = false
@@ -398,12 +401,12 @@ fun JamChatScreen(
                         } catch (error: CancellationException) {
                             throw error
                         } catch (_: Exception) {
-                            snackbarHostState.showSnackbar("Verlassen hat nicht funktioniert.")
+                            snackbarHostState.showSnackbar(resources.getString(R.string.jam_leave_failed))
                         }
                     }
-                }) { Text("Verlassen", color = colors.danger) }
+                }) { Text(stringResource(R.string.jam_leave), color = colors.danger) }
             },
-            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Abbrechen") } }
+            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(stringResource(R.string.common_cancel)) } }
         )
     }
 }
@@ -423,7 +426,7 @@ private fun JamBubble(
     ) {
         if (!isOwn) {
             Text(
-                message.senderUsername + (distanceMeters?.let { " · ${formatDistance(it)}" } ?: ""),
+                message.senderUsername + (distanceMeters?.let { stringResource(R.string.distance_suffix, formatDistance(it)) } ?: ""),
                 color = avatarColorFor(message.senderUserId),
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier

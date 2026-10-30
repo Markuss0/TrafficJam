@@ -93,6 +93,7 @@ import com.example.trafficjam.ui.components.formatDistance
 import com.example.trafficjam.ui.components.initialsOf
 import com.example.trafficjam.ui.jam.JamSheet
 import com.example.trafficjam.ui.jam.jamStats
+import com.example.trafficjam.ui.jam.rememberJamPlace
 import com.example.trafficjam.ui.jam.rememberJamName
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.google.android.gms.maps.model.JointType
@@ -768,7 +769,7 @@ fun MapScreen(
                 }
                 ownJam != null -> MapBanner(
                     title = stringResource(R.string.map_in_jam),
-                    text = "${rememberJamName(ownJam).removePrefix("Stau ")}\n${jamStats(ownJam)}",
+                    text = rememberJamPlace(ownJam).let { place -> if (place.isEmpty()) jamStats(ownJam) else "$place\n${jamStats(ownJam)}" },
                     tone = BannerTone.DANGER,
                     action = {
                         Surface(

@@ -1,5 +1,7 @@
 package com.example.trafficjam.ui.moderation
 
+import com.example.trafficjam.R
+import android.content.res.Resources
 import org.json.JSONObject
 import retrofit2.HttpException
 
@@ -20,8 +22,8 @@ fun moderationRejection(error: Throwable): ModerationRejection? {
 }
 
 /** Text for the snackbar. */
-fun moderationRejectionText(rejection: ModerationRejection): String = when (rejection.code) {
-    "message_blocked" -> "Nicht gesendet: Die Nachricht enthält Beleidigungen. Das zählt als Verwarnung."
-    "banned" -> "Dein Konto ist gesperrt."
-    else -> moderationNoticeText("mute", rejection.mutedUntil)
+fun moderationRejectionText(resources: Resources, rejection: ModerationRejection): String = when (rejection.code) {
+    "message_blocked" -> resources.getString(R.string.moderation_blocked)
+    "banned" -> resources.getString(R.string.moderation_banned)
+    else -> moderationNoticeText(resources, "mute", rejection.mutedUntil)
 }

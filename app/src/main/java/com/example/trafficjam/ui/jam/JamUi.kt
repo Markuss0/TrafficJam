@@ -1,5 +1,8 @@
 package com.example.trafficjam.ui.jam
 
+import com.example.trafficjam.R
+import androidx.compose.ui.res.stringResource
+import android.content.res.Resources
 import android.content.Context
 import android.location.Geocoder
 import androidx.compose.foundation.background
@@ -48,38 +51,51 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val placeNames = HashMap<String, String>()
+/** Road (may be null) and place of a jam from the phone's geocoder. */
+private data class JamPlace(val road: String?, val place: String)
 
-/** Jam name with the place from the phone's geocoder, e.g. "Stau auf A2 bei Gleisdorf". */
+private val placeNames = HashMap<String, JamPlace>()
+
 @Composable
-fun rememberJamName(group: JamGroup): String {
+private fun rememberJamPlaceData(group: JamGroup): JamPlace? {
     val context = LocalContext.current
     val key = "${group.centerLatitude},${group.centerLongitude}"
-    var name by remember(key) { mutableStateOf(placeNames[key] ?: group.name) }
+    var found by remember(key) { mutableStateOf(placeNames[key]) }
     LaunchedEffect(key) {
         if (placeNames.containsKey(key)) return@LaunchedEffect
         lookUpPlace(context, group.centerLatitude, group.centerLongitude)?.let {
             placeNames[key] = it
-            name = it
+            found = it
         }
     }
-    return name
+    return found
+}
+
+/** Jam name with the place from the phone's geocoder, e.g. "Stau auf A2 bei Gleisdorf". */
+@Composable
+fun rememberJamName(group: JamGroup): String {
+    val place = rememberJamPlaceData(group) ?: return stringResource(R.string.jam_name_generic)
+    return if (place.road != null) stringResource(R.string.jam_name_road_place, place.road, place.place)
+    else stringResource(R.string.jam_name_place, place.place)
+}
+
+/** Only the place part, e.g. "auf A2 bei Gleisdorf" (empty while unknown). */
+@Composable
+fun rememberJamPlace(group: JamGroup): String {
+    val place = rememberJamPlaceData(group) ?: return ""
+    return if (place.road != null) stringResource(R.string.jam_place_road_place, place.road, place.place)
+    else stringResource(R.string.jam_place_place, place.place)
 }
 
 @Suppress("DEPRECATION")
-private suspend fun lookUpPlace(context: Context, latitude: Double, longitude: Double): String? =
+private suspend fun lookUpPlace(context: Context, latitude: Double, longitude: Double): JamPlace? =
     withContext(Dispatchers.IO) {
         runCatching {
             if (!Geocoder.isPresent()) return@runCatching null
-            val address = Geocoder(context, Locale.GERMAN).getFromLocation(latitude, longitude, 1)?.firstOrNull()
+            val address = Geocoder(context, Locale.getDefault()).getFromLocation(latitude, longitude, 1)?.firstOrNull()
                 ?: return@runCatching null
-            val place = address.locality ?: address.subAdminArea
-            val road = address.thoroughfare
-            when {
-                road != null && place != null -> "Stau auf $road bei $place"
-                place != null -> "Stau bei $place"
-                else -> null
-            }
+            val place = address.locality ?: address.subAdminArea ?: return@runCatching null
+            JamPlace(address.thoroughfare, place)
         }.getOrNull()
     }
 
@@ -89,17 +105,23 @@ fun minutesSince(isoTime: String, nowMillis: Long = System.currentTimeMillis()):
         .coerceAtLeast(0L)
 
 /** "800 m · ⌀ 6 km/h · seit 12 Min.", or the closing note once the jam is over. */
-fun jamStats(group: JamGroup): String =
-    group.closesAt?.let { jamClosingNote(it) }
-        ?: ("${formatDistance(group.lengthMeters.coerceAtLeast(100))} · ⌀ ${group.averageSpeedKmh} km/h · " +
-            "seit ${minutesSince(group.startedAt)} Min.")
+@Composable
+fun jamStats(group: JamGroup): String = jamStats(LocalContext.current.resources, group)
 
-/** "Stau vorbei – Gruppe schließt um 04:15" in the phone's time zone. */
-fun jamClosingNote(closesAt: String, zone: ZoneId = ZoneId.systemDefault()): String {
-    val time = runCatching { DateTimeFormatter.ofPattern("HH:mm").format(Instant.parse(closesAt).atZone(zone)) }
-        .getOrNull()
-    return if (time != null) "Stau vorbei – Gruppe schließt um $time" else "Stau vorbei – Gruppe schließt bald"
-}
+fun jamStats(resources: Resources, group: JamGroup): String =
+    group.closesAt?.let { closesAt ->
+        jamClosingTime(closesAt)?.let { resources.getString(R.string.jam_closes_at, it) }
+            ?: resources.getString(R.string.jam_closes_soon)
+    } ?: resources.getString(
+        R.string.jam_stats,
+        formatDistance(group.lengthMeters.coerceAtLeast(100)),
+        group.averageSpeedKmh,
+        minutesSince(group.startedAt).toInt()
+    )
+
+/** Closing time "04:15" in the phone's time zone, or null when the time cannot be read. */
+fun jamClosingTime(closesAt: String, zone: ZoneId = ZoneId.systemDefault()): String? =
+    runCatching { DateTimeFormatter.ofPattern("HH:mm").format(Instant.parse(closesAt).atZone(zone)) }.getOrNull()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -122,17 +144,17 @@ fun JamSheet(group: JamGroup, onJoin: () -> Unit, onOpen: () -> Unit, onDismiss:
                 Column(Modifier.padding(start = 12.dp)) {
                     Text(name, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Automatisch erkannt" + (group.distanceMeters?.let { " · ca. ${formatDistance(it)} entfernt" } ?: ""),
+                        stringResource(R.string.jam_detected) + (group.distanceMeters?.let { stringResource(R.string.driver_distance, formatDistance(it)) } ?: ""),
                         color = colors.muted,
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 16.dp)) {
-                StatTile("Fahrer", "${group.memberCount}", Modifier.weight(1f))
-                StatTile("Länge", formatDistance(group.lengthMeters.coerceAtLeast(100)), Modifier.weight(1f))
-                StatTile("⌀ Tempo", "${group.averageSpeedKmh} km/h", Modifier.weight(1f))
-                StatTile("Seit", "${minutesSince(group.startedAt)} Min.", Modifier.weight(1f))
+                StatTile(stringResource(R.string.jam_stat_drivers), "${group.memberCount}", Modifier.weight(1f))
+                StatTile(stringResource(R.string.jam_stat_length), formatDistance(group.lengthMeters.coerceAtLeast(100)), Modifier.weight(1f))
+                StatTile(stringResource(R.string.jam_stat_speed), "${group.averageSpeedKmh} km/h", Modifier.weight(1f))
+                StatTile(stringResource(R.string.jam_stat_since), stringResource(R.string.jam_minutes, minutesSince(group.startedAt).toInt()), Modifier.weight(1f))
             }
             val members = group.members.orEmpty()
             if (members.isNotEmpty()) {
@@ -162,14 +184,14 @@ fun JamSheet(group: JamGroup, onJoin: () -> Unit, onOpen: () -> Unit, onDismiss:
             ) {
                 Text(
                     when (group.membership) {
-                        "member" -> "Gruppe öffnen"
-                        "left" -> "Wieder beitreten"
-                        else -> "Gruppe beitreten"
+                        "member" -> stringResource(R.string.jam_open)
+                        "left" -> stringResource(R.string.jam_rejoin)
+                        else -> stringResource(R.string.jam_join)
                     }
                 )
             }
             Text(
-                "Bitte nur im Stillstand bedienen.",
+                stringResource(R.string.only_when_stopped),
                 color = colors.muted,
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp)

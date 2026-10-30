@@ -40,10 +40,11 @@ fun initialsOf(name: String): String {
     return initials.uppercase()
 }
 
-/** Approximate distance in German notation: "350 m", "1,2 km", "12 km". */
-fun formatDistance(meters: Int): String = when {
+/** Approximate distance with the decimal sign of the app language: "350 m", "1,2 km" / "1.2 km", "12 km". */
+fun formatDistance(meters: Int, locale: java.util.Locale = java.util.Locale.getDefault()): String = when {
     meters < 1_000 -> "$meters m"
-    meters < 10_000 -> "${(meters / 100.0).roundToInt() / 10}," +
+    meters < 10_000 -> "${(meters / 100.0).roundToInt() / 10}" +
+        java.text.DecimalFormatSymbols.getInstance(locale).decimalSeparator +
         "${(meters / 100.0).roundToInt() % 10} km"
     else -> "${(meters / 1_000.0).roundToInt()} km"
 }

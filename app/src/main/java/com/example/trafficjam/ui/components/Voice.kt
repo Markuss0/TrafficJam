@@ -1,5 +1,7 @@
 package com.example.trafficjam.ui.components
 
+import com.example.trafficjam.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -66,7 +68,7 @@ fun HoldToTalkButton(
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
     maxDurationMs: Int = VoiceRecorder.MAX_DURATION_MS,
-    idleLabel: String = "🎤 Gedrückt halten zum Sprechen",
+    idleLabel: String = stringResource(R.string.voice_hold_to_talk),
     smallIcon: String = "🎤",
     @androidx.annotation.DrawableRes smallIconRes: Int? = null
 ) {
@@ -77,8 +79,9 @@ fun HoldToTalkButton(
     var elapsedMs by remember { mutableIntStateOf(0) }
     var hint by remember { mutableStateOf<String?>(null) }
     val latestOnRecorded by rememberUpdatedState(onRecorded)
+    val resources = context.resources
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        hint = if (granted) "Jetzt gedrückt halten und sprechen." else "Ohne Mikrofon-Erlaubnis gehen keine Sprachnachrichten."
+        hint = resources.getString(if (granted) R.string.voice_permission_granted else R.string.voice_permission_denied)
     }
     DisposableEffect(recorder) { onDispose { recorder.cancel() } }
 
@@ -86,7 +89,7 @@ fun HoldToTalkButton(
         recording = false
         val result = recorder.stop()
         if (result != null) latestOnRecorded(result) else if (elapsedMs < VoiceRecorder.MIN_DURATION_MS) {
-            hint = "Zu kurz – länger gedrückt halten."
+            hint = resources.getString(R.string.voice_too_short)
         }
     }
 
@@ -111,7 +114,7 @@ fun HoldToTalkButton(
             }
             hint = null
             if (!recorder.start(maxDurationMs)) {
-                hint = "Aufnahme konnte nicht gestartet werden."
+                hint = resources.getString(R.string.voice_record_failed)
                 return@detectTapGestures
             }
             recording = true
@@ -133,7 +136,7 @@ fun HoldToTalkButton(
                     .then(pressModifier)
             ) {
                 Text(
-                    if (recording) "● Aufnahme ${formatVoiceDuration(elapsedMs)} – loslassen zum Senden"
+                    if (recording) stringResource(R.string.voice_recording, formatVoiceDuration(elapsedMs))
                     else idleLabel,
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
@@ -182,13 +185,13 @@ fun DrivingVoiceBar(onRecorded: (VoiceRecording) -> Unit, onPassenger: () -> Uni
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(14.dp)) {
             Text(
-                "Du fährst gerade. Tippen ist gesperrt, antworte per Sprache.",
+                stringResource(R.string.voice_driving_bar),
                 style = MaterialTheme.typography.titleSmall,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(bottom = 10.dp)
             )
             HoldToTalkButton(onRecorded = onRecorded, large = true, enabled = !sending)
-            TextButton(onClick = onPassenger) { Text("Ich bin Beifahrer", color = colors.warning) }
+            TextButton(onClick = onPassenger) { Text(stringResource(R.string.passenger_button), color = colors.warning) }
         }
     }
 }
@@ -268,7 +271,7 @@ fun VoiceMessageContent(
             )
         }
         Text(
-            if (failed) "Fehler" else formatVoiceDuration(if (playing) positionMs else durationMs),
+            if (failed) stringResource(R.string.voice_error) else formatVoiceDuration(if (playing) positionMs else durationMs),
             fontFamily = OverpassMono,
             fontSize = 13.sp,
             color = if (isOwn) Color.White else colors.text

@@ -1,5 +1,6 @@
 package com.example.trafficjam.ui.profile
 
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -108,7 +109,7 @@ fun ProfileScreen(
                     authRepository.updateProfileImage(imageBytes)
                     profileImage = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
                 } catch (_: Exception) {
-                    errorMessage = "Das Profilbild konnte nicht gespeichert werden."
+                    errorMessage = context.getString(R.string.profile_image_save_failed)
                 } finally {
                     isImageLoading = false
                 }
@@ -122,7 +123,7 @@ fun ProfileScreen(
                 BitmapFactory.decodeByteArray(it, 0, it.size)
             }
         } catch (_: Exception) {
-            errorMessage = "Das Profilbild konnte nicht geladen werden."
+            errorMessage = context.getString(R.string.profile_image_load_failed)
         } finally {
             isImageLoading = false
         }
@@ -161,7 +162,7 @@ fun ProfileScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Ich", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.profile_title), style = MaterialTheme.typography.headlineMedium)
 
         PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -174,7 +175,7 @@ fun ProfileScreen(
                     }
                     profileImage != null -> Image(
                         bitmap = profileImage!!.asImageBitmap(),
-                        contentDescription = "Profilbild",
+                        contentDescription = stringResource(R.string.profile_image_cd),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.size(96.dp).clip(CircleShape)
                     )
@@ -182,10 +183,10 @@ fun ProfileScreen(
                 }
                 Text(profile.displayName, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 10.dp))
                 if (profile.displayName != profile.username) {
-                    Text("Benutzername: ${profile.username}", color = colors.muted, style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.profile_username, profile.username), color = colors.muted, style = MaterialTheme.typography.bodySmall)
                 }
                 Text(
-                    listOfNotNull(profile.car, profile.plateDistrict?.let { "Bezirk $it" })
+                    listOfNotNull(profile.car, profile.plateDistrict?.let { stringResource(R.string.profile_district, it) })
                         .joinToString(" · ")
                         .ifEmpty { profile.email },
                     color = colors.muted,
@@ -193,7 +194,7 @@ fun ProfileScreen(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 6.dp)) {
                     TextButton(enabled = !isImageLoading, onClick = { imagePicker.launch("image/*") }) {
-                        Text(if (profileImage == null) "Profilbild wählen" else "Bild ändern")
+                        Text(stringResource(if (profileImage == null) R.string.profile_choose_image else R.string.profile_change_image))
                     }
                     if (profileImage != null) {
                         TextButton(
@@ -206,13 +207,13 @@ fun ProfileScreen(
                                         authRepository.deleteProfileImage()
                                         profileImage = null
                                     } catch (_: Exception) {
-                                        errorMessage = "Das Profilbild konnte nicht gelöscht werden."
+                                        errorMessage = context.getString(R.string.profile_image_delete_failed)
                                     } finally {
                                         isImageLoading = false
                                     }
                                 }
                             }
-                        ) { Text("Entfernen", color = colors.muted) }
+                        ) { Text(stringResource(R.string.profile_remove), color = colors.muted) }
                     }
                 }
             }
@@ -220,19 +221,19 @@ fun ProfileScreen(
 
         PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Mein Auto", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.profile_my_car), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Alle Angaben sind freiwillig. Leere Felder sieht niemand.",
+                    stringResource(R.string.profile_optional_hint),
                     color = colors.muted,
                     style = MaterialTheme.typography.bodySmall
                 )
                 OutlinedTextField(
                     value = nickname,
                     onValueChange = { nickname = it.take(NICKNAME_MAX_LENGTH) },
-                    label = { Text("Spitzname") },
-                    placeholder = { Text("statt ${profile.username}") },
+                    label = { Text(stringResource(R.string.profile_nickname)) },
+                    placeholder = { Text(stringResource(R.string.profile_nickname_placeholder, profile.username)) },
                     supportingText = {
-                        Text(if (nicknameInvalid) "Mindestens 2 Zeichen" else "Wird anderen statt deines Benutzernamens gezeigt.")
+                        Text(stringResource(if (nicknameInvalid) R.string.profile_nickname_too_short else R.string.profile_nickname_hint))
                     },
                     isError = nicknameInvalid,
                     singleLine = true,
@@ -242,8 +243,8 @@ fun ProfileScreen(
                 OutlinedTextField(
                     value = car,
                     onValueChange = { car = it.take(40) },
-                    label = { Text("Auto") },
-                    placeholder = { Text("z. B. VW Golf, blau") },
+                    label = { Text(stringResource(R.string.profile_car)) },
+                    placeholder = { Text(stringResource(R.string.profile_car_placeholder)) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -254,8 +255,8 @@ fun ProfileScreen(
                         val upper = value.uppercase().filter { !it.isWhitespace() }
                         if (PLATE_DISTRICT_PATTERN.matches(upper)) plateDistrict = upper
                     },
-                    label = { Text("Kennzeichen-Bezirk") },
-                    placeholder = { Text("z. B. M oder HH") },
+                    label = { Text(stringResource(R.string.profile_district_label)) },
+                    placeholder = { Text(stringResource(R.string.profile_district_placeholder)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                     shape = RoundedCornerShape(14.dp),
@@ -264,8 +265,8 @@ fun ProfileScreen(
                 OutlinedTextField(
                     value = statusText,
                     onValueChange = { statusText = it.take(80) },
-                    label = { Text("Status") },
-                    placeholder = { Text("z. B. Auf dem Weg in den Urlaub") },
+                    label = { Text(stringResource(R.string.profile_status)) },
+                    placeholder = { Text(stringResource(R.string.profile_status_placeholder)) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -282,32 +283,32 @@ fun ProfileScreen(
                                 plateDistrict = plateDistrict,
                                 statusText = statusText.trim()
                             ),
-                            "Die Angaben konnten nicht gespeichert werden."
+                            context.getString(R.string.profile_details_failed)
                         )
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Speichern") }
+                ) { Text(stringResource(R.string.common_save)) }
             }
         }
 
         PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(vertical = 6.dp)) {
                 SettingSwitch(
-                    title = "Für andere sichtbar",
-                    text = "Andere Fahrer sehen deine ungefähre Position.",
+                    title = stringResource(R.string.profile_visible),
+                    text = stringResource(R.string.profile_visible_text),
                     checked = profile.visibilityEnabled,
                     enabled = !isSaving,
                     onCheckedChange = {
-                        save(UpdateProfileRequest(visibilityEnabled = it), "Die Sichtbarkeit konnte nicht gespeichert werden.")
+                        save(UpdateProfileRequest(visibilityEnabled = it), context.getString(R.string.profile_visible_failed))
                     }
                 )
                 SettingSwitch(
-                    title = "Chat-Anfragen erlauben",
-                    text = "Wenn aus, kann dir niemand eine neue Anfrage schicken.",
+                    title = stringResource(R.string.profile_requests),
+                    text = stringResource(R.string.profile_requests_text),
                     checked = profile.chatRequestsEnabled,
                     enabled = !isSaving,
                     onCheckedChange = {
-                        save(UpdateProfileRequest(chatRequestsEnabled = it), "Die Einstellung konnte nicht gespeichert werden.")
+                        save(UpdateProfileRequest(chatRequestsEnabled = it), context.getString(R.string.profile_setting_failed))
                     }
                 )
             }
@@ -315,9 +316,9 @@ fun ProfileScreen(
 
         PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
-                Text("Fahrsicherheit", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.profile_safety), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Als Fahrer ist Tippen während der Fahrt gesperrt.",
+                    stringResource(R.string.profile_safety_text),
                     color = colors.muted,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 2.dp, bottom = 12.dp)
@@ -329,10 +330,10 @@ fun ProfileScreen(
                         .background(colors.panel2)
                         .padding(4.dp)
                 ) {
-                    SegmentButton("Ich fahre", selected = !passengerMode, Modifier.weight(1f)) {
+                    SegmentButton(stringResource(R.string.profile_i_drive), selected = !passengerMode, Modifier.weight(1f)) {
                         DrivingModeController.setPassengerMode(false)
                     }
-                    SegmentButton("Beifahrer", selected = passengerMode, Modifier.weight(1f)) {
+                    SegmentButton(stringResource(R.string.profile_passenger), selected = passengerMode, Modifier.weight(1f)) {
                         DrivingModeController.setPassengerMode(true)
                     }
                 }
@@ -352,7 +353,7 @@ fun ProfileScreen(
 
         if (profile.isAdmin && onOpenAdmin != null) {
             OutlinedButton(onClick = onOpenAdmin, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-                Text("🛡 Meldungen prüfen (Admin)")
+                Text(stringResource(R.string.profile_admin))
             }
         }
 
@@ -369,7 +370,7 @@ fun ProfileScreen(
         }
 
         TextButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
-            Text("Abmelden", color = colors.danger)
+            Text(stringResource(R.string.common_logout), color = colors.danger)
         }
     }
 }
@@ -417,6 +418,7 @@ private fun SegmentButton(label: String, selected: Boolean, modifier: Modifier =
 
 @Composable
 private fun BlockedUsersSection(authRepository: AuthRepository) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var blockedUsers by remember { mutableStateOf<List<ChatUser>?>(null) }
     var loadFailed by remember { mutableStateOf(false) }
@@ -434,15 +436,15 @@ private fun BlockedUsersSection(authRepository: AuthRepository) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-        Text("Blockierte Nutzer", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.profile_blocked_title), style = MaterialTheme.typography.titleMedium)
         val users = blockedUsers
         when {
             users == null && loadFailed -> Text(
-                "Die Liste konnte nicht geladen werden.",
+                stringResource(R.string.profile_blocked_load_failed),
                 style = MaterialTheme.typography.bodySmall
             )
             users == null -> CircularProgressIndicator()
-            users.isEmpty() -> Text("Du hast niemanden blockiert.", style = MaterialTheme.typography.bodySmall)
+            users.isEmpty() -> Text(stringResource(R.string.profile_blocked_none), style = MaterialTheme.typography.bodySmall)
             else -> users.forEach { user ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -462,13 +464,13 @@ private fun BlockedUsersSection(authRepository: AuthRepository) {
                                 } catch (error: CancellationException) {
                                     throw error
                                 } catch (_: Exception) {
-                                    unblockError = "${user.username} konnte nicht entblockt werden."
+                                    unblockError = context.getString(R.string.profile_unblock_failed, user.username)
                                 } finally {
                                     unblockingId = null
                                 }
                             }
                         }
-                    ) { Text("Entblocken") }
+                    ) { Text(stringResource(R.string.profile_unblock)) }
                 }
             }
         }

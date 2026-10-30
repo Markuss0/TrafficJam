@@ -49,6 +49,10 @@ fun normalizeRadioChannel(input: String): String? {
     return text.takeIf { it.codePointCount(0, it.length) in 2..30 }
 }
 
-/** "Kanal 19" or "Kanal „trucker graz“". */
-fun radioChannelLabel(channel: String): String =
-    if (channel.all(Char::isDigit)) "Kanal $channel" else "Kanal „$channel“"
+/** "Kanal 19" or "Kanal „trucker graz“" in the app language. */
+fun radioChannelLabel(resources: android.content.res.Resources, channel: String): String =
+    resources.getString(
+        if (channel.all(Char::isDigit)) com.example.trafficjam.R.string.radio_channel_number
+        else com.example.trafficjam.R.string.radio_channel_name,
+        channel
+    )

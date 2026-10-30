@@ -24,22 +24,17 @@ class JamClosingNoteTest {
 
     @Test
     fun closingNoteShowsLocalTime() {
-        assertEquals(
-            "Stau vorbei – Gruppe schließt um 04:15",
-            jamClosingNote("2030-01-02T03:15:00.000Z", ZoneId.of("Europe/Vienna"))
-        )
+        assertEquals("04:15", jamClosingTime("2030-01-02T03:15:00.000Z", ZoneId.of("Europe/Vienna")))
     }
 
     @Test
     fun invalidTimeStillShowsNote() {
-        assertEquals("Stau vorbei – Gruppe schließt bald", jamClosingNote("kaputt"))
+        assertEquals(null, jamClosingTime("kaputt"))
     }
 
     @Test
     fun groupIsOverOnlyWithClosingTime() {
         assertFalse(group(null).isOver)
         assertTrue(group("2030-01-02T03:15:00.000Z").isOver)
-        assertTrue(jamStats(group("2030-01-02T03:15:00.000Z")).startsWith("Stau vorbei"))
-        assertTrue(jamStats(group(null)).contains("km/h"))
     }
 }

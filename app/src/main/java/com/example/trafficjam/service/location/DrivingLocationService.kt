@@ -152,16 +152,16 @@ class DrivingLocationService : Service(), LocationListener {
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
-                "Aktive Fahrt",
+                getString(R.string.drive_channel),
                 NotificationManager.IMPORTANCE_LOW
-            ).apply { description = "Standortübertragung während einer aktiven Traffic-Jam-Fahrt" }
+            ).apply { description = getString(R.string.drive_channel_description) }
         )
     }
 
     private fun createNotification() = NotificationCompat.Builder(this, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_launcher_foreground)
-        .setContentTitle("Traffic Jam ist während deiner Fahrt aktiv")
-        .setContentText("Tippe auf Beenden, um die Standortübertragung zu stoppen.")
+        .setContentTitle(getString(R.string.drive_notification_title))
+        .setContentText(getString(R.string.drive_notification_text))
         .setOngoing(true)
         .setContentIntent(
             PendingIntent.getActivity(
@@ -173,7 +173,7 @@ class DrivingLocationService : Service(), LocationListener {
         )
         .addAction(
             0,
-            "Fahrt beenden",
+            getString(R.string.map_stop_driving),
             PendingIntent.getService(
                 this,
                 1,

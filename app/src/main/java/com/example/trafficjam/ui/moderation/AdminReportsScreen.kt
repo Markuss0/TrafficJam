@@ -1,5 +1,8 @@
 package com.example.trafficjam.ui.moderation
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import android.content.res.Resources
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,17 +49,17 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val REASON_LABELS = mapOf(
-    "spam" to "Spam",
-    "harassment" to "Belästigung",
-    "inappropriate" to "Unangemessen",
-    "other" to "Sonstiges"
+    "spam" to R.string.report_reason_spam,
+    "harassment" to R.string.report_reason_harassment,
+    "inappropriate" to R.string.report_reason_inappropriate,
+    "other" to R.string.report_reason_other
 )
 private val CONTEXT_LABELS = mapOf(
-    "chat" to "Chat",
-    "map" to "Karte",
-    "radio" to "Funk",
-    "jam" to "Stau-Gruppe",
-    "traffic_report" to "Verkehrsmeldung"
+    "chat" to R.string.admin_context_chat,
+    "map" to R.string.admin_context_map,
+    "radio" to R.string.admin_context_radio,
+    "jam" to R.string.admin_context_jam,
+    "traffic_report" to R.string.admin_context_traffic_report
 )
 
 /**
@@ -71,6 +74,7 @@ fun AdminReportsScreen(authRepository: AuthRepository, onBack: () -> Unit) {
     var cases by remember { mutableStateOf<List<ReportedCase>?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableIntStateOf(0) }
+    val resources = LocalContext.current.resources
 
     LaunchedEffect(reloadKey) {
         cases = try {
@@ -78,21 +82,21 @@ fun AdminReportsScreen(authRepository: AuthRepository, onBack: () -> Unit) {
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            message = "Meldungen konnten nicht geladen werden."
+            message = resources.getString(R.string.admin_load_failed)
             emptyList()
         }
     }
 
-    fun act(case: ReportedCase, label: String, block: suspend () -> Unit) {
+    fun act(case: ReportedCase, label: Int, block: suspend () -> Unit) {
         scope.launch {
             message = try {
                 block()
                 reloadKey++
-                "${case.username}: $label"
+                resources.getString(label, case.username)
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                "Das hat nicht funktioniert."
+                resources.getString(R.string.admin_failed)
             }
         }
     }
@@ -103,14 +107,14 @@ fun AdminReportsScreen(authRepository: AuthRepository, onBack: () -> Unit) {
                 Surface(shape = CircleShape, color = Color.Transparent, onClick = onBack) {
                     TjIcon(R.drawable.ic_back, colors.text, modifier = Modifier.padding(10.dp))
                 }
-                Text("Meldungen prüfen", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.admin_title), style = MaterialTheme.typography.titleLarge)
             }
             message?.let { Text(it, color = colors.muted, modifier = Modifier.padding(horizontal = 16.dp)) }
             val loaded = cases
             when {
                 loaded == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 loaded.isEmpty() -> Text(
-                    "Keine offenen Meldungen. 👍",
+                    stringResource(R.string.admin_none),
                     color = colors.muted,
                     modifier = Modifier.padding(16.dp)
                 )
@@ -121,10 +125,10 @@ fun AdminReportsScreen(authRepository: AuthRepository, onBack: () -> Unit) {
                     items(loaded, key = { it.userId }) { case ->
                         CaseCard(
                             case = case,
-                            onDismiss = { act(case, "Meldungen verworfen") { authRepository.resolveCase(case.userId, "dismissed") } },
-                            onStrike = { act(case, "Strike vergeben") { authRepository.resolveCase(case.userId, "strike") } },
-                            onBan = { act(case, "gesperrt") { authRepository.resolveCase(case.userId, "ban") } },
-                            onUnban = { act(case, "entsperrt") { authRepository.unbanUser(case.userId) } }
+                            onDismiss = { act(case, R.string.admin_done_dismissed) { authRepository.resolveCase(case.userId, "dismissed") } },
+                            onStrike = { act(case, R.string.admin_done_strike) { authRepository.resolveCase(case.userId, "strike") } },
+                            onBan = { act(case, R.string.admin_done_banned) { authRepository.resolveCase(case.userId, "ban") } },
+                            onUnban = { act(case, R.string.admin_done_unbanned) { authRepository.unbanUser(case.userId) } }
                         )
                     }
                 }
@@ -147,42 +151,43 @@ private fun CaseCard(
         Column(Modifier.padding(14.dp)) {
             Text(case.username, style = MaterialTheme.typography.titleMedium)
             Text(
-                buildString {
-                    append("${case.openReports} offene Meldung(en) · ${case.strikes} Strike(s)")
-                    case.mutedUntil?.let { append(" · stumm bis ${formatTime(it)}") }
-                    if (case.bannedAt != null) append(" · gesperrt")
-                },
+                stringResource(R.string.admin_counts, case.openReports, case.strikes) +
+                    (case.mutedUntil?.let { stringResource(R.string.admin_muted_until, formatTime(it)) } ?: "") +
+                    (if (case.bannedAt != null) stringResource(R.string.admin_banned) else ""),
                 color = colors.muted,
                 style = MaterialTheme.typography.bodySmall
             )
             case.reports.take(5).forEach { report ->
                 Text(
-                    "• ${REASON_LABELS[report.reason] ?: report.reason}" +
-                        (report.context?.let { " (${CONTEXT_LABELS[it] ?: it})" } ?: "") +
-                        " – von ${report.reporterName}, ${formatTime(report.createdAt)}" +
-                        (report.details?.let { ": „$it“" } ?: ""),
+                    stringResource(
+                        R.string.admin_report_line,
+                        REASON_LABELS[report.reason]?.let { stringResource(it) } ?: report.reason,
+                        report.context?.let { " (${CONTEXT_LABELS[it]?.let { label -> stringResource(label) } ?: it})" } ?: "",
+                        report.reporterName,
+                        formatTime(report.createdAt)
+                    ) + (report.details?.let { ": „$it“" } ?: ""),
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
-                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("Verwerfen") }
+                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.admin_dismiss)) }
                 Button(
                     onClick = onStrike,
                     colors = ButtonDefaults.buttonColors(containerColor = colors.warning),
                     modifier = Modifier.weight(1f)
-                ) { Text("Strike") }
+                ) { Text(stringResource(R.string.admin_strike)) }
             }
             if (case.bannedAt != null) {
-                TextButton(onClick = onUnban) { Text("Entsperren") }
+                TextButton(onClick = onUnban) { Text(stringResource(R.string.admin_unban)) }
             } else if (confirmBan) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Wirklich sperren?", color = colors.danger, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { confirmBan = false }) { Text("Nein") }
-                    TextButton(onClick = onBan) { Text("Ja, sperren", color = colors.danger) }
+                    Text(stringResource(R.string.admin_really_ban), color = colors.danger, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { confirmBan = false }) { Text(stringResource(R.string.common_no)) }
+                    TextButton(onClick = onBan) { Text(stringResource(R.string.admin_yes_ban), color = colors.danger) }
                 }
             } else {
-                TextButton(onClick = { confirmBan = true }) { Text("Konto sperren", color = colors.danger) }
+                TextButton(onClick = { confirmBan = true }) { Text(stringResource(R.string.admin_ban_account), color = colors.danger) }
             }
         }
     }
@@ -193,8 +198,11 @@ private fun formatTime(iso: String): String = runCatching {
 }.getOrDefault(iso)
 
 /** Text for a live strike notice. */
-fun moderationNoticeText(step: String, mutedUntil: String?): String = when (step) {
-    "warning" -> "Verwarnung: Deine Nachricht wurde nicht zugestellt. Bitte bleib freundlich."
-    "review" -> "Du bist bis ${mutedUntil?.let(::formatTime) ?: "später"} stummgeschaltet. Dein Konto wird geprüft."
-    else -> "Du bist bis ${mutedUntil?.let(::formatTime) ?: "später"} stummgeschaltet."
+fun moderationNoticeText(resources: Resources, step: String, mutedUntil: String?): String {
+    val until = mutedUntil?.let(::formatTime) ?: resources.getString(R.string.moderation_later)
+    return when (step) {
+        "warning" -> resources.getString(R.string.moderation_warning)
+        "review" -> resources.getString(R.string.moderation_muted_review, until)
+        else -> resources.getString(R.string.moderation_muted_until, until)
+    }
 }

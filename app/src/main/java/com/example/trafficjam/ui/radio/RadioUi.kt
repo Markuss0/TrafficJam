@@ -1,5 +1,7 @@
 package com.example.trafficjam.ui.radio
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,6 +68,7 @@ fun RadioSheet(
     onDismiss: () -> Unit
 ) {
     val colors = TrafficJamTheme.colors
+    val resources = LocalContext.current.resources
     val mutedUsers by RadioPlayer.mutedUsers.collectAsState()
     var input by remember { mutableStateOf("") }
     val channel = status?.channel
@@ -84,24 +87,23 @@ fun RadioSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TjIcon(R.drawable.ic_cb_mic, colors.warning, size = 28.dp)
-                Text("Funk", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp))
+                Text(stringResource(R.string.radio_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp))
             }
             Text(
-                if (channel == null) "Funk ist aus. Wähle einen Kanal."
-                else "${radioChannelLabel(channel)} · ${status.listeners} hören in deiner Nähe",
+                if (channel == null) stringResource(R.string.radio_off_hint)
+                else stringResource(R.string.radio_listeners, radioChannelLabel(resources, channel), status.listeners),
                 color = colors.muted,
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                "Funk-Kanäle sind öffentlich: Jeder in Reichweite auf dem Kanal kann mithören. " +
-                    "Bitte keine Namen, Adressen oder Telefonnummern durchgeben.",
+                stringResource(R.string.radio_public_note),
                 color = colors.muted,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 4.dp)
             )
             if (channel == EMERGENCY_CHANNEL) {
                 Text(
-                    "Kanal 9 ist für Notfälle – bitte nicht zum Plaudern.",
+                    stringResource(R.string.radio_emergency_note),
                     color = colors.danger,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 4.dp)
@@ -114,17 +116,17 @@ fun RadioSheet(
                     large = true,
                     enabled = !sending,
                     maxDurationMs = MAX_TRANSMISSION_MS,
-                    idleLabel = "Halten zum Funken (max. 20 s)",
+                    idleLabel = stringResource(R.string.radio_hold_to_talk),
                     modifier = Modifier.fillMaxWidth().padding(top = 14.dp)
                 )
                 TextButton(onClick = { onSelectChannel(null) }, modifier = Modifier.align(Alignment.End)) {
-                    Text("Funk ausschalten", color = colors.muted)
+                    Text(stringResource(R.string.radio_switch_off), color = colors.muted)
                 }
             }
 
             var range by remember(status?.rangeKm) { mutableStateOf((status?.rangeKm ?: DEFAULT_RANGE_KM).toFloat()) }
             Text(
-                "Reichweite: ${range.toInt()} km",
+                stringResource(R.string.radio_range, range.toInt()),
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.padding(top = 10.dp)
             )
@@ -135,16 +137,16 @@ fun RadioSheet(
                 valueRange = 1f..MAX_RANGE_KM.toFloat()
             )
             Text(
-                "Du hörst und erreichst nur Fahrer, die innerhalb deiner und ihrer Reichweite sind.",
+                stringResource(R.string.radio_range_note),
                 color = colors.muted,
                 style = MaterialTheme.typography.bodySmall
             )
 
-            Text("Schnellwahl", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 10.dp))
+            Text(stringResource(R.string.radio_quick), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
                 QUICK_CHANNELS.forEach { quick ->
                     ChannelChip(
-                        label = if (quick == EMERGENCY_CHANNEL) "9 Notfall" else quick,
+                        label = if (quick == EMERGENCY_CHANNEL) stringResource(R.string.radio_emergency_chip) else quick,
                         selected = quick == channel,
                         modifier = Modifier.weight(1f)
                     ) { onSelectChannel(quick) }
@@ -156,7 +158,7 @@ fun RadioSheet(
                 OutlinedTextField(
                     value = input,
                     onValueChange = { input = it.take(30) },
-                    label = { Text("Eigener Kanal (Nummer oder Name)") },
+                    label = { Text(stringResource(R.string.radio_own_channel)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
@@ -164,11 +166,11 @@ fun RadioSheet(
                     onClick = { cleaned?.let(onSelectChannel); input = "" },
                     enabled = cleaned != null,
                     modifier = Modifier.padding(start = 8.dp)
-                ) { Text("Rein") }
+                ) { Text(stringResource(R.string.radio_join_channel)) }
             }
 
             if (activeChannels.isNotEmpty()) {
-                Text("Aktiv in deiner Nähe", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 14.dp))
+                Text(stringResource(R.string.radio_active_nearby), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 14.dp))
                 activeChannels.forEach { active ->
                     Surface(
                         shape = RoundedCornerShape(12.dp),
@@ -181,7 +183,7 @@ fun RadioSheet(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                         ) {
                             TjIcon(R.drawable.ic_cb_mic, colors.muted, size = 20.dp)
-                            Text(radioChannelLabel(active.channel), modifier = Modifier.weight(1f).padding(start = 8.dp))
+                            Text(radioChannelLabel(resources, active.channel), modifier = Modifier.weight(1f).padding(start = 8.dp))
                             Text("${active.listeners} 🎧", color = colors.muted)
                         }
                     }
@@ -189,17 +191,17 @@ fun RadioSheet(
             }
 
             if (recentSenders.isNotEmpty()) {
-                Text("Zuletzt gehört", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 14.dp))
+                Text(stringResource(R.string.radio_recent), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 14.dp))
                 recentSenders.forEach { sender ->
                     val muted = sender.id in mutedUsers
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                         TjIcon(R.drawable.ic_cb_mic, colors.muted, size = 20.dp)
                         Text(sender.username, modifier = Modifier.weight(1f).padding(start = 8.dp))
                         TextButton(onClick = { RadioPlayer.setUserMuted(sender.id, !muted) }) {
-                            Text(if (muted) "Laut" else "Stumm")
+                            Text(stringResource(if (muted) R.string.radio_unmute else R.string.radio_mute))
                         }
-                        TextButton(onClick = { onBlock(sender) }) { Text("Blockieren") }
-                        TextButton(onClick = { onReport(sender) }) { Text("Melden", color = colors.danger) }
+                        TextButton(onClick = { onBlock(sender) }) { Text(stringResource(R.string.common_block)) }
+                        TextButton(onClick = { onReport(sender) }) { Text(stringResource(R.string.common_report), color = colors.danger) }
                     }
                 }
             }
@@ -233,9 +235,10 @@ fun RadioNowPlayingBanner(groupNames: Map<String, String>, modifier: Modifier = 
     val colors = TrafficJamTheme.colors
     val playing by RadioPlayer.nowPlaying.collectAsState()
     val transmission = playing ?: return
-    val where = transmission.channel?.let(::radioChannelLabel)
-        ?: transmission.groupId?.let { "Gruppenfunk ${groupNames[it].orEmpty()}".trim() }
-        ?: "Funk"
+    val resources = LocalContext.current.resources
+    val where = transmission.channel?.let { radioChannelLabel(resources, it) }
+        ?: transmission.groupId?.let { resources.getString(R.string.radio_group, groupNames[it].orEmpty()).trim() }
+        ?: resources.getString(R.string.radio_title)
     Surface(
         shape = RoundedCornerShape(50),
         color = colors.text.copy(alpha = 0.88f),
@@ -245,7 +248,7 @@ fun RadioNowPlayingBanner(groupNames: Map<String, String>, modifier: Modifier = 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
             TjIcon(R.drawable.ic_cb_mic, colors.panel, size = 20.dp)
             Text(
-                "$where · ${transmission.senderName} spricht",
+                stringResource(R.string.radio_speaking, where, transmission.senderName),
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
                 modifier = Modifier.padding(start = 6.dp)
@@ -272,13 +275,13 @@ fun GroupRadioBar(groupId: String, sending: Boolean, onTransmit: (VoiceRecording
             smallIconRes = R.drawable.ic_cb_mic
         )
         Text(
-            "Gruppenfunk: halten und sprechen",
+            stringResource(R.string.radio_group_hint),
             color = colors.muted,
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.weight(1f).padding(start = 8.dp)
         )
         TextButton(onClick = { RadioPlayer.setGroupMuted(groupId, !muted) }) {
-            Text(if (muted) "🔇 Stumm" else "🔊 An")
+            Text(stringResource(if (muted) R.string.radio_group_muted else R.string.radio_group_on))
         }
     }
 }

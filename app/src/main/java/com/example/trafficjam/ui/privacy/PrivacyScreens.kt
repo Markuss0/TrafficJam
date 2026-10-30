@@ -1,5 +1,7 @@
 package com.example.trafficjam.ui.privacy
 
+import com.example.trafficjam.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -46,14 +48,10 @@ import retrofit2.HttpException
 
 /** Short, plain summary shown before the first use. Keep in sync with the backend retention jobs. */
 private val PRIVACY_SUMMARY = listOf(
-    "📍" to "Standort: nur während du die App nutzt oder eine Fahrt gestartet hast. Andere sehen dich " +
-        "nur ungefähr (auf etwa 50–150 m gerundet). Wir speichern keinen Verlauf, nur deine letzte " +
-        "Position; sie wird 15 Minuten nach dem letzten Update gelöscht.",
-    "💬" to "Chats und Stau-Gruppen: deine Nachrichten werden gespeichert, damit dein Gegenüber sie lesen " +
-        "kann. Sprachnachrichten werden nach 30 Tagen gelöscht.",
-    "⚠️" to "Meldungen: Typ, kurzer Text und optional ein Foto. Fotos werden ohne GPS- und Kameradaten " +
-        "gespeichert. Meldungen werden einen Tag nach Ablauf gelöscht.",
-    "🗑️" to "Du kannst im Tab „Ich“ jederzeit deine Daten herunterladen oder dein Konto mit allen Daten löschen."
+    "📍" to R.string.privacy_summary_location,
+    "💬" to R.string.privacy_summary_chats,
+    "⚠️" to R.string.privacy_summary_reports,
+    "🗑️" to R.string.privacy_summary_delete
 )
 
 private const val PRIVACY_POLICY_DRAFT = """ENTWURF – noch nicht rechtlich geprüft.
@@ -104,34 +102,34 @@ fun PrivacyConsentScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp)
         ) {
-            Text("Deine Daten bei Traffic Jam", style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.headlineSmall)
             Text(
-                "Bevor es losgeht: Das passiert mit deinen Daten.",
+                stringResource(R.string.privacy_intro),
                 color = colors.muted,
                 style = MaterialTheme.typography.bodyMedium
             )
             PRIVACY_SUMMARY.forEach { (icon, text) ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(icon, style = MaterialTheme.typography.titleLarge)
-                    Text(text, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            TextButton(onClick = { showPolicy = true }) { Text("Datenschutzerklärung lesen") }
+            TextButton(onClick = { showPolicy = true }) { Text(stringResource(R.string.privacy_read_policy)) }
             errorMessage?.let { Text(it, color = colors.danger) }
             Button(
                 onClick = onAccept,
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
             ) {
-                if (busy) CircularProgressIndicator(Modifier.padding(4.dp)) else Text("Zustimmen und weiter")
+                if (busy) CircularProgressIndicator(Modifier.padding(4.dp)) else Text(stringResource(R.string.privacy_accept))
             }
             Text(
-                "Ohne Zustimmung kann die App deinen Standort nicht teilen und du kannst sie nicht nutzen.",
+                stringResource(R.string.privacy_required),
                 color = colors.muted,
                 style = MaterialTheme.typography.bodySmall
             )
             TextButton(onClick = onLogout, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                Text("Nicht zustimmen und abmelden")
+                Text(stringResource(R.string.privacy_decline))
             }
         }
     }
@@ -142,15 +140,17 @@ fun PrivacyConsentScreen(
 fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Datenschutzerklärung") },
+        title = { Text(stringResource(R.string.privacy_policy)) },
         text = {
             Text(
-                PRIVACY_POLICY_DRAFT,
+                // The full policy draft is German only until it has been reviewed legally.
+                listOf(stringResource(R.string.privacy_policy_german_only), PRIVACY_POLICY_DRAFT).filter { it.isNotEmpty() }
+                    .joinToString("\n\n"),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.verticalScroll(rememberScrollState())
             )
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Schließen") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } }
     )
 }
 
@@ -177,11 +177,11 @@ fun PrivacySection(authRepository: AuthRepository, onAccountDeleted: () -> Unit)
                     context.contentResolver.openOutputStream(uri)?.use { it.write(data) }
                         ?: error("Cannot open export file")
                 }
-                "Deine Daten wurden gespeichert."
+                context.getString(R.string.privacy_export_done)
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                "Deine Daten konnten nicht heruntergeladen werden."
+                context.getString(R.string.privacy_export_failed)
             } finally {
                 exporting = false
             }
@@ -189,17 +189,17 @@ fun PrivacySection(authRepository: AuthRepository, onAccountDeleted: () -> Unit)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        Text("Datenschutz", style = MaterialTheme.typography.titleMedium)
-        TextButton(onClick = { showPolicy = true }) { Text("Datenschutzerklärung") }
+        Text(stringResource(R.string.privacy_section), style = MaterialTheme.typography.titleMedium)
+        TextButton(onClick = { showPolicy = true }) { Text(stringResource(R.string.privacy_policy)) }
         OutlinedButton(
             onClick = { exportLauncher.launch("trafficjam-daten.json") },
             enabled = !exporting,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(if (exporting) "Wird vorbereitet …" else "Meine Daten herunterladen")
+            Text(stringResource(if (exporting) R.string.privacy_preparing else R.string.privacy_download))
         }
         OutlinedButton(onClick = { showDelete = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("Konto löschen", color = colors.danger)
+            Text(stringResource(R.string.privacy_delete_account), color = colors.danger)
         }
         message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
     }
@@ -223,6 +223,7 @@ private fun DeleteAccountDialog(
     onDismiss: () -> Unit,
     onDeleted: () -> Unit
 ) {
+    val context = LocalContext.current
     val colors = TrafficJamTheme.colors
     val scope = rememberCoroutineScope()
     var password by remember { mutableStateOf("") }
@@ -231,17 +232,14 @@ private fun DeleteAccountDialog(
 
     AlertDialog(
         onDismissRequest = { if (!deleting) onDismiss() },
-        title = { Text("Konto endgültig löschen?") },
+        title = { Text(stringResource(R.string.privacy_delete_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    "Dein Profil, dein Standort, alle Chats (auch für deine Chatpartner), Sprachnachrichten, " +
-                        "Meldungen und Fotos werden sofort gelöscht. Das kann nicht rückgängig gemacht werden."
-                )
+                Text(stringResource(R.string.privacy_delete_text))
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it; error = null },
-                    label = { Text("Passwort zur Bestätigung") },
+                    label = { Text(stringResource(R.string.privacy_password_confirm)) },
                     singleLine = true,
                     enabled = !deleting,
                     visualTransformation = PasswordVisualTransformation(),
@@ -264,18 +262,20 @@ private fun DeleteAccountDialog(
                         } catch (cancel: CancellationException) {
                             throw cancel
                         } catch (failure: Exception) {
-                            error = when ((failure as? HttpException)?.code()) {
-                                403 -> "Das Passwort ist falsch."
-                                429 -> "Zu viele Versuche. Bitte warte ein paar Minuten."
-                                else -> "Das Konto konnte nicht gelöscht werden. Bitte versuche es erneut."
-                            }
+                            error = context.getString(
+                                when ((failure as? HttpException)?.code()) {
+                                    403 -> R.string.privacy_wrong_password
+                                    429 -> R.string.privacy_too_many
+                                    else -> R.string.privacy_delete_failed
+                                }
+                            )
                         } finally {
                             deleting = false
                         }
                     }
                 }
-            ) { Text(if (deleting) "Wird gelöscht …" else "Endgültig löschen") }
+            ) { Text(stringResource(if (deleting) R.string.privacy_deleting else R.string.privacy_delete_forever)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !deleting) { Text("Abbrechen") } }
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !deleting) { Text(stringResource(R.string.common_cancel)) } }
     )
 }

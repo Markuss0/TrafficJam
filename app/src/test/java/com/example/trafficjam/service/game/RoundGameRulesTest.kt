@@ -33,7 +33,8 @@ class RoundGameRulesTest {
     @Test
     fun formatsDistancesAndInitials() {
         assertEquals("350 m", formatDistance(350))
-        assertEquals("1,2 km", formatDistance(1_200))
+        assertEquals("1,2 km", formatDistance(1_200, java.util.Locale.GERMAN))
+        assertEquals("1.2 km", formatDistance(1_200, java.util.Locale.ENGLISH))
         assertEquals("12 km", formatDistance(12_400))
         assertEquals("AB", initialsOf("Anna Berg"))
         assertEquals("ST", initialsOf("stauheld"))

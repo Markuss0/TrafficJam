@@ -226,7 +226,7 @@ fun ChatScreen(
                 throw error
             } catch (error: Exception) {
                 val rejection = moderationRejection(error)
-                if (rejection != null) snackbarHostState.showSnackbar(moderationRejectionText(rejection))
+                if (rejection != null) snackbarHostState.showSnackbar(moderationRejectionText(resources, rejection))
                 else if (error is HttpException && error.code() == 403) onBlocked()
                 else snackbarHostState.showSnackbar(resources.getString(R.string.chat_voice_failed))
             } finally {
@@ -249,7 +249,7 @@ fun ChatScreen(
             } catch (error: Exception) {
                 val rejection = moderationRejection(error)
                 if (rejection != null) {
-                    snackbarHostState.showSnackbar(moderationRejectionText(rejection))
+                    snackbarHostState.showSnackbar(moderationRejectionText(resources, rejection))
                 } else if (error is HttpException && error.code() == 403) {
                     onBlocked()
                 } else {

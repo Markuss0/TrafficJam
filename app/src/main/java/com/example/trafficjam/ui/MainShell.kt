@@ -1,5 +1,6 @@
 package com.example.trafficjam.ui
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -110,6 +111,7 @@ internal fun MainShell(
         ActivityResultContracts.RequestPermission()
     ) { }
     val snackbarHostState = remember { SnackbarHostState() }
+    val resources = context.resources
 
     var tab by rememberSaveable { mutableStateOf(MainTab.MAP) }
     var chatConversationId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -149,7 +151,7 @@ internal fun MainShell(
                 throw error
             } catch (error: Exception) {
                 snackbarHostState.showSnackbar(
-                    if (error is HttpException && error.code() == 400) "Diesen Kanal gibt es so nicht." else "Funk ist gerade nicht erreichbar."
+                    resources.getString(if (error is HttpException && error.code() == 400) R.string.radio_invalid_channel else R.string.radio_unreachable)
                 )
             }
         }
@@ -163,15 +165,15 @@ internal fun MainShell(
             try {
                 val result = authRepository.sendRadio(channel, null, recording.audio, recording.durationMs)
                 snackbarHostState.showSnackbar(
-                    if (result.listeners == 0) "Gerade hört niemand in Reichweite zu." else "Gefunkt an ${result.listeners} Fahrer."
+                    if (result.listeners == 0) resources.getString(R.string.radio_nobody_range) else resources.getString(R.string.radio_sent, result.listeners)
                 )
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 snackbarHostState.showSnackbar(
-                    moderationRejection(error)?.let(::moderationRejectionText)
-                        ?: if (error is HttpException && error.code() == 429) "Zu viele Funksprüche – kurz warten."
-                        else "Funkspruch konnte nicht gesendet werden."
+                    moderationRejection(error)?.let { moderationRejectionText(resources, it) }
+                        ?: if (error is HttpException && error.code() == 429) resources.getString(R.string.radio_too_many)
+                        else resources.getString(R.string.radio_send_failed)
                 )
             } finally {
                 radioSending = false
@@ -207,15 +209,17 @@ internal fun MainShell(
     LaunchedEffect(realtimeClient, loggedInProfile.id) {
         realtimeClient.incomingMessageRequests.collect {
             overviewReloadKey++
-            snackbarHostState.showSnackbar("Neue Chat-Anfrage von ${it.senderUsername}")
+            snackbarHostState.showSnackbar(resources.getString(R.string.shell_new_request, it.senderUsername))
         }
     }
     LaunchedEffect(realtimeClient, loggedInProfile.id) {
         realtimeClient.answeredMessageRequests.collect {
             overviewReloadKey++
             snackbarHostState.showSnackbar(
-                if (it.accepted) "${it.recipientUsername} hat deine Anfrage angenommen."
-                else "${it.recipientUsername} hat deine Anfrage abgelehnt."
+                resources.getString(
+                    if (it.accepted) R.string.shell_request_accepted else R.string.shell_request_rejected,
+                    it.recipientUsername
+                )
             )
         }
     }
@@ -251,7 +255,7 @@ internal fun MainShell(
     }
     LaunchedEffect(realtimeClient, loggedInProfile.id) {
         realtimeClient.moderationNotices.collect { notice ->
-            snackbarHostState.showSnackbar(moderationNoticeText(notice.step, notice.mutedUntil))
+            snackbarHostState.showSnackbar(moderationNoticeText(resources, notice.step, notice.mutedUntil))
         }
     }
     LaunchedEffect(showRadio) {
@@ -265,7 +269,7 @@ internal fun MainShell(
     LaunchedEffect(realtimeClient, loggedInProfile.id) {
         realtimeClient.jamJoined.collect {
             jamReloadKey++
-            snackbarHostState.showSnackbar("Du stehst im Stau – du wurdest automatisch zur Stau-Gruppe hinzugefügt.")
+            snackbarHostState.showSnackbar(resources.getString(R.string.jam_auto_added_notice))
         }
     }
 
@@ -291,7 +295,7 @@ internal fun MainShell(
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                snackbarHostState.showSnackbar("Beitreten hat nicht funktioniert.")
+                snackbarHostState.showSnackbar(resources.getString(R.string.jam_join_failed))
             }
         }
     }
@@ -366,15 +370,17 @@ internal fun MainShell(
                 if (accept && conversation != null) {
                     openChat(conversation)
                 } else {
-                    snackbarHostState.showSnackbar("Anfrage von ${request.otherUser.username} abgelehnt.")
+                    snackbarHostState.showSnackbar(resources.getString(R.string.shell_request_declined_by_you, request.otherUser.username))
                 }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 overviewReloadKey++
                 snackbarHostState.showSnackbar(
-                    if (error is HttpException && error.code() == 409) "Diese Anfrage wurde bereits beantwortet."
-                    else "Antwort konnte nicht gesendet werden."
+                    resources.getString(
+                        if (error is HttpException && error.code() == 409) R.string.shell_request_already_answered
+                        else R.string.shell_answer_failed
+                    )
                 )
             } finally {
                 answeringRequestId = null
@@ -413,7 +419,7 @@ internal fun MainShell(
                     } catch (error: CancellationException) {
                         throw error
                     } catch (_: Exception) {
-                        snackbarHostState.showSnackbar("Der Umkreis konnte nicht gespeichert werden.")
+                        snackbarHostState.showSnackbar(resources.getString(R.string.shell_radius_failed))
                     }
                 }
             },
@@ -566,11 +572,11 @@ internal fun MainShell(
                     scope.launch {
                         val message = try {
                             authRepository.blockUser(candidate.id)
-                            "${candidate.username} ist blockiert."
+                            resources.getString(R.string.user_is_blocked, candidate.username)
                         } catch (error: CancellationException) {
                             throw error
                         } catch (_: Exception) {
-                            "Blockieren hat nicht funktioniert."
+                            resources.getString(R.string.block_failed)
                         }
                         snackbarHostState.showSnackbar(message)
                     }
@@ -588,11 +594,11 @@ internal fun MainShell(
                     scope.launch {
                         val message = try {
                             authRepository.reportUser(candidate.id, reason, context = "radio")
-                            "Danke, die Meldung ist eingegangen. ${candidate.username} ist stumm geschaltet."
+                            resources.getString(R.string.radio_reported_muted, candidate.username)
                         } catch (error: CancellationException) {
                             throw error
                         } catch (_: Exception) {
-                            "Melden hat nicht funktioniert."
+                            resources.getString(R.string.report_failed)
                         }
                         snackbarHostState.showSnackbar(message)
                     }
@@ -632,9 +638,9 @@ private fun TabBar(selected: MainTab, chatsBadge: Int, onSelect: (MainTab) -> Un
                 .height(TAB_BAR_HEIGHT)
                 .fillMaxWidth()
         ) {
-            TabItem("Karte", R.drawable.ic_tab_map, selected == MainTab.MAP, 0) { onSelect(MainTab.MAP) }
-            TabItem("Chats", R.drawable.ic_tab_chats, selected == MainTab.CHATS, chatsBadge) { onSelect(MainTab.CHATS) }
-            TabItem("Ich", R.drawable.ic_tab_me, selected == MainTab.ME, 0) { onSelect(MainTab.ME) }
+            TabItem(stringResource(R.string.tab_map), R.drawable.ic_tab_map, selected == MainTab.MAP, 0) { onSelect(MainTab.MAP) }
+            TabItem(stringResource(R.string.tab_chats), R.drawable.ic_tab_chats, selected == MainTab.CHATS, chatsBadge) { onSelect(MainTab.CHATS) }
+            TabItem(stringResource(R.string.tab_me), R.drawable.ic_tab_me, selected == MainTab.ME, 0) { onSelect(MainTab.ME) }
         }
     }
 }

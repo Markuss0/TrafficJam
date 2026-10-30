@@ -13,25 +13,21 @@ prüfen lassen.**
   Systemeinstellungen; `res/xml/locales_config.xml`). Ältere Android-Versionen folgen der Systemsprache.
 - „Ich spreche“: Profilfeld `spoken_languages` (Migration 000021), bis 6 Codes, im Fahrer-Fenster.
 
-## Fertig übersetzt (Code nutzt `stringResource`/`getString`)
+## Stand 30.10.2026: fertig
 
-- Anmeldung/Registrierung, Sitzungsprüfung (`ui/auth`, `TrafficJamApp.kt`)
-- Karte, Filter, Umkreis, Fahrer-Fenster (`ui/map`)
-- Meldungen inkl. Typen, Stecknadel, Detail, Sprach-Meldung (`ui/report`, `TrafficReportType.labelRes`)
-- Chats, Chat, Blockieren/Melden-Dialoge, Mini-Spiele inkl. Kennzeichen-Duell (`ui/chat`)
-- Sprache/„Ich spreche“ (`ui/profile/LanguageSection.kt`)
+Alle App-Bildschirme nutzen Text-Ressourcen in 9 Sprachen (444 Texte): Anmeldung, Karte, Fahrer-Fenster,
+Meldungen und Sprach-Meldung, Chats, Spiele, Stau-Gruppen, Funk, Profil inkl. Sprache/„Ich spreche“,
+Datenschutz, Admin-Ansicht, Strike-Hinweise, Fahrt-Benachrichtigung. Entfernungen nutzen das
+Dezimalzeichen der App-Sprache. Am Handy über die App-Sprache Englisch geprüft (danach wieder
+„Wie am Handy“).
 
-## Hier geht es weiter (noch deutsch im Code)
+## Bewusst noch deutsch
 
-1. `tools/i18n/strings/60-jam-radio.cjs` ist **schon geschrieben und erzeugt**, aber der Code nutzt
-   die Texte noch nicht: `ui/jam/JamChatScreen.kt`, `ui/jam/JamUi.kt` (Stau-Name aus dem Geocoder,
-   `jamStats`, `jamClosingNote` – Test `JamClosingNoteTest` anpassen), `ui/radio/RadioUi.kt`,
-   `model/radio/RadioModels.kt` (`radioChannelLabel`), `ui/components/Voice.kt`, `ui/MainShell.kt`
-   (Tab-Leiste, Snackbars).
-2. `ui/components/Components.kt` `formatDistance`: Dezimaltrennzeichen nach Sprache (Test
-   `RoundGameRulesTest` erwartet „1,2 km“ → mit `Locale.GERMAN` aufrufen).
-3. Noch offen: `ui/profile/ProfileScreen.kt`, `ui/privacy/PrivacyScreens.kt`,
-   `ui/moderation/*` (Admin-Ansicht, Strike-Hinweise), Benachrichtigungen (`service/push`).
-4. Server: Systemnachrichten in Stau-Gruppen und Spiel-Ergebnisse sind noch deutsche Texte;
-   Fehler sollten als Codes kommen und die App übersetzt sie.
-5. Danach: Am Handy über die App-Sprachwahl Englisch testen (Systemsprache nicht ändern).
+- Die ausführliche Datenschutzerklärung (Entwurf, rechtlich ungeprüft); in anderen Sprachen steht ein
+  Hinweis davor.
+- Push-Benachrichtigungen und Android Auto (, ) – werden abgeschaltet
+  (kein Firebase, nur Handy).
+- Debug-Werkzeuge (GPS-Test).
+- Texte vom Server: Systemnachrichten in Stau-Gruppen (z. B. „X wurde automatisch hinzugefügt“),
+  Spiel-Ergebnisse und die Länder-Antworten im Kennzeichen-Duell. Nächster Schritt: Server schickt
+  Codes, die App übersetzt.
