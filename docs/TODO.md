@@ -24,6 +24,13 @@ Stand: 31.10.2026. Neue Ideen bitte einfach unten anhängen. Erledigtes mit `[x]
 - [ ] Aus OpenStreetMap nur das Nötige holen: Rastplätze, Lkw-Parkplätze, Tankstellen auf der Karte.
 - [ ] Für den Verkauf: AGB und Impressum (Entwurf, von einem Anwalt prüfen lassen).
 
+### Ganz Europa (später)
+- [ ] Nutzer Land für Land gewinnen (Staus, Funk und Chats brauchen genug Leute pro Land).
+- [ ] Offizielle Meldungen pro Land (siehe „Offizielle Verkehrsdaten“).
+- [ ] Bei vielen Nutzern: größerer Railway-Plan, eigener OpenStreetMap-/Overpass-Server oder bezahlter Anbieter.
+- [ ] Datenschutz (DSGVO) gilt EU-weit gleich – beim Start in neuen Ländern Datenschutzerklärung prüfen.
+- [ ] Später prüfen: Google Maps durch OpenStreetMap-Karten ersetzen (Kosten sparen).
+
 ## Für George zu erledigen
 
 - [ ] Anthropic-API-Schlüssel in `backend/.env` hinter `ANTHROPIC_API_KEY=` eintragen und den
