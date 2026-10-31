@@ -25,6 +25,10 @@ Stand: 31.10.2026. Neue Ideen bitte einfach unten anhängen. Erledigtes mit `[x]
 - [ ] Funk einmal echt im Auto ausprobieren.
 - [ ] Railway-Konto anlegen (Anleitung: `docs/railway-anleitung.md`).
 
+- [ ] Offizielle Verkehrsmeldungen klären: ASFINAG fragen (office@asfinag.at), ob die Meldungen in der
+      App gezeigt werden dürfen, bzw. Zugang beantragen; für Deutschland bei der „Mobilithek“ registrieren.
+      Zugang/Schlüssel danach selbst in  eintragen.
+
 ## Ideen für später
 
 ### Funk
@@ -38,6 +42,13 @@ Stand: 31.10.2026. Neue Ideen bitte einfach unten anhängen. Erledigtes mit `[x]
       aus Staulänge und Tempo der Fahrer in der Stau-Gruppe; später auch, ob sich der Stau auflöst.
 - [ ] **Wie viele Autos stehen im Stau?** Schätzung aus Staulänge und Fahrstreifen (ca. 7–8 m pro Auto
       und Spur), nicht nur die Traffic-Jam-Fahrer. Dazu: Länge, Tempo, seit wann der Stau besteht.
+
+### Offizielle Verkehrsdaten
+- [ ] Österreich (ASFINAG) und Deutschland (Mobilithek) anbinden, sobald die Erlaubnis da ist:
+      Meldungen als eigener Marker „Offizielle Meldung“ mit Quellenangabe, zwischengespeichert.
+- [ ] Später Nachbarländer (Italien, Slowenien, Ungarn, Tschechien, Slowakei, Schweiz), wenn dort Nutzer
+      sind; pro Land Registrierung und Nutzungsbedingungen prüfen (App soll verkauft werden).
+- [ ] Inoffizielle Autobahn-API (verkehr.autobahn.de) nur nutzen, wenn eine klare Lizenz gefunden wird.
 
 ### Für Trucker
 - [ ] Hinweise auf Rastplätze und Lkw-Parkplätze.
