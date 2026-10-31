@@ -236,6 +236,7 @@ fun JamChatScreen(
                             TjIcon(R.drawable.ic_cb_mic, colors.muted, size = 16.dp, modifier = Modifier.padding(start = 6.dp))
                         }
                         Text(jamStats(group), color = colors.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                        jamEstimate(group)?.let { Text(it, color = colors.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
                     }
                     Surface(
                         shape = RoundedCornerShape(50),

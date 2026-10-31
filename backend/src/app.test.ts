@@ -277,7 +277,8 @@ const jamCalls: Array<{ method: string; args: unknown[] }> = [];
 const sampleJam = {
   id: jamGroupId, name: "Stau bei Oberwart", centerLatitude: 47.29, centerLongitude: 16.2,
   path: [[47.29, 16.199], [47.29, 16.201]] as Array<[number, number]>, memberCount: 4, lengthMeters: 800,
-  averageSpeedKmh: 6, startedAt: "2030-01-01T00:00:00.000Z", closesAt: null, distanceMeters: 300,
+  averageSpeedKmh: 6, lanes: 2, estimatedCars: 213, minutesToEnd: 8, trend: "steady" as const,
+  startedAt: "2030-01-01T00:00:00.000Z", closesAt: null, distanceMeters: 300,
   membership: "member" as const, unreadCount: 2, members: [{ id: otherUserId, username: "Other" }]
 };
 const jams: JamOperations = {

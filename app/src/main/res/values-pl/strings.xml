@@ -278,6 +278,12 @@
     <string name="jam_place_road_place">na %1$s koło %2$s</string>
     <string name="jam_place_place">koło %1$s</string>
     <string name="jam_stats">%1$s · ⌀ %2$d km/h · od %3$d min</string>
+    <string name="jam_estimate_cars">ok. %1$s aut (szacunek)</string>
+    <string name="jam_estimate_minutes">jeszcze ok. %1$d min</string>
+    <string name="jam_estimate_long">jeszcze ponad 3 godz.</string>
+    <string name="jam_trend_growing">rośnie</string>
+    <string name="jam_trend_shrinking">maleje</string>
+    <string name="jam_estimate_note">Szacunek z długości korka, pasów i prędkości kierowców Traffic Jam.</string>
     <string name="jam_closes_at">Korek minął – grupa zamknie się o %1$s</string>
     <string name="jam_closes_soon">Korek minął – grupa wkrótce się zamknie</string>
     <string name="jam_detected">Wykryto automatycznie</string>

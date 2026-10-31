@@ -277,6 +277,12 @@
     <string name="jam_place_road_place">na %1$s kod %2$s</string>
     <string name="jam_place_place">kod %1$s</string>
     <string name="jam_stats">%1$s · ⌀ %2$d km/h · %3$d min</string>
+    <string name="jam_estimate_cars">otprilike %1$s automobila (procjena)</string>
+    <string name="jam_estimate_minutes">još otprilike %1$d min</string>
+    <string name="jam_estimate_long">još više od 3 sata</string>
+    <string name="jam_trend_growing">raste</string>
+    <string name="jam_trend_shrinking">se smanjuje</string>
+    <string name="jam_estimate_note">Procjena iz duljine gužve, traka i brzine Traffic Jam vozača.</string>
     <string name="jam_closes_at">Gužva je prošla – grupa se zatvara u %1$s</string>
     <string name="jam_closes_soon">Gužva je prošla – grupa se uskoro zatvara</string>
     <string name="jam_detected">Automatski otkriveno</string>

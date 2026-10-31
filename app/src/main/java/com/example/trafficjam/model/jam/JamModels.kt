@@ -12,6 +12,12 @@ data class JamGroup(
     val memberCount: Int,
     val lengthMeters: Int,
     val averageSpeedKmh: Int,
+    /** Server estimates (always shown with "ca."): lanes, all cars, minutes to the end, trend. */
+    val lanes: Int = 2,
+    val estimatedCars: Int = 0,
+    val minutesToEnd: Int = 0,
+    /** "growing", "shrinking" or "steady". */
+    val trend: String? = null,
     val startedAt: String,
     /** Set once the jam is over: the group closes (and is deleted) at this time. */
     val closesAt: String? = null,

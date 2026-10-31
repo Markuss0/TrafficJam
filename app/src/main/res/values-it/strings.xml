@@ -276,6 +276,12 @@
     <string name="jam_place_road_place">su %1$s presso %2$s</string>
     <string name="jam_place_place">presso %1$s</string>
     <string name="jam_stats">%1$s · ⌀ %2$d km/h · da %3$d min</string>
+    <string name="jam_estimate_cars">circa %1$s auto (stima)</string>
+    <string name="jam_estimate_minutes">ancora circa %1$d min</string>
+    <string name="jam_estimate_long">ancora più di 3 ore</string>
+    <string name="jam_trend_growing">in aumento</string>
+    <string name="jam_trend_shrinking">in diminuzione</string>
+    <string name="jam_estimate_note">Stima da lunghezza della coda, corsie e velocità dei conducenti Traffic Jam.</string>
     <string name="jam_closes_at">Coda finita – il gruppo chiude alle %1$s</string>
     <string name="jam_closes_soon">Coda finita – il gruppo chiude presto</string>
     <string name="jam_detected">Rilevata automaticamente</string>

@@ -276,6 +276,12 @@
     <string name="jam_place_road_place">%1$s, %2$s közelében</string>
     <string name="jam_place_place">%1$s közelében</string>
     <string name="jam_stats">%1$s · ⌀ %2$d km/h · %3$d perce</string>
+    <string name="jam_estimate_cars">kb. %1$s autó (becslés)</string>
+    <string name="jam_estimate_minutes">még kb. %1$d perc</string>
+    <string name="jam_estimate_long">még több mint 3 óra</string>
+    <string name="jam_trend_growing">nő</string>
+    <string name="jam_trend_shrinking">oszlik</string>
+    <string name="jam_estimate_note">Becslés a dugó hosszából, a sávokból és a Traffic Jam sofőrök sebességéből.</string>
     <string name="jam_closes_at">Vége a dugónak – a csoport %1$s-kor bezár</string>
     <string name="jam_closes_soon">Vége a dugónak – a csoport hamarosan bezár</string>
     <string name="jam_detected">Automatikusan észlelve</string>

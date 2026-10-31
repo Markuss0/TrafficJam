@@ -1,4 +1,5 @@
 import type { Pool, PoolClient } from "pg";
+import { estimateJam } from "./estimates.js";
 import type { AuthOperations } from "../auth/types.js";
 import { NotFoundError } from "../chat/types.js";
 import type { RealtimeEventBus } from "../realtime/events.js";
@@ -40,6 +41,8 @@ interface GroupRow {
   member_count: number;
   length_meters: number;
   average_speed_kmh: number;
+  lanes: number | null;
+  trend_length_meters: number | null;
   started_at: Date;
   below_threshold_since: Date | null;
   distance_meters: number | null;
@@ -66,7 +69,7 @@ const GROUP_SELECT = `
   SELECT g.id, g.name,
          ST_Y(g.center::geometry)::float8 AS center_latitude,
          ST_X(g.center::geometry)::float8 AS center_longitude,
-         g.path, g.member_count, g.length_meters, g.average_speed_kmh::float8 AS average_speed_kmh, g.started_at, g.below_threshold_since,
+         g.path, g.member_count, g.length_meters, g.average_speed_kmh::float8 AS average_speed_kmh, g.lanes, g.trend_length_meters, g.started_at, g.below_threshold_since,
          (round(ST_Distance(g.center, own.position) / 100) * 100)::int AS distance_meters,
          CASE WHEN me.user_id IS NULL THEN 'none' WHEN me.left_at IS NULL THEN 'member' ELSE 'left' END AS membership,
          CASE WHEN me.user_id IS NULL OR me.left_at IS NOT NULL THEN 0 ELSE (
@@ -332,6 +335,10 @@ export class JamService implements JamOperations {
         ? await client.query<{ id: string; name: string }>(
           `UPDATE jam_groups SET center = ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, path = $3,
              member_count = $4, length_meters = $5, average_speed_kmh = $6, updated_at = now(),
+             -- Every 5 minutes the previous length is kept for the trend (SET reads the old values).
+             trend_length_meters = CASE WHEN trend_at IS NULL OR trend_at <= now() - interval '5 minutes'
+               THEN length_meters ELSE trend_length_meters END,
+             trend_at = CASE WHEN trend_at IS NULL OR trend_at <= now() - interval '5 minutes' THEN now() ELSE trend_at END,
              below_threshold_since = NULL
            WHERE id = $7 RETURNING id, name`,
           [...values, existing.id]
@@ -443,6 +450,13 @@ function jamName(cluster: JamCluster): string {
 }
 
 function toSummary(row: GroupRow, closeAfterHours: number): JamGroupSummary {
+  const estimate = estimateJam({
+    lengthMeters: row.length_meters,
+    averageSpeedKmh: row.average_speed_kmh,
+    memberCount: row.member_count,
+    lanes: row.lanes,
+    earlierLengthMeters: row.trend_length_meters
+  });
   return {
     id: row.id,
     name: row.name,
@@ -452,6 +466,7 @@ function toSummary(row: GroupRow, closeAfterHours: number): JamGroupSummary {
     memberCount: row.member_count,
     lengthMeters: row.length_meters,
     averageSpeedKmh: Math.round(row.average_speed_kmh),
+    ...estimate,
     startedAt: row.started_at.toISOString(),
     closesAt: jamGroupClosesAt(row.below_threshold_since, closeAfterHours)?.toISOString() ?? null,
     distanceMeters: row.distance_meters,

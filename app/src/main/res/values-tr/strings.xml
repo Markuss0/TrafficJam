@@ -276,6 +276,12 @@
     <string name="jam_place_road_place">%2$s yakınında %1$s üzerinde</string>
     <string name="jam_place_place">%1$s yakınında</string>
     <string name="jam_stats">%1$s · ⌀ %2$d km/h · %3$d dk</string>
+    <string name="jam_estimate_cars">yaklaşık %1$s araç (tahmini)</string>
+    <string name="jam_estimate_minutes">yaklaşık %1$d dk kaldı</string>
+    <string name="jam_estimate_long">3 saatten fazla kaldı</string>
+    <string name="jam_trend_growing">uzuyor</string>
+    <string name="jam_trend_shrinking">açılıyor</string>
+    <string name="jam_estimate_note">Trafik uzunluğu, şerit sayısı ve Traffic Jam sürücülerinin hızından tahmin.</string>
     <string name="jam_closes_at">Trafik bitti – grup %1$s\'de kapanacak</string>
     <string name="jam_closes_soon">Trafik bitti – grup yakında kapanacak</string>
     <string name="jam_detected">Otomatik algılandı</string>

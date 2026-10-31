@@ -278,6 +278,12 @@
     <string name="jam_place_road_place">na %1$s u %2$s</string>
     <string name="jam_place_place">u %1$s</string>
     <string name="jam_stats">%1$s · ⌀ %2$d km/h · %3$d min</string>
+    <string name="jam_estimate_cars">asi %1$s aut (odhad)</string>
+    <string name="jam_estimate_minutes">ještě asi %1$d min</string>
+    <string name="jam_estimate_long">ještě přes 3 hodiny</string>
+    <string name="jam_trend_growing">roste</string>
+    <string name="jam_trend_shrinking">ubývá</string>
+    <string name="jam_estimate_note">Odhad z délky kolony, počtu pruhů a rychlosti řidičů Traffic Jam.</string>
     <string name="jam_closes_at">Kolona skončila – skupina se zavře v %1$s</string>
     <string name="jam_closes_soon">Kolona skončila – skupina se brzy zavře</string>
     <string name="jam_detected">Rozpoznáno automaticky</string>

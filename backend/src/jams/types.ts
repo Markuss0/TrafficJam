@@ -1,4 +1,5 @@
 import type { ChatUser } from "../chat/types.js";
+import type { JamTrend } from "./estimates.js";
 
 export type JamMembership = "member" | "left" | "none";
 
@@ -12,6 +13,11 @@ export interface JamGroupSummary {
   memberCount: number;
   lengthMeters: number;
   averageSpeedKmh: number;
+  /** Estimates (see estimates.ts): lanes (2 when unknown), all cars, minutes to the end, trend. */
+  lanes: number;
+  estimatedCars: number;
+  minutesToEnd: number;
+  trend: JamTrend;
   startedAt: string;
   /** Set once the jam is over: the group (with its messages) is deleted at this time. */
   closesAt: string | null;

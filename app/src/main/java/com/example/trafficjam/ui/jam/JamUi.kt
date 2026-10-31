@@ -119,6 +119,30 @@ fun jamStats(resources: Resources, group: JamGroup): String =
         minutesSince(group.startedAt).toInt()
     )
 
+/** "ca. 850 Autos (geschätzt) · noch ca. 25 Min. · wächst", or null once the jam is over or nothing is known. */
+@Composable
+fun jamEstimate(group: JamGroup): String? = jamEstimate(LocalContext.current.resources, group)
+
+fun jamEstimate(resources: Resources, group: JamGroup): String? {
+    if (group.isOver || group.estimatedCars <= 0) return null
+    val parts = mutableListOf(
+        resources.getString(
+            R.string.jam_estimate_cars,
+            java.text.NumberFormat.getIntegerInstance().format(group.estimatedCars)
+        ),
+        if (group.minutesToEnd >= MAX_MINUTES_TO_END) resources.getString(R.string.jam_estimate_long)
+        else resources.getString(R.string.jam_estimate_minutes, group.minutesToEnd.coerceAtLeast(1))
+    )
+    when (group.trend) {
+        "growing" -> parts += resources.getString(R.string.jam_trend_growing)
+        "shrinking" -> parts += resources.getString(R.string.jam_trend_shrinking)
+    }
+    return parts.joinToString(" · ")
+}
+
+/** Same limit as the server: longer waits are shown as "more than 3 hours". */
+const val MAX_MINUTES_TO_END = 180
+
 /** Closing time "04:15" in the phone's time zone, or null when the time cannot be read. */
 fun jamClosingTime(closesAt: String, zone: ZoneId = ZoneId.systemDefault()): String? =
     runCatching { DateTimeFormatter.ofPattern("HH:mm").format(Instant.parse(closesAt).atZone(zone)) }.getOrNull()
@@ -155,6 +179,19 @@ fun JamSheet(group: JamGroup, onJoin: () -> Unit, onOpen: () -> Unit, onDismiss:
                 StatTile(stringResource(R.string.jam_stat_length), formatDistance(group.lengthMeters.coerceAtLeast(100)), Modifier.weight(1f))
                 StatTile(stringResource(R.string.jam_stat_speed), "${group.averageSpeedKmh} km/h", Modifier.weight(1f))
                 StatTile(stringResource(R.string.jam_stat_since), stringResource(R.string.jam_minutes, minutesSince(group.startedAt).toInt()), Modifier.weight(1f))
+            }
+            jamEstimate(group)?.let { estimate ->
+                Text(
+                    estimate,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+                Text(
+                    stringResource(R.string.jam_estimate_note),
+                    color = colors.muted,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
             val members = group.members.orEmpty()
             if (members.isNotEmpty()) {

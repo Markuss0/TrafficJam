@@ -94,6 +94,7 @@ import com.example.trafficjam.model.jam.JamGroup
 import com.example.trafficjam.ui.components.formatDistance
 import com.example.trafficjam.ui.components.initialsOf
 import com.example.trafficjam.ui.jam.JamSheet
+import com.example.trafficjam.ui.jam.jamEstimate
 import com.example.trafficjam.ui.jam.jamStats
 import com.example.trafficjam.ui.jam.rememberJamPlace
 import com.example.trafficjam.ui.jam.rememberJamName
@@ -772,7 +773,8 @@ fun MapScreen(
                 }
                 ownJam != null -> MapBanner(
                     title = stringResource(R.string.map_in_jam),
-                    text = rememberJamPlace(ownJam).let { place -> if (place.isEmpty()) jamStats(ownJam) else "$place\n${jamStats(ownJam)}" },
+                    text = (rememberJamPlace(ownJam).let { place -> if (place.isEmpty()) jamStats(ownJam) else "$place\n${jamStats(ownJam)}" }) +
+                        (jamEstimate(ownJam)?.let { "\n$it" } ?: ""),
                     tone = BannerTone.DANGER,
                     action = {
                         Surface(
