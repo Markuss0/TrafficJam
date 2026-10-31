@@ -425,6 +425,12 @@
     <string name="privacy_delete_failed">Nie udało się usunąć konta. Spróbuj ponownie.</string>
     <string name="privacy_deleting">Usuwanie …</string>
     <string name="privacy_delete_forever">Usuń na zawsze</string>
+    <string name="admin_test_data">Usuń dane testowe</string>
+    <string name="admin_test_data_preview">Zostanie usunięte: %1$d kont testowych, %2$d zgłoszeń, %3$d czatów, %4$d wiadomości grupowych, %5$d grup korka. Twoje konto admina zostaje.</string>
+    <string name="admin_test_data_names">Konta: %1$s</string>
+    <string name="admin_test_data_none">Brak danych testowych.</string>
+    <string name="admin_test_data_confirm">Usuń na stałe</string>
+    <string name="admin_test_data_done">Usunięto kont testowych: %1$d.</string>
     <string name="admin_title">Sprawdź zgłoszenia</string>
     <string name="admin_load_failed">Nie udało się wczytać zgłoszeń.</string>
     <string name="admin_failed">To się nie udało.</string>

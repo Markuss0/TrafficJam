@@ -216,6 +216,12 @@ internal interface TrafficJamApi {
         @Body request: com.example.trafficjam.model.moderation.ResolveCaseRequest
     ): ResponseBody
 
+    @GET("admin/test-data")
+    suspend fun previewTestData(@Header("Authorization") authorization: String): com.example.trafficjam.model.moderation.TestDataResponse
+
+    @DELETE("admin/test-data")
+    suspend fun removeTestData(@Header("Authorization") authorization: String): com.example.trafficjam.model.moderation.TestDataResponse
+
     @POST("admin/users/{id}/unban")
     suspend fun unbanUser(@Header("Authorization") authorization: String, @Path("id") userId: String): ResponseBody
 

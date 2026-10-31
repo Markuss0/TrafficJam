@@ -27,3 +27,15 @@ data class ResolveCaseRequest(val resolution: String)
 
 /** Live notice after a strike: step "warning", "mute_1h", "mute_24h" or "review". */
 data class ModerationNotice(val strikes: Int, val step: String, val mutedUntil: String?)
+
+/** Test accounts (address "@trafficjam.test", never an admin) and what belongs to them. */
+data class TestDataSummary(
+    val accounts: Int,
+    val usernames: List<String>,
+    val reports: Int,
+    val chats: Int,
+    val groupMessages: Int,
+    val groups: Int
+)
+
+data class TestDataResponse(val summary: TestDataSummary)

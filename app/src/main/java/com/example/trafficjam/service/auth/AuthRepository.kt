@@ -126,6 +126,10 @@ class AuthRepository(
 
     suspend fun unbanUser(userId: String) = withStoredToken { token -> remote.unbanUser(token, userId) }
 
+    suspend fun previewTestData() = withStoredToken { token -> remote.previewTestData(token) }
+
+    suspend fun removeTestData() = withStoredToken { token -> remote.removeTestData(token) }
+
     suspend fun getBlockedUsers(): List<ChatUser> = withStoredToken(remote::getBlockedUsers)
 
     suspend fun unblockUser(userId: String) =

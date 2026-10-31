@@ -423,6 +423,12 @@
     <string name="privacy_delete_failed">The account could not be deleted. Please try again.</string>
     <string name="privacy_deleting">Deleting …</string>
     <string name="privacy_delete_forever">Delete permanently</string>
+    <string name="admin_test_data">Remove test data</string>
+    <string name="admin_test_data_preview">Will be deleted: %1$d test accounts, %2$d reports, %3$d chats, %4$d group messages, %5$d jam groups. Your admin account stays.</string>
+    <string name="admin_test_data_names">Accounts: %1$s</string>
+    <string name="admin_test_data_none">No test data.</string>
+    <string name="admin_test_data_confirm">Delete for good</string>
+    <string name="admin_test_data_done">%1$d test accounts deleted.</string>
     <string name="admin_title">Review reports</string>
     <string name="admin_load_failed">Reports could not be loaded.</string>
     <string name="admin_failed">That did not work.</string>

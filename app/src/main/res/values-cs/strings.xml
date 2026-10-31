@@ -425,6 +425,12 @@
     <string name="privacy_delete_failed">Účet se nepodařilo smazat. Zkus to znovu.</string>
     <string name="privacy_deleting">Maže se …</string>
     <string name="privacy_delete_forever">Trvale smazat</string>
+    <string name="admin_test_data">Odstranit testovací data</string>
+    <string name="admin_test_data_preview">Smaže se: %1$d testovacích účtů, %2$d hlášení, %3$d chatů, %4$d skupinových zpráv, %5$d skupin kolony. Tvůj admin účet zůstane.</string>
+    <string name="admin_test_data_names">Účty: %1$s</string>
+    <string name="admin_test_data_none">Žádná testovací data.</string>
+    <string name="admin_test_data_confirm">Smazat natrvalo</string>
+    <string name="admin_test_data_done">Smazáno testovacích účtů: %1$d.</string>
     <string name="admin_title">Kontrola hlášení</string>
     <string name="admin_load_failed">Hlášení se nepodařilo načíst.</string>
     <string name="admin_failed">To se nepovedlo.</string>

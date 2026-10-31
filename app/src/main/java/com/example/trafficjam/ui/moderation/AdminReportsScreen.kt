@@ -110,6 +110,7 @@ fun AdminReportsScreen(authRepository: AuthRepository, onBack: () -> Unit) {
                 Text(stringResource(R.string.admin_title), style = MaterialTheme.typography.titleLarge)
             }
             message?.let { Text(it, color = colors.muted, modifier = Modifier.padding(horizontal = 16.dp)) }
+            TestDataCard(authRepository, onMessage = { message = it })
             val loaded = cases
             when {
                 loaded == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -131,6 +132,72 @@ fun AdminReportsScreen(authRepository: AuthRepository, onBack: () -> Unit) {
                             onUnban = { act(case, R.string.admin_done_unbanned) { authRepository.unbanUser(case.userId) } }
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+/** "Remove test data": first a preview with counts, then a second tap deletes. Nothing happens without the confirmation. */
+@Composable
+private fun TestDataCard(authRepository: AuthRepository, onMessage: (String) -> Unit) {
+    val colors = TrafficJamTheme.colors
+    val scope = rememberCoroutineScope()
+    val resources = LocalContext.current.resources
+    var preview by remember { mutableStateOf<com.example.trafficjam.model.moderation.TestDataSummary?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    fun run(block: suspend () -> Unit) {
+        busy = true
+        scope.launch {
+            try {
+                block()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                onMessage(resources.getString(R.string.admin_failed))
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Surface(shape = RoundedCornerShape(16.dp), color = colors.panel, modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+        Column(Modifier.padding(14.dp)) {
+            val current = preview
+            if (current == null) {
+                OutlinedButton(onClick = { run { preview = authRepository.previewTestData() } }, enabled = !busy) {
+                    Text(stringResource(R.string.admin_test_data))
+                }
+            } else if (current.accounts == 0) {
+                Text(stringResource(R.string.admin_test_data_none), color = colors.muted)
+                TextButton(onClick = { preview = null }) { Text(stringResource(R.string.common_cancel)) }
+            } else {
+                Text(
+                    stringResource(
+                        R.string.admin_test_data_preview,
+                        current.accounts, current.reports, current.chats, current.groupMessages, current.groups
+                    )
+                )
+                Text(
+                    stringResource(R.string.admin_test_data_names, current.usernames.joinToString(", ")),
+                    color = colors.muted,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    OutlinedButton(onClick = { preview = null }, enabled = !busy) { Text(stringResource(R.string.common_cancel)) }
+                    Button(
+                        onClick = {
+                            run {
+                                val removed = authRepository.removeTestData()
+                                preview = null
+                                onMessage(resources.getString(R.string.admin_test_data_done, removed.accounts))
+                            }
+                        },
+                        enabled = !busy,
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.danger)
+                    ) { Text(stringResource(R.string.admin_test_data_confirm)) }
                 }
             }
         }

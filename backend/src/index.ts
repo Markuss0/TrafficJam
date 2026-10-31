@@ -1,4 +1,5 @@
 import { createApp } from "./app.js";
+import { TestDataService } from "./admin/test-data.js";
 import { AuthService } from "./auth/service.js";
 import { ChatService } from "./chat/service.js";
 import { GameService } from "./games/service.js";
@@ -42,6 +43,7 @@ console.log(process.env.ANTHROPIC_API_KEY?.trim()
 const server = createApp({
   radio: radioService,
   moderation: moderationService,
+  testData: new TestDataService(pool, authService, moderationService.adminEmailList, voiceStore, reportPhotoStore),
   auth: authService, chat: chatService, games: gameService, jams: jamService, reports: trafficReportService,
   privacy: privacyService
 });

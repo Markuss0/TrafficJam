@@ -423,6 +423,12 @@
     <string name="privacy_delete_failed">Hesap silinemedi. Lütfen tekrar dene.</string>
     <string name="privacy_deleting">Siliniyor …</string>
     <string name="privacy_delete_forever">Kalıcı olarak sil</string>
+    <string name="admin_test_data">Test verilerini kaldır</string>
+    <string name="admin_test_data_preview">Silinecek: %1$d test hesabı, %2$d bildirim, %3$d sohbet, %4$d grup mesajı, %5$d trafik grubu. Yönetici hesabın kalır.</string>
+    <string name="admin_test_data_names">Hesaplar: %1$s</string>
+    <string name="admin_test_data_none">Test verisi yok.</string>
+    <string name="admin_test_data_confirm">Kalıcı olarak sil</string>
+    <string name="admin_test_data_done">%1$d test hesabı silindi.</string>
     <string name="admin_title">Bildirimleri incele</string>
     <string name="admin_load_failed">Bildirimler yüklenemedi.</string>
     <string name="admin_failed">Bu işe yaramadı.</string>

@@ -424,6 +424,12 @@
     <string name="privacy_delete_failed">Das Konto konnte nicht gelöscht werden. Bitte versuche es erneut.</string>
     <string name="privacy_deleting">Wird gelöscht …</string>
     <string name="privacy_delete_forever">Endgültig löschen</string>
+    <string name="admin_test_data">Testdaten entfernen</string>
+    <string name="admin_test_data_preview">Wird gelöscht: %1$d Testkonten, %2$d Meldungen, %3$d Chats, %4$d Gruppen-Nachrichten, %5$d Stau-Gruppen. Dein Admin-Konto bleibt.</string>
+    <string name="admin_test_data_names">Konten: %1$s</string>
+    <string name="admin_test_data_none">Keine Testdaten vorhanden.</string>
+    <string name="admin_test_data_confirm">Endgültig löschen</string>
+    <string name="admin_test_data_done">%1$d Testkonten gelöscht.</string>
     <string name="admin_title">Meldungen prüfen</string>
     <string name="admin_load_failed">Meldungen konnten nicht geladen werden.</string>
     <string name="admin_failed">Das hat nicht funktioniert.</string>

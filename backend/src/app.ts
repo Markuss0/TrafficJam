@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { TestDataService } from "./admin/test-data.js";
 import {
   type AuthOperations,
   type LoginInput,
@@ -84,6 +85,7 @@ export interface AppDependencies {
   privacy?: PrivacyOperations;
   radio?: RadioService;
   moderation?: ModerationService;
+  testData?: TestDataService;
   rateLimiter?: AuthRateLimiter;
   messagingLimiter?: MessagingRateLimiter;
 }
@@ -210,6 +212,16 @@ async function routeRequest(
     const token = requireAccessToken(request);
     const user = await requireAuthService(dependencies).getProfile(token);
     sendJson(response, 200, { user: await withAdminFlag(dependencies, user) }, true);
+    return;
+  }
+
+  if (request.url === "/admin/test-data" && (request.method === "GET" || request.method === "DELETE")) {
+    if (!dependencies.testData) throw new RequestError(503, "Test data cleanup is not available");
+    const token = requireAccessToken(request);
+    const summary = request.method === "GET"
+      ? await dependencies.testData.preview(token)
+      : await dependencies.testData.remove(token);
+    sendJson(response, 200, { summary }, true);
     return;
   }
 

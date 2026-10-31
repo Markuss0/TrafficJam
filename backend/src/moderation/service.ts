@@ -73,6 +73,11 @@ export class ModerationService {
     this.adminEmails = new Set(adminEmails.split(",").map((email) => email.trim().toLowerCase()).filter(Boolean));
   }
 
+  /** Lower-case admin addresses from ADMIN_EMAILS. */
+  get adminEmailList(): string[] {
+    return [...this.adminEmails];
+  }
+
   isAdmin(user: Pick<AuthenticatedUser, "email">): boolean {
     return this.adminEmails.has(user.email.toLowerCase());
   }

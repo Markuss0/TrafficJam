@@ -126,6 +126,8 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
     override suspend fun resolveCase(accessToken: String, userId: String, resolution: String) =
         throw UnsupportedOperationException()
     override suspend fun unbanUser(accessToken: String, userId: String) = throw UnsupportedOperationException()
+    override suspend fun previewTestData(accessToken: String) = throw UnsupportedOperationException()
+    override suspend fun removeTestData(accessToken: String) = throw UnsupportedOperationException()
     override suspend fun getBlockedUsers(accessToken: String) =
         emptyList<com.example.trafficjam.model.chat.ChatUser>()
     override suspend fun unblockUser(accessToken: String, userId: String) = Unit

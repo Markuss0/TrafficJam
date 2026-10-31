@@ -425,6 +425,12 @@
     <string name="privacy_delete_failed">Računa ni bilo mogoče izbrisati. Poskusi znova.</string>
     <string name="privacy_deleting">Brisanje …</string>
     <string name="privacy_delete_forever">Trajno izbriši</string>
+    <string name="admin_test_data">Odstrani testne podatke</string>
+    <string name="admin_test_data_preview">Izbrisano bo: %1$d testnih računov, %2$d prijav, %3$d klepetov, %4$d skupinskih sporočil, %5$d skupin zastoja. Tvoj skrbniški račun ostane.</string>
+    <string name="admin_test_data_names">Računi: %1$s</string>
+    <string name="admin_test_data_none">Ni testnih podatkov.</string>
+    <string name="admin_test_data_confirm">Dokončno izbriši</string>
+    <string name="admin_test_data_done">Izbrisanih testnih računov: %1$d.</string>
     <string name="admin_title">Preglej prijave</string>
     <string name="admin_load_failed">Prijav ni bilo mogoče naložiti.</string>
     <string name="admin_failed">To ni uspelo.</string>

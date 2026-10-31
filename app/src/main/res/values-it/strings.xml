@@ -423,6 +423,12 @@
     <string name="privacy_delete_failed">Impossibile eliminare l\'account. Riprova.</string>
     <string name="privacy_deleting">Eliminazione …</string>
     <string name="privacy_delete_forever">Elimina definitivamente</string>
+    <string name="admin_test_data">Rimuovi dati di test</string>
+    <string name="admin_test_data_preview">Verranno eliminati: %1$d account di test, %2$d segnalazioni, %3$d chat, %4$d messaggi di gruppo, %5$d gruppi coda. Il tuo account admin resta.</string>
+    <string name="admin_test_data_names">Account: %1$s</string>
+    <string name="admin_test_data_none">Nessun dato di test.</string>
+    <string name="admin_test_data_confirm">Elimina definitivamente</string>
+    <string name="admin_test_data_done">%1$d account di test eliminati.</string>
     <string name="admin_title">Verifica segnalazioni</string>
     <string name="admin_load_failed">Impossibile caricare le segnalazioni.</string>
     <string name="admin_failed">Non ha funzionato.</string>

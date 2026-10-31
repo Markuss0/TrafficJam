@@ -76,6 +76,8 @@ interface AuthRemoteDataSource {
     suspend fun getReportedCases(accessToken: String): List<com.example.trafficjam.model.moderation.ReportedCase>
     suspend fun resolveCase(accessToken: String, userId: String, resolution: String)
     suspend fun unbanUser(accessToken: String, userId: String)
+    suspend fun previewTestData(accessToken: String): com.example.trafficjam.model.moderation.TestDataSummary
+    suspend fun removeTestData(accessToken: String): com.example.trafficjam.model.moderation.TestDataSummary
     suspend fun getBlockedUsers(accessToken: String): List<ChatUser>
     suspend fun unblockUser(accessToken: String, userId: String)
     suspend fun markConversationRead(accessToken: String, conversationId: String)
@@ -237,6 +239,12 @@ class AuthApiClient private constructor(
     override suspend fun resolveCase(accessToken: String, userId: String, resolution: String) {
         api.resolveCase(authorizationHeader(accessToken), userId, com.example.trafficjam.model.moderation.ResolveCaseRequest(resolution)).close()
     }
+
+    override suspend fun previewTestData(accessToken: String) =
+        api.previewTestData(authorizationHeader(accessToken)).summary
+
+    override suspend fun removeTestData(accessToken: String) =
+        api.removeTestData(authorizationHeader(accessToken)).summary
 
     override suspend fun unbanUser(accessToken: String, userId: String) {
         api.unbanUser(authorizationHeader(accessToken), userId).close()

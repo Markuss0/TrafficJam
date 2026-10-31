@@ -423,6 +423,12 @@
     <string name="privacy_delete_failed">A fiókot nem sikerült törölni. Próbáld újra.</string>
     <string name="privacy_deleting">Törlés …</string>
     <string name="privacy_delete_forever">Végleges törlés</string>
+    <string name="admin_test_data">Tesztadatok törlése</string>
+    <string name="admin_test_data_preview">Törlésre kerül: %1$d tesztfiók, %2$d bejelentés, %3$d csevegés, %4$d csoportüzenet, %5$d dugócsoport. Az admin fiókod megmarad.</string>
+    <string name="admin_test_data_names">Fiókok: %1$s</string>
+    <string name="admin_test_data_none">Nincsenek tesztadatok.</string>
+    <string name="admin_test_data_confirm">Végleges törlés</string>
+    <string name="admin_test_data_done">%1$d tesztfiók törölve.</string>
     <string name="admin_title">Bejelentések ellenőrzése</string>
     <string name="admin_load_failed">A bejelentéseket nem sikerült betölteni.</string>
     <string name="admin_failed">Ez nem sikerült.</string>
