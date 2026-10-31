@@ -36,6 +36,8 @@ Stand: 31.10.2026. Neue Ideen bitte einfach unten anhängen. Erledigtes mit `[x]
 ### Stau
 - [ ] **Wie lange dauert der Stau?** Geschätzte Zeit bis zum Stauende anzeigen (z. B. „ca. 12 Min.“),
       aus Staulänge und Tempo der Fahrer in der Stau-Gruppe; später auch, ob sich der Stau auflöst.
+- [ ] **Wie viele Autos stehen im Stau?** Schätzung aus Staulänge und Fahrstreifen (ca. 7–8 m pro Auto
+      und Spur), nicht nur die Traffic-Jam-Fahrer. Dazu: Länge, Tempo, seit wann der Stau besteht.
 
 ### Für Trucker
 - [ ] Hinweise auf Rastplätze und Lkw-Parkplätze.
