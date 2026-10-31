@@ -92,6 +92,8 @@
     <string name="map_driving_mode">Vezetési mód aktív – gépelni csak utasként.</string>
     <string name="map_no_jam">Nincs dugó a közeledben.</string>
     <string name="map_stop_driving">Offline mód</string>
+    <string name="map_online_hint">Maradj látható akkor is, ha az alkalmazás zárva van</string>
+    <string name="map_online_running_hint">Online maradsz, a háttérben is</string>
     <string name="map_start_driving">Online mód</string>
     <string name="map_voice_report_cd">Bejelentés hanggal</string>
     <string name="map_report_cd">Forgalom bejelentése</string>

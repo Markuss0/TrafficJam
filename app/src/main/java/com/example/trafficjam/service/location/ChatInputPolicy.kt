@@ -6,8 +6,7 @@ package com.example.trafficjam.service.location
  */
 object ChatInputPolicy {
     /**
-     * Location updates stop arriving when the car stands still (minimum distance filter), so a
-     * "driving" signal older than this is treated as stationary.
+     * A "driving" signal older than this is treated as stationary (e.g. when location updates stop).
      */
     const val DRIVING_SIGNAL_VALID_MILLIS = 30_000L
 

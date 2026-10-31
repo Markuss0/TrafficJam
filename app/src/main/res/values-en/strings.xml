@@ -92,6 +92,8 @@
     <string name="map_driving_mode">Driving mode on – typing only as a passenger.</string>
     <string name="map_no_jam">No traffic jam detected near you.</string>
     <string name="map_stop_driving">Go offline</string>
+    <string name="map_online_hint">Stay visible even when the app is closed</string>
+    <string name="map_online_running_hint">You stay online, even in the background</string>
     <string name="map_start_driving">Go online</string>
     <string name="map_voice_report_cd">Report by voice</string>
     <string name="map_report_cd">Report traffic</string>

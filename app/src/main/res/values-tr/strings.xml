@@ -92,6 +92,8 @@
     <string name="map_driving_mode">Sürüş modu açık – yalnızca yolcu olarak yazılabilir.</string>
     <string name="map_no_jam">Yakınında trafik tespit edilmedi.</string>
     <string name="map_stop_driving">Çevrimdışı ol</string>
+    <string name="map_online_hint">Uygulama kapalıyken de görünür kal</string>
+    <string name="map_online_running_hint">Arka planda da çevrimiçi kalırsın</string>
     <string name="map_start_driving">Çevrimiçi ol</string>
     <string name="map_voice_report_cd">Sesle bildir</string>
     <string name="map_report_cd">Trafik bildir</string>

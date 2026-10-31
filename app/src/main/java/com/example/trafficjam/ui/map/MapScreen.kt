@@ -6,6 +6,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.SnackbarResult
 import android.content.pm.PackageManager
 import android.location.Location
@@ -329,7 +331,12 @@ fun MapScreen(
                             currentLocation = lastLocation
                         }
                     }
-                    locationManager.requestLocationUpdates(provider, 5_000L, 10f, listener)
+                    locationManager.requestLocationUpdates(
+                        provider,
+                        DriverLocationPolicy.LOCATION_REQUEST_INTERVAL_MILLIS,
+                        DriverLocationPolicy.LOCATION_REQUEST_MIN_DISTANCE_METERS,
+                        listener
+                    )
                 }
         } catch (_: SecurityException) {
             hasLocationPermission = false
@@ -877,6 +884,15 @@ fun MapScreen(
                         )
                     }
                     if (onStartDriving != null && onStopDriving != null) {
+                        Text(
+                            stringResource(if (drivingModeActive) R.string.map_online_running_hint else R.string.map_online_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.muted,
+                            modifier = Modifier
+                                .background(colors.panel.copy(alpha = 0.9f), RoundedCornerShape(8.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                                .widthIn(max = 200.dp)
+                        )
                         SmallMapButton(
                             label = stringResource(if (drivingModeActive) R.string.map_stop_driving else R.string.map_start_driving),
                             enabled = drivingModeActive || (visibilityEnabled && hasLocationPermission),

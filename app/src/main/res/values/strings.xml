@@ -93,6 +93,8 @@
     <string name="map_driving_mode">Fahrmodus aktiv – Tippen nur als Beifahrer.</string>
     <string name="map_no_jam">Kein Stau in deiner Nähe erkannt.</string>
     <string name="map_stop_driving">Offline gehen</string>
+    <string name="map_online_hint">Bleib sichtbar, auch wenn die App zu ist</string>
+    <string name="map_online_running_hint">Du bleibst online, auch im Hintergrund</string>
     <string name="map_start_driving">Online gehen</string>
     <string name="map_voice_report_cd">Per Sprache melden</string>
     <string name="map_report_cd">Verkehr melden</string>

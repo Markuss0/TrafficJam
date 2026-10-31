@@ -94,6 +94,8 @@
     <string name="map_driving_mode">Tryb jazdy włączony – pisanie tylko jako pasażer.</string>
     <string name="map_no_jam">W pobliżu nie wykryto korka.</string>
     <string name="map_stop_driving">Przejdź offline</string>
+    <string name="map_online_hint">Bądź widoczny, nawet gdy aplikacja jest zamknięta</string>
+    <string name="map_online_running_hint">Pozostajesz online, także w tle</string>
     <string name="map_start_driving">Przejdź online</string>
     <string name="map_voice_report_cd">Zgłoś głosem</string>
     <string name="map_report_cd">Zgłoś ruch</string>

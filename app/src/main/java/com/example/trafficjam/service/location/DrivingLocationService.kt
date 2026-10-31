@@ -116,7 +116,14 @@ class DrivingLocationService : Service(), LocationListener {
         runCatching {
             listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
                 .filter(locationManager::isProviderEnabled)
-                .forEach { locationManager.requestLocationUpdates(it, 5_000L, 10f, this) }
+                .forEach {
+                    locationManager.requestLocationUpdates(
+                        it,
+                        DriverLocationPolicy.LOCATION_REQUEST_INTERVAL_MILLIS,
+                        DriverLocationPolicy.LOCATION_REQUEST_MIN_DISTANCE_METERS,
+                        this
+                    )
+                }
         }.onFailure { stopDriving(removeServerLocation = false) }
     }
 

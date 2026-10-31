@@ -94,6 +94,8 @@
     <string name="map_driving_mode">Režim jízdy zapnut – psaní jen jako spolujezdec.</string>
     <string name="map_no_jam">V tvém okolí nebyla zjištěna kolona.</string>
     <string name="map_stop_driving">Přejít offline</string>
+    <string name="map_online_hint">Zůstaň viditelný, i když je aplikace zavřená</string>
+    <string name="map_online_running_hint">Zůstáváš online, i na pozadí</string>
     <string name="map_start_driving">Přejít online</string>
     <string name="map_voice_report_cd">Nahlásit hlasem</string>
     <string name="map_report_cd">Nahlásit provoz</string>

@@ -94,6 +94,8 @@
     <string name="map_driving_mode">Način vožnje vklopljen – tipkanje samo kot sopotnik.</string>
     <string name="map_no_jam">V tvoji bližini ni zaznanega zastoja.</string>
     <string name="map_stop_driving">Pojdi offline</string>
+    <string name="map_online_hint">Ostani viden, tudi ko je aplikacija zaprta</string>
+    <string name="map_online_running_hint">Ostaneš online, tudi v ozadju</string>
     <string name="map_start_driving">Pojdi online</string>
     <string name="map_voice_report_cd">Prijavi z glasom</string>
     <string name="map_report_cd">Prijavi promet</string>

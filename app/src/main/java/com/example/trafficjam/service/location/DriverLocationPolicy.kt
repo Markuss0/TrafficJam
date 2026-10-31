@@ -64,7 +64,7 @@ class DriverLocationPolicy {
             val directionChanged = bearingDifference(previousUpload.bearingDegrees, stableBearing) >= 20f
             previousState != motionState || when (motionState) {
                 DriverMotionState.DRIVING -> elapsed >= 10_000L || moved >= 25.0 || directionChanged
-                DriverMotionState.STATIONARY -> elapsed >= 60_000L
+                DriverMotionState.STATIONARY -> elapsed >= STATIONARY_UPLOAD_MILLIS
             }
         } ?: true
         if (upload) lastUploaded = uploadSample
@@ -94,6 +94,16 @@ class DriverLocationPolicy {
         const val MAX_ACCURACY_METERS = 100f
         const val MAX_BEARING_ACCURACY_METERS = 25f
         const val START_DRIVING_METERS_PER_SECOND = 2.0
+        /**
+         * "Online" means: the app is open, or "Online gehen" runs in the background. The server shows
+         * a driver as online while the last position is younger than [SERVER_ONLINE_WINDOW_MILLIS]
+         * (backend/src/auth/service.ts), so a standing driver must still send within that time.
+         */
+        const val STATIONARY_UPLOAD_MILLIS = 60_000L
+        const val SERVER_ONLINE_WINDOW_MILLIS = 90_000L
+        /** No minimum distance: positions keep arriving while standing still, so the driver stays online. */
+        const val LOCATION_REQUEST_INTERVAL_MILLIS = 5_000L
+        const val LOCATION_REQUEST_MIN_DISTANCE_METERS = 0f
     }
 }
 

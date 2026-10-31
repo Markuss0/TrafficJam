@@ -92,6 +92,8 @@
     <string name="map_driving_mode">Modalità guida attiva – scrivere solo da passeggero.</string>
     <string name="map_no_jam">Nessuna coda rilevata vicino a te.</string>
     <string name="map_stop_driving">Vai offline</string>
+    <string name="map_online_hint">Resta visibile anche con l\'app chiusa</string>
+    <string name="map_online_running_hint">Resti online, anche in background</string>
     <string name="map_start_driving">Vai online</string>
     <string name="map_voice_report_cd">Segnala a voce</string>
     <string name="map_report_cd">Segnala traffico</string>
