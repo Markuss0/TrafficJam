@@ -52,10 +52,27 @@ fun normalizeRadioChannel(input: String): String? {
     return text.takeIf { it.codePointCount(0, it.length) in 2..30 }
 }
 
-/** "Kanal 19" or "Kanal „trucker graz“" in the app language. */
-fun radioChannelLabel(resources: android.content.res.Resources, channel: String): String =
-    resources.getString(
+/** Standard CB frequencies (MHz) of channels 1 to 40, as on real CB radios (channels 23-25 are out of order). */
+private val CB_FREQUENCIES_KHZ = intArrayOf(
+    26_965, 26_975, 26_985, 27_005, 27_015, 27_025, 27_035, 27_055, 27_065, 27_075,
+    27_085, 27_105, 27_115, 27_125, 27_135, 27_155, 27_165, 27_175, 27_185, 27_205,
+    27_215, 27_225, 27_255, 27_235, 27_245, 27_265, 27_275, 27_285, 27_295, 27_305,
+    27_315, 27_325, 27_335, 27_345, 27_355, 27_365, 27_375, 27_385, 27_395, 27_405
+)
+
+/** "27,185 MHz" for channels 1-40 (decimal sign of the app language), null for other channels. */
+fun cbFrequency(channel: String, locale: java.util.Locale = java.util.Locale.getDefault()): String? {
+    val number = channel.toIntOrNull() ?: return null
+    val khz = CB_FREQUENCIES_KHZ.getOrNull(number - 1) ?: return null
+    return String.format(locale, "%.3f MHz", khz / 1_000.0)
+}
+
+/** "Kanal 19 · 27,185 MHz" or "Kanal „trucker graz“" in the app language. */
+fun radioChannelLabel(resources: android.content.res.Resources, channel: String): String {
+    val label = resources.getString(
         if (channel.all(Char::isDigit)) com.example.trafficjam.R.string.radio_channel_number
         else com.example.trafficjam.R.string.radio_channel_name,
         channel
     )
+    return cbFrequency(channel)?.let { "$label · $it" } ?: label
+}
