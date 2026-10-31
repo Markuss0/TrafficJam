@@ -88,8 +88,8 @@
     <string name="map_next_jam_distance"> %1$s sonra</string>
     <string name="map_driving_mode">Sürüş modu açık – yalnızca yolcu olarak yazılabilir.</string>
     <string name="map_no_jam">Yakınında trafik tespit edilmedi.</string>
-    <string name="map_stop_driving">Sürüşü bitir</string>
-    <string name="map_start_driving">Sürüşü başlat</string>
+    <string name="map_stop_driving">Çevrimdışı ol</string>
+    <string name="map_start_driving">Çevrimiçi ol</string>
     <string name="map_voice_report_cd">Sesle bildir</string>
     <string name="map_report_cd">Trafik bildir</string>
     <string name="map_radio_cd">Telsiz</string>
@@ -391,7 +391,7 @@
     <string name="profile_blocked_none">Kimseyi engellemedin.</string>
     <string name="profile_unblock_failed">%1$s engeli kaldırılamadı.</string>
     <string name="profile_unblock">Engeli kaldır</string>
-    <string name="privacy_summary_location">Konum: yalnızca uygulamayı kullanırken veya bir sürüş başlattığında. Diğerleri seni yalnızca yaklaşık görür (yaklaşık 50–150 m\'ye yuvarlanır). Geçmiş saklamayız, yalnızca son konumunu; son güncellemeden 15 dakika sonra silinir.</string>
+    <string name="privacy_summary_location">Konum: yalnızca uygulamayı kullanırken veya çevrimiçi olduğunda. Diğerleri seni yalnızca yaklaşık görür (yaklaşık 50–150 m\'ye yuvarlanır). Geçmiş saklamayız, yalnızca son konumunu; son güncellemeden 15 dakika sonra silinir.</string>
     <string name="privacy_summary_chats">Sohbetler ve trafik grupları: mesajların karşı tarafın okuyabilmesi için saklanır. Sesli mesajlar 30 gün sonra silinir.</string>
     <string name="privacy_summary_reports">Bildirimler: tür, kısa metin ve isteğe bağlı bir fotoğraf. Fotoğraflar GPS ve kamera verisi olmadan saklanır. Bildirimler süresi dolduktan bir gün sonra silinir.</string>
     <string name="privacy_summary_delete">“Ben” sekmesinde istediğin zaman verilerini indirebilir veya hesabını tüm verilerle silebilirsin.</string>
@@ -448,10 +448,10 @@
     <string name="moderation_later">sonra</string>
     <string name="moderation_blocked">Gönderilmedi: mesaj hakaret içeriyor. Bu bir uyarı sayılır.</string>
     <string name="moderation_banned">Hesabın kilitlendi.</string>
-    <string name="drive_channel">Aktif sürüş</string>
-    <string name="drive_channel_description">Aktif Traffic Jam sürüşü sırasında konum paylaşımı</string>
-    <string name="drive_notification_title">Traffic Jam sürüşün boyunca etkin</string>
-    <string name="drive_notification_text">Konum paylaşımını durdurmak için Bitir\'e dokun.</string>
+    <string name="drive_channel">Çevrimiçi</string>
+    <string name="drive_channel_description">Traffic Jam\'de çevrimiçi olduğun sürece konum paylaşımı</string>
+    <string name="drive_notification_title">Çevrimiçisin – diğerleri seni haritada görüyor</string>
+    <string name="drive_notification_text">Konum paylaşımını durdurmak için “Çevrimdışı ol”a dokun.</string>
     <string name="sys_jam_joined">%1$s gruba katıldı.</string>
     <string name="sys_jam_left">%1$s gruptan ayrıldı.</string>
     <string name="sys_jam_auto_added">%1$s otomatik olarak eklendi.</string>

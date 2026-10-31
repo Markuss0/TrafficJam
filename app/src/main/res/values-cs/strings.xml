@@ -90,8 +90,8 @@
     <string name="map_next_jam_distance"> za %1$s</string>
     <string name="map_driving_mode">Režim jízdy zapnut – psaní jen jako spolujezdec.</string>
     <string name="map_no_jam">V tvém okolí nebyla zjištěna kolona.</string>
-    <string name="map_stop_driving">Ukončit jízdu</string>
-    <string name="map_start_driving">Zahájit jízdu</string>
+    <string name="map_stop_driving">Přejít offline</string>
+    <string name="map_start_driving">Přejít online</string>
     <string name="map_voice_report_cd">Nahlásit hlasem</string>
     <string name="map_report_cd">Nahlásit provoz</string>
     <string name="map_radio_cd">Vysílačka</string>
@@ -393,7 +393,7 @@
     <string name="profile_blocked_none">Nikoho jsi nezablokoval.</string>
     <string name="profile_unblock_failed">%1$s se nepodařilo odblokovat.</string>
     <string name="profile_unblock">Odblokovat</string>
-    <string name="privacy_summary_location">Poloha: jen když aplikaci používáš nebo máš spuštěnou jízdu. Ostatní tě vidí jen přibližně (zaokrouhleno na asi 50–150 m). Neukládáme historii, jen poslední polohu; smaže se 15 minut po poslední aktualizaci.</string>
+    <string name="privacy_summary_location">Poloha: jen když aplikaci používáš nebo jsi online. Ostatní tě vidí jen přibližně (zaokrouhleno na asi 50–150 m). Neukládáme historii, jen poslední polohu; smaže se 15 minut po poslední aktualizaci.</string>
     <string name="privacy_summary_chats">Chaty a skupiny kolon: tvé zprávy se ukládají, aby si je protějšek mohl přečíst. Hlasové zprávy se mažou po 30 dnech.</string>
     <string name="privacy_summary_reports">Hlášení: typ, krátký text a volitelně fotka. Fotky se ukládají bez GPS a údajů fotoaparátu. Hlášení se mažou den po vypršení.</string>
     <string name="privacy_summary_delete">Na kartě „Já“ si můžeš kdykoli stáhnout svá data nebo smazat účet se všemi daty.</string>
@@ -450,10 +450,10 @@
     <string name="moderation_later">později</string>
     <string name="moderation_blocked">Neodesláno: zpráva obsahuje urážky. Počítá se to jako varování.</string>
     <string name="moderation_banned">Tvůj účet je zablokován.</string>
-    <string name="drive_channel">Aktivní jízda</string>
-    <string name="drive_channel_description">Sdílení polohy během aktivní jízdy Traffic Jam</string>
-    <string name="drive_notification_title">Traffic Jam je během jízdy aktivní</string>
-    <string name="drive_notification_text">Klepni na Ukončit a sdílení polohy se zastaví.</string>
+    <string name="drive_channel">Online</string>
+    <string name="drive_channel_description">Sdílení polohy, dokud jsi v Traffic Jam online</string>
+    <string name="drive_notification_title">Jsi online – ostatní tě vidí na mapě</string>
+    <string name="drive_notification_text">Klepni na „Přejít offline“ a sdílení polohy se zastaví.</string>
     <string name="sys_jam_joined">%1$s se připojil ke skupině.</string>
     <string name="sys_jam_left">%1$s opustil skupinu.</string>
     <string name="sys_jam_auto_added">%1$s byl přidán automaticky.</string>

@@ -88,8 +88,8 @@
     <string name="map_next_jam_distance"> %1$s múlva</string>
     <string name="map_driving_mode">Vezetési mód aktív – gépelni csak utasként.</string>
     <string name="map_no_jam">Nincs dugó a közeledben.</string>
-    <string name="map_stop_driving">Út befejezése</string>
-    <string name="map_start_driving">Út indítása</string>
+    <string name="map_stop_driving">Offline mód</string>
+    <string name="map_start_driving">Online mód</string>
     <string name="map_voice_report_cd">Bejelentés hanggal</string>
     <string name="map_report_cd">Forgalom bejelentése</string>
     <string name="map_radio_cd">Rádió</string>
@@ -391,7 +391,7 @@
     <string name="profile_blocked_none">Senkit sem tiltottál le.</string>
     <string name="profile_unblock_failed">%1$s letiltását nem sikerült feloldani.</string>
     <string name="profile_unblock">Feloldás</string>
-    <string name="privacy_summary_location">Helyadat: csak amíg használod az alkalmazást vagy elindítottál egy utat. Mások csak hozzávetőlegesen látnak (kb. 50–150 m-re kerekítve). Előzményt nem tárolunk, csak az utolsó helyzetedet; ezt az utolsó frissítés után 15 perccel töröljük.</string>
+    <string name="privacy_summary_location">Helyadat: csak amíg használod az alkalmazást vagy online módban vagy. Mások csak hozzávetőlegesen látnak (kb. 50–150 m-re kerekítve). Előzményt nem tárolunk, csak az utolsó helyzetedet; ezt az utolsó frissítés után 15 perccel töröljük.</string>
     <string name="privacy_summary_chats">Csevegések és dugócsoportok: az üzeneteidet tároljuk, hogy a másik fél elolvashassa. A hangüzeneteket 30 nap után töröljük.</string>
     <string name="privacy_summary_reports">Bejelentések: típus, rövid szöveg és opcionálisan egy fotó. A fotókat GPS- és kameraadatok nélkül tároljuk. A bejelentéseket a lejárat után egy nappal töröljük.</string>
     <string name="privacy_summary_delete">Az „Én” lapon bármikor letöltheted az adataidat, vagy törölheted a fiókodat az összes adattal.</string>
@@ -448,10 +448,10 @@
     <string name="moderation_later">később</string>
     <string name="moderation_blocked">Nem küldtük el: az üzenet sértést tartalmaz. Ez figyelmeztetésnek számít.</string>
     <string name="moderation_banned">A fiókod zárolva van.</string>
-    <string name="drive_channel">Aktív út</string>
-    <string name="drive_channel_description">Helymegosztás aktív Traffic Jam út közben</string>
-    <string name="drive_notification_title">A Traffic Jam aktív az utad alatt</string>
-    <string name="drive_notification_text">Koppints a Befejezésre a helymegosztás leállításához.</string>
+    <string name="drive_channel">Online</string>
+    <string name="drive_channel_description">Helymegosztás, amíg online vagy a Traffic Jamben</string>
+    <string name="drive_notification_title">Online vagy – mások látnak a térképen</string>
+    <string name="drive_notification_text">Koppints az „Offline mód” gombra a helymegosztás leállításához.</string>
     <string name="sys_jam_joined">%1$s csatlakozott a csoporthoz.</string>
     <string name="sys_jam_left">%1$s kilépett a csoportból.</string>
     <string name="sys_jam_auto_added">%1$s automatikusan hozzáadva.</string>

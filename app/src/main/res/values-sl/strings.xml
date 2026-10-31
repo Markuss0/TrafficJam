@@ -90,8 +90,8 @@
     <string name="map_next_jam_distance"> čez %1$s</string>
     <string name="map_driving_mode">Način vožnje vklopljen – tipkanje samo kot sopotnik.</string>
     <string name="map_no_jam">V tvoji bližini ni zaznanega zastoja.</string>
-    <string name="map_stop_driving">Končaj vožnjo</string>
-    <string name="map_start_driving">Začni vožnjo</string>
+    <string name="map_stop_driving">Pojdi offline</string>
+    <string name="map_start_driving">Pojdi online</string>
     <string name="map_voice_report_cd">Prijavi z glasom</string>
     <string name="map_report_cd">Prijavi promet</string>
     <string name="map_radio_cd">Radio</string>
@@ -393,7 +393,7 @@
     <string name="profile_blocked_none">Nikogar nisi blokiral.</string>
     <string name="profile_unblock_failed">%1$s ni bilo mogoče odblokirati.</string>
     <string name="profile_unblock">Odblokiraj</string>
-    <string name="privacy_summary_location">Lokacija: samo med uporabo aplikacije ali po začetku vožnje. Drugi te vidijo le približno (zaokroženo na približno 50–150 m). Zgodovine ne hranimo, le zadnji položaj; izbriše se 15 minut po zadnji posodobitvi.</string>
+    <string name="privacy_summary_location">Lokacija: samo med uporabo aplikacije ali ko si online. Drugi te vidijo le približno (zaokroženo na približno 50–150 m). Zgodovine ne hranimo, le zadnji položaj; izbriše se 15 minut po zadnji posodobitvi.</string>
     <string name="privacy_summary_chats">Klepeti in skupine zastojev: tvoja sporočila se shranijo, da jih lahko sogovornik prebere. Glasovna sporočila se izbrišejo po 30 dneh.</string>
     <string name="privacy_summary_reports">Prijave: vrsta, kratko besedilo in po želji fotografija. Fotografije se shranijo brez podatkov GPS in kamere. Prijave se izbrišejo dan po poteku.</string>
     <string name="privacy_summary_delete">V zavihku »Jaz« lahko kadar koli preneseš svoje podatke ali izbrišeš račun z vsemi podatki.</string>
@@ -450,10 +450,10 @@
     <string name="moderation_later">pozneje</string>
     <string name="moderation_blocked">Ni poslano: sporočilo vsebuje žaljivke. To šteje kot opozorilo.</string>
     <string name="moderation_banned">Tvoj račun je zaklenjen.</string>
-    <string name="drive_channel">Aktivna vožnja</string>
-    <string name="drive_channel_description">Deljenje lokacije med aktivno vožnjo Traffic Jam</string>
-    <string name="drive_notification_title">Traffic Jam je aktiven med vožnjo</string>
-    <string name="drive_notification_text">Tapni Končaj, da ustaviš deljenje lokacije.</string>
+    <string name="drive_channel">Online</string>
+    <string name="drive_channel_description">Deljenje lokacije, dokler si v Traffic Jam online</string>
+    <string name="drive_notification_title">Si online – drugi te vidijo na zemljevidu</string>
+    <string name="drive_notification_text">Tapni »Pojdi offline«, da ustaviš deljenje lokacije.</string>
     <string name="sys_jam_joined">%1$s se je pridružil skupini.</string>
     <string name="sys_jam_left">%1$s je zapustil skupino.</string>
     <string name="sys_jam_auto_added">%1$s je bil samodejno dodan.</string>

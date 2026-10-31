@@ -90,8 +90,8 @@
     <string name="map_next_jam_distance"> za %1$s</string>
     <string name="map_driving_mode">Tryb jazdy włączony – pisanie tylko jako pasażer.</string>
     <string name="map_no_jam">W pobliżu nie wykryto korka.</string>
-    <string name="map_stop_driving">Zakończ jazdę</string>
-    <string name="map_start_driving">Rozpocznij jazdę</string>
+    <string name="map_stop_driving">Przejdź offline</string>
+    <string name="map_start_driving">Przejdź online</string>
     <string name="map_voice_report_cd">Zgłoś głosem</string>
     <string name="map_report_cd">Zgłoś ruch</string>
     <string name="map_radio_cd">Radio</string>
@@ -393,7 +393,7 @@
     <string name="profile_blocked_none">Nikogo nie zablokowałeś.</string>
     <string name="profile_unblock_failed">Nie udało się odblokować %1$s.</string>
     <string name="profile_unblock">Odblokuj</string>
-    <string name="privacy_summary_location">Lokalizacja: tylko gdy używasz aplikacji lub rozpocząłeś jazdę. Inni widzą cię tylko w przybliżeniu (zaokrąglenie ok. 50–150 m). Nie przechowujemy historii, tylko ostatnią pozycję; jest usuwana 15 minut po ostatniej aktualizacji.</string>
+    <string name="privacy_summary_location">Lokalizacja: tylko gdy używasz aplikacji lub jesteś online. Inni widzą cię tylko w przybliżeniu (zaokrąglenie ok. 50–150 m). Nie przechowujemy historii, tylko ostatnią pozycję; jest usuwana 15 minut po ostatniej aktualizacji.</string>
     <string name="privacy_summary_chats">Czaty i grupy korkowe: twoje wiadomości są zapisywane, aby rozmówca mógł je przeczytać. Wiadomości głosowe są usuwane po 30 dniach.</string>
     <string name="privacy_summary_reports">Zgłoszenia: typ, krótki tekst i opcjonalnie zdjęcie. Zdjęcia są zapisywane bez danych GPS i aparatu. Zgłoszenia są usuwane dzień po wygaśnięciu.</string>
     <string name="privacy_summary_delete">W zakładce „Ja” możesz w każdej chwili pobrać swoje dane lub usunąć konto ze wszystkimi danymi.</string>
@@ -450,10 +450,10 @@
     <string name="moderation_later">później</string>
     <string name="moderation_blocked">Nie wysłano: wiadomość zawiera obelgi. Liczy się to jako ostrzeżenie.</string>
     <string name="moderation_banned">Twoje konto jest zablokowane.</string>
-    <string name="drive_channel">Aktywna jazda</string>
-    <string name="drive_channel_description">Udostępnianie lokalizacji podczas aktywnej jazdy Traffic Jam</string>
-    <string name="drive_notification_title">Traffic Jam działa podczas jazdy</string>
-    <string name="drive_notification_text">Dotknij Zakończ, aby przestać udostępniać lokalizację.</string>
+    <string name="drive_channel">Online</string>
+    <string name="drive_channel_description">Udostępnianie lokalizacji, gdy jesteś online w Traffic Jam</string>
+    <string name="drive_notification_title">Jesteś online – inni widzą cię na mapie</string>
+    <string name="drive_notification_text">Dotknij „Przejdź offline”, aby przestać udostępniać lokalizację.</string>
     <string name="sys_jam_joined">%1$s dołączył do grupy.</string>
     <string name="sys_jam_left">%1$s opuścił grupę.</string>
     <string name="sys_jam_auto_added">%1$s został dodany automatycznie.</string>

@@ -88,8 +88,8 @@
     <string name="map_next_jam_distance"> in %1$s</string>
     <string name="map_driving_mode">Driving mode on – typing only as a passenger.</string>
     <string name="map_no_jam">No traffic jam detected near you.</string>
-    <string name="map_stop_driving">End drive</string>
-    <string name="map_start_driving">Start drive</string>
+    <string name="map_stop_driving">Go offline</string>
+    <string name="map_start_driving">Go online</string>
     <string name="map_voice_report_cd">Report by voice</string>
     <string name="map_report_cd">Report traffic</string>
     <string name="map_radio_cd">Radio</string>
@@ -391,7 +391,7 @@
     <string name="profile_blocked_none">You haven\'t blocked anyone.</string>
     <string name="profile_unblock_failed">%1$s could not be unblocked.</string>
     <string name="profile_unblock">Unblock</string>
-    <string name="privacy_summary_location">Location: only while you use the app or have started a drive. Others only see you roughly (rounded to about 50–150 m). We keep no history, only your last position; it is deleted 15 minutes after the last update.</string>
+    <string name="privacy_summary_location">Location: only while you use the app or have gone online. Others only see you roughly (rounded to about 50–150 m). We keep no history, only your last position; it is deleted 15 minutes after the last update.</string>
     <string name="privacy_summary_chats">Chats and jam groups: your messages are stored so the other person can read them. Voice messages are deleted after 30 days.</string>
     <string name="privacy_summary_reports">Reports: type, short text and optionally a photo. Photos are stored without GPS and camera data. Reports are deleted one day after they expire.</string>
     <string name="privacy_summary_delete">In the “Me” tab you can download your data or delete your account with all data at any time.</string>
@@ -448,10 +448,10 @@
     <string name="moderation_later">later</string>
     <string name="moderation_blocked">Not sent: the message contains insults. This counts as a warning.</string>
     <string name="moderation_banned">Your account is locked.</string>
-    <string name="drive_channel">Active drive</string>
-    <string name="drive_channel_description">Location sharing during an active Traffic Jam drive</string>
-    <string name="drive_notification_title">Traffic Jam is active during your drive</string>
-    <string name="drive_notification_text">Tap End to stop sharing your location.</string>
+    <string name="drive_channel">Online</string>
+    <string name="drive_channel_description">Location sharing while you are online in Traffic Jam</string>
+    <string name="drive_notification_title">You are online – others see you on the map</string>
+    <string name="drive_notification_text">Tap “Go offline” to stop sharing your location.</string>
     <string name="sys_jam_joined">%1$s joined the group.</string>
     <string name="sys_jam_left">%1$s left the group.</string>
     <string name="sys_jam_auto_added">%1$s was added automatically.</string>

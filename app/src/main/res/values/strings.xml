@@ -89,8 +89,8 @@
     <string name="map_next_jam_distance"> in %1$s</string>
     <string name="map_driving_mode">Fahrmodus aktiv – Tippen nur als Beifahrer.</string>
     <string name="map_no_jam">Kein Stau in deiner Nähe erkannt.</string>
-    <string name="map_stop_driving">Fahrt beenden</string>
-    <string name="map_start_driving">Fahrt starten</string>
+    <string name="map_stop_driving">Offline gehen</string>
+    <string name="map_start_driving">Online gehen</string>
     <string name="map_voice_report_cd">Per Sprache melden</string>
     <string name="map_report_cd">Verkehr melden</string>
     <string name="map_radio_cd">Funk</string>
@@ -392,7 +392,7 @@
     <string name="profile_blocked_none">Du hast niemanden blockiert.</string>
     <string name="profile_unblock_failed">%1$s konnte nicht entblockt werden.</string>
     <string name="profile_unblock">Entblocken</string>
-    <string name="privacy_summary_location">Standort: nur während du die App nutzt oder eine Fahrt gestartet hast. Andere sehen dich nur ungefähr (auf etwa 50–150 m gerundet). Wir speichern keinen Verlauf, nur deine letzte Position; sie wird 15 Minuten nach dem letzten Update gelöscht.</string>
+    <string name="privacy_summary_location">Standort: nur während du die App nutzt oder online gegangen bist. Andere sehen dich nur ungefähr (auf etwa 50–150 m gerundet). Wir speichern keinen Verlauf, nur deine letzte Position; sie wird 15 Minuten nach dem letzten Update gelöscht.</string>
     <string name="privacy_summary_chats">Chats und Stau-Gruppen: deine Nachrichten werden gespeichert, damit dein Gegenüber sie lesen kann. Sprachnachrichten werden nach 30 Tagen gelöscht.</string>
     <string name="privacy_summary_reports">Meldungen: Typ, kurzer Text und optional ein Foto. Fotos werden ohne GPS- und Kameradaten gespeichert. Meldungen werden einen Tag nach Ablauf gelöscht.</string>
     <string name="privacy_summary_delete">Du kannst im Tab „Ich“ jederzeit deine Daten herunterladen oder dein Konto mit allen Daten löschen.</string>
@@ -449,10 +449,10 @@
     <string name="moderation_later">später</string>
     <string name="moderation_blocked">Nicht gesendet: Die Nachricht enthält Beleidigungen. Das zählt als Verwarnung.</string>
     <string name="moderation_banned">Dein Konto ist gesperrt.</string>
-    <string name="drive_channel">Aktive Fahrt</string>
-    <string name="drive_channel_description">Standortübertragung während einer aktiven Traffic-Jam-Fahrt</string>
-    <string name="drive_notification_title">Traffic Jam ist während deiner Fahrt aktiv</string>
-    <string name="drive_notification_text">Tippe auf Beenden, um die Standortübertragung zu stoppen.</string>
+    <string name="drive_channel">Online</string>
+    <string name="drive_channel_description">Standortübertragung, solange du in Traffic Jam online bist</string>
+    <string name="drive_notification_title">Du bist online – andere sehen dich auf der Karte</string>
+    <string name="drive_notification_text">Tippe auf „Offline gehen“, um die Standortübertragung zu stoppen.</string>
     <string name="sys_jam_joined">%1$s ist der Gruppe beigetreten.</string>
     <string name="sys_jam_left">%1$s hat die Gruppe verlassen.</string>
     <string name="sys_jam_auto_added">%1$s wurde automatisch hinzugefügt.</string>

@@ -88,8 +88,8 @@
     <string name="map_next_jam_distance"> a %1$s</string>
     <string name="map_driving_mode">Modalità guida attiva – scrivere solo da passeggero.</string>
     <string name="map_no_jam">Nessuna coda rilevata vicino a te.</string>
-    <string name="map_stop_driving">Termina viaggio</string>
-    <string name="map_start_driving">Inizia viaggio</string>
+    <string name="map_stop_driving">Vai offline</string>
+    <string name="map_start_driving">Vai online</string>
     <string name="map_voice_report_cd">Segnala a voce</string>
     <string name="map_report_cd">Segnala traffico</string>
     <string name="map_radio_cd">Radio</string>
@@ -391,7 +391,7 @@
     <string name="profile_blocked_none">Non hai bloccato nessuno.</string>
     <string name="profile_unblock_failed">Impossibile sbloccare %1$s.</string>
     <string name="profile_unblock">Sblocca</string>
-    <string name="privacy_summary_location">Posizione: solo mentre usi l\'app o hai avviato un viaggio. Gli altri ti vedono solo approssimativamente (arrotondata a circa 50–150 m). Non salviamo uno storico, solo l\'ultima posizione; viene cancellata 15 minuti dopo l\'ultimo aggiornamento.</string>
+    <string name="privacy_summary_location">Posizione: solo mentre usi l\'app o sei andato online. Gli altri ti vedono solo approssimativamente (arrotondata a circa 50–150 m). Non salviamo uno storico, solo l\'ultima posizione; viene cancellata 15 minuti dopo l\'ultimo aggiornamento.</string>
     <string name="privacy_summary_chats">Chat e gruppi coda: i tuoi messaggi vengono salvati perché l\'altra persona possa leggerli. I messaggi vocali vengono cancellati dopo 30 giorni.</string>
     <string name="privacy_summary_reports">Segnalazioni: tipo, breve testo e facoltativamente una foto. Le foto vengono salvate senza dati GPS e della fotocamera. Le segnalazioni vengono cancellate un giorno dopo la scadenza.</string>
     <string name="privacy_summary_delete">Nella scheda “Io” puoi scaricare i tuoi dati o eliminare l\'account con tutti i dati in qualsiasi momento.</string>
@@ -448,10 +448,10 @@
     <string name="moderation_later">più tardi</string>
     <string name="moderation_blocked">Non inviato: il messaggio contiene insulti. Conta come avviso.</string>
     <string name="moderation_banned">Il tuo account è bloccato.</string>
-    <string name="drive_channel">Viaggio attivo</string>
-    <string name="drive_channel_description">Condivisione della posizione durante un viaggio Traffic Jam attivo</string>
-    <string name="drive_notification_title">Traffic Jam è attivo durante il viaggio</string>
-    <string name="drive_notification_text">Tocca Termina per interrompere la condivisione della posizione.</string>
+    <string name="drive_channel">Online</string>
+    <string name="drive_channel_description">Condivisione della posizione mentre sei online in Traffic Jam</string>
+    <string name="drive_notification_title">Sei online – gli altri ti vedono sulla mappa</string>
+    <string name="drive_notification_text">Tocca “Vai offline” per interrompere la condivisione della posizione.</string>
     <string name="sys_jam_joined">%1$s si è unito al gruppo.</string>
     <string name="sys_jam_left">%1$s ha lasciato il gruppo.</string>
     <string name="sys_jam_auto_added">%1$s è stato aggiunto automaticamente.</string>
