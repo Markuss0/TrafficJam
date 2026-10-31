@@ -281,7 +281,7 @@
     <string name="jam_estimate_long">ancora più di 3 ore</string>
     <string name="jam_trend_growing">in aumento</string>
     <string name="jam_trend_shrinking">in diminuzione</string>
-    <string name="jam_estimate_note">Stima da lunghezza della coda, corsie e velocità dei conducenti Traffic Jam.</string>
+    <string name="jam_estimate_note">Stima da lunghezza della coda, corsie e velocità dei conducenti Traffic Jam. Corsie: © contributori di OpenStreetMap</string>
     <string name="jam_closes_at">Coda finita – il gruppo chiude alle %1$s</string>
     <string name="jam_closes_soon">Coda finita – il gruppo chiude presto</string>
     <string name="jam_detected">Rilevata automaticamente</string>

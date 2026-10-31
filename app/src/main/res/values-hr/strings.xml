@@ -282,7 +282,7 @@
     <string name="jam_estimate_long">još više od 3 sata</string>
     <string name="jam_trend_growing">raste</string>
     <string name="jam_trend_shrinking">se smanjuje</string>
-    <string name="jam_estimate_note">Procjena iz duljine gužve, traka i brzine Traffic Jam vozača.</string>
+    <string name="jam_estimate_note">Procjena iz duljine gužve, traka i brzine Traffic Jam vozača. Trake: © OpenStreetMap suradnici</string>
     <string name="jam_closes_at">Gužva je prošla – grupa se zatvara u %1$s</string>
     <string name="jam_closes_soon">Gužva je prošla – grupa se uskoro zatvara</string>
     <string name="jam_detected">Automatski otkriveno</string>

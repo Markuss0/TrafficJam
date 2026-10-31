@@ -283,7 +283,7 @@
     <string name="jam_estimate_long">še več kot 3 ure</string>
     <string name="jam_trend_growing">se daljša</string>
     <string name="jam_trend_shrinking">se razblinja</string>
-    <string name="jam_estimate_note">Ocena iz dolžine zastoja, pasov in hitrosti voznikov Traffic Jam.</string>
+    <string name="jam_estimate_note">Ocena iz dolžine zastoja, pasov in hitrosti voznikov Traffic Jam. Pasovi: © sodelavci OpenStreetMap</string>
     <string name="jam_closes_at">Zastoja ni več – skupina se zapre ob %1$s</string>
     <string name="jam_closes_soon">Zastoja ni več – skupina se kmalu zapre</string>
     <string name="jam_detected">Samodejno zaznano</string>

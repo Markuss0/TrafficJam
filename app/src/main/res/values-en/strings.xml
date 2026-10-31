@@ -281,7 +281,7 @@
     <string name="jam_estimate_long">more than 3 h left</string>
     <string name="jam_trend_growing">growing</string>
     <string name="jam_trend_shrinking">clearing</string>
-    <string name="jam_estimate_note">Estimate from jam length, lanes and the speed of Traffic Jam drivers.</string>
+    <string name="jam_estimate_note">Estimate from jam length, lanes and the speed of Traffic Jam drivers. Lanes: © OpenStreetMap contributors</string>
     <string name="jam_closes_at">Jam over – group closes at %1$s</string>
     <string name="jam_closes_soon">Jam over – group closes soon</string>
     <string name="jam_detected">Detected automatically</string>

@@ -282,7 +282,7 @@
     <string name="jam_estimate_long">noch über 3 Std.</string>
     <string name="jam_trend_growing">wächst</string>
     <string name="jam_trend_shrinking">löst sich auf</string>
-    <string name="jam_estimate_note">Schätzung aus Staulänge, Spuren und Tempo der Traffic-Jam-Fahrer.</string>
+    <string name="jam_estimate_note">Schätzung aus Staulänge, Spuren und Tempo der Traffic-Jam-Fahrer. Spuren: © OpenStreetMap-Mitwirkende</string>
     <string name="jam_closes_at">Stau vorbei – Gruppe schließt um %1$s</string>
     <string name="jam_closes_soon">Stau vorbei – Gruppe schließt bald</string>
     <string name="jam_detected">Automatisch erkannt</string>

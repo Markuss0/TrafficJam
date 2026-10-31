@@ -1,4 +1,5 @@
 import { createApp } from "./app.js";
+import { JamLanesJob, JamLanesService } from "./jams/lanes.js";
 import { TestDataService } from "./admin/test-data.js";
 import { AuthService } from "./auth/service.js";
 import { ChatService } from "./chat/service.js";
@@ -87,6 +88,9 @@ realtimeEvents.onTrafficReportChanged((event) => {
 const locationCleanup = new LocationCleanupJob(pool);
 const jamDetection = new JamDetectionJob(jamService);
 jamDetection.start();
+// Lanes from OpenStreetMap for the jam estimate (OSM_LANES=off switches it off).
+const jamLanes = new JamLanesJob(new JamLanesService(pool));
+jamLanes.start();
 const voiceCleanup = new VoiceCleanupJob(pool, voiceStore);
 voiceCleanup.start();
 const reportCleanup = new TrafficReportCleanupJob(pool, reportPhotoStore);
@@ -102,6 +106,7 @@ function shutDown(signal: string): void {
   console.log(`${signal} received, shutting down`);
   locationCleanup.stop();
   jamDetection.stop();
+  jamLanes.stop();
   voiceCleanup.stop();
   reportCleanup.stop();
   socketServer.stop();

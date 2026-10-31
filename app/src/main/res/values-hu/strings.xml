@@ -281,7 +281,7 @@
     <string name="jam_estimate_long">még több mint 3 óra</string>
     <string name="jam_trend_growing">nő</string>
     <string name="jam_trend_shrinking">oszlik</string>
-    <string name="jam_estimate_note">Becslés a dugó hosszából, a sávokból és a Traffic Jam sofőrök sebességéből.</string>
+    <string name="jam_estimate_note">Becslés a dugó hosszából, a sávokból és a Traffic Jam sofőrök sebességéből. Sávok: © OpenStreetMap közreműködők</string>
     <string name="jam_closes_at">Vége a dugónak – a csoport %1$s-kor bezár</string>
     <string name="jam_closes_soon">Vége a dugónak – a csoport hamarosan bezár</string>
     <string name="jam_detected">Automatikusan észlelve</string>

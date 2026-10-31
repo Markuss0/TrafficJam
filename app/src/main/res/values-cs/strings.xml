@@ -283,7 +283,7 @@
     <string name="jam_estimate_long">ještě přes 3 hodiny</string>
     <string name="jam_trend_growing">roste</string>
     <string name="jam_trend_shrinking">ubývá</string>
-    <string name="jam_estimate_note">Odhad z délky kolony, počtu pruhů a rychlosti řidičů Traffic Jam.</string>
+    <string name="jam_estimate_note">Odhad z délky kolony, počtu pruhů a rychlosti řidičů Traffic Jam. Pruhy: © přispěvatelé OpenStreetMap</string>
     <string name="jam_closes_at">Kolona skončila – skupina se zavře v %1$s</string>
     <string name="jam_closes_soon">Kolona skončila – skupina se brzy zavře</string>
     <string name="jam_detected">Rozpoznáno automaticky</string>
