@@ -48,10 +48,23 @@ private val TrafficJamShapes = Shapes(
 
 @Composable
 fun TrafficJamTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    // Dark with the system setting, and automatically between sunset and sunrise.
+    darkTheme: Boolean = isSystemInDarkTheme() || rememberIsNight(),
     content: @Composable () -> Unit
 ) {
     val colors = if (darkTheme) DarkTrafficJamColors else LightTrafficJamColors
+    // Status and navigation bar icons follow the app (night mode can differ from the system setting).
+    val view = androidx.compose.ui.platform.LocalView.current
+    if (!view.isInEditMode) {
+        androidx.compose.runtime.SideEffect {
+            (view.context as? android.app.Activity)?.window?.let { window ->
+                androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
+                    isAppearanceLightStatusBars = !darkTheme
+                    isAppearanceLightNavigationBars = !darkTheme
+                }
+            }
+        }
+    }
     CompositionLocalProvider(LocalTrafficJamColors provides colors) {
         MaterialTheme(
             colorScheme = colors.toMaterial(),

@@ -25,7 +25,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -541,7 +540,7 @@ fun MapScreen(
         animationSpec = infiniteRepeatable(tween(1_800, easing = LinearEasing), RepeatMode.Restart),
         label = "halo"
     )
-    val darkMap = isSystemInDarkTheme()
+    val darkMap = colors.isDark
     val mapStyle = remember(darkMap) {
         if (darkMap) MapStyleOptions.loadRawResourceStyle(context, R.raw.map_style_dark) else null
     }
