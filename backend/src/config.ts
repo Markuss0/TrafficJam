@@ -12,7 +12,12 @@ export function loadServerConfig(environment: NodeJS.ProcessEnv = process.env): 
   }
 
   return {
-    host: environment.HOST ?? "127.0.0.1",
+    // On Railway the server must listen on all interfaces; locally it stays private.
+    host: environment.HOST ?? (isRailway(environment) ? "0.0.0.0" : "127.0.0.1"),
     port
   };
+}
+
+function isRailway(environment: NodeJS.ProcessEnv): boolean {
+  return Boolean(environment.RAILWAY_ENVIRONMENT_ID ?? environment.RAILWAY_ENVIRONMENT);
 }
