@@ -7,6 +7,9 @@
   Hinweis „nicht zum Plaudern“), 19, 1, 40.
 - **Frequenz:** Kanäle 1–40 zeigen die echte CB-Frequenz (z. B. „Kanal 19 · 27,185 MHz“, Komma/Punkt
   je nach App-Sprache). Namen und Nummern über 40 zeigen keine Frequenz.
+- **Vorschläge für Trucker** im Funk-Fenster: „19 · klassischer Trucker-Kanal“, „9 · Notfall (kein offizieller
+  Notruf)“ und ein Namenskanal mit der aktuellen Straße (z. B. „trucker a2“, Straße vom Geocoder des Handys;
+  unbekannt = nur „trucker“, Wort in der App-Sprache). Ein Tipp = Kanal betreten.
 - **Reichweite pro Nutzer 1–50 km** (Schieberegler, Standard 30 km). Ein Funkspruch kommt nur an,
   wenn die Entfernung innerhalb der Reichweite von Sender **und** Zuhörer liegt. Derselbe Kanal in
   einem anderen Land ist dadurch getrennt.

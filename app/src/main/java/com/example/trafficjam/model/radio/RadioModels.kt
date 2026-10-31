@@ -52,6 +52,13 @@ fun normalizeRadioChannel(input: String): String? {
     return text.takeIf { it.codePointCount(0, it.length) in 2..30 }
 }
 
+/** Channel 19 is the classic trucker channel on CB radio. */
+const val TRUCKER_CHANNEL = "19"
+
+/** Name channel for truckers on the current road, e.g. "trucker a2"; just the word when the road is unknown. */
+fun truckerChannelName(word: String, road: String?): String? =
+    road?.takeIf { it.isNotBlank() }?.let { normalizeRadioChannel("$word $it") } ?: normalizeRadioChannel(word)
+
 /** Standard CB frequencies (MHz) of channels 1 to 40, as on real CB radios (channels 23-25 are out of order). */
 private val CB_FREQUENCIES_KHZ = intArrayOf(
     26_965, 26_975, 26_985, 27_005, 27_015, 27_025, 27_035, 27_055, 27_065, 27_075,
