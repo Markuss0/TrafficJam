@@ -6,6 +6,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import androidx.compose.material3.SnackbarResult
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
@@ -165,6 +166,8 @@ fun MapScreen(
     }
     var permissionRequested by rememberSaveable { mutableStateOf(false) }
     var currentLocation by remember { mutableStateOf<Location?>(null) }
+    // Location switched off in the phone settings: checked again whenever the app comes back.
+    var locationEnabled by remember { mutableStateOf(context.isLocationEnabled()) }
     var cameraCentered by remember { mutableStateOf(false) }
     var mapLoaded by remember { mutableStateOf(false) }
     var selectedDriverId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -253,6 +256,7 @@ fun MapScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 hasLocationPermission = context.hasLocationPermission()
+                locationEnabled = context.isLocationEnabled()
             }
             if (event == Lifecycle.Event.ON_START) isAppVisible = true
             if (event == Lifecycle.Event.ON_STOP) isAppVisible = false
@@ -261,7 +265,7 @@ fun MapScreen(
         onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
     }
 
-    DisposableEffect(hasLocationPermission) {
+    DisposableEffect(hasLocationPermission, locationEnabled) {
         if (!hasLocationPermission) {
             return@DisposableEffect onDispose { }
         }
@@ -923,7 +927,26 @@ fun MapScreen(
                     }
                     RoundMapButton(
                         icon = R.drawable.ic_my_location,
-                        onClick = { currentLocation?.let(::fitRadius) }
+                        onClick = {
+                            val location = currentLocation
+                            when {
+                                location != null -> fitRadius(location)
+                                !locationEnabled -> coroutineScope.launch {
+                                    val result = snackbarHostState.showSnackbar(
+                                        resources.getString(R.string.map_location_off),
+                                        actionLabel = resources.getString(R.string.map_location_turn_on)
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) {
+                                        runCatching {
+                                            context.startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                                        }
+                                    }
+                                }
+                                else -> coroutineScope.launch {
+                                    snackbarHostState.showSnackbar(resources.getString(R.string.map_location_searching))
+                                }
+                            }
+                        }
                     )
                 }
             }
@@ -1229,3 +1252,8 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 
 private const val NEARBY_STALE_AFTER_MILLIS = 90_000L
 private const val METERS_PER_DEGREE = 111_320.0
+
+private fun Context.isLocationEnabled(): Boolean =
+    runCatching {
+        androidx.core.location.LocationManagerCompat.isLocationEnabled(getSystemService(LocationManager::class.java))
+    }.getOrDefault(true)

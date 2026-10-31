@@ -70,6 +70,9 @@
     <string name="map_title">Yakındaki sürücüler</string>
     <string name="map_invisible">Görünmezsin</string>
     <string name="map_online_in_radius">%2$d km içinde %1$d çevrimiçi</string>
+    <string name="map_location_off">Telefonda konum kapalı.</string>
+    <string name="map_location_turn_on">Aç</string>
+    <string name="map_location_searching">Konum aranıyor …</string>
     <string name="map_location_needed">Konum gerekli</string>
     <string name="map_location_denied">Konum erişimi kapalı. Uygulama ayarlarından izin verebilirsin.</string>
     <string name="map_location_missing">Konum olmadan harita yakındaki sürücüleri gösteremez.</string>

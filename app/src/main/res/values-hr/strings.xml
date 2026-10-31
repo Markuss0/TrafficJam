@@ -71,6 +71,9 @@
     <string name="map_title">Vozači u blizini</string>
     <string name="map_invisible">Nevidljiv si</string>
     <string name="map_online_in_radius">%1$d na mreži u krugu od %2$d km</string>
+    <string name="map_location_off">Lokacija je isključena na mobitelu.</string>
+    <string name="map_location_turn_on">Uključi</string>
+    <string name="map_location_searching">Tražim lokaciju …</string>
     <string name="map_location_needed">Potrebna je lokacija</string>
     <string name="map_location_denied">Pristup lokaciji je isključen. Možeš ga dopustiti u postavkama aplikacije.</string>
     <string name="map_location_missing">Bez lokacije karta ne može prikazati vozače u blizini.</string>

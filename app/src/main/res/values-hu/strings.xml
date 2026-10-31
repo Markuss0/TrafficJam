@@ -70,6 +70,9 @@
     <string name="map_title">Közeli sofőrök</string>
     <string name="map_invisible">Láthatatlan vagy</string>
     <string name="map_online_in_radius">%1$d online %2$d km-en belül</string>
+    <string name="map_location_off">A helymeghatározás ki van kapcsolva a telefonon.</string>
+    <string name="map_location_turn_on">Bekapcsolás</string>
+    <string name="map_location_searching">Helyzet keresése …</string>
     <string name="map_location_needed">Helyadat szükséges</string>
     <string name="map_location_denied">A helyhozzáférés ki van kapcsolva. Az alkalmazás beállításaiban engedélyezheted.</string>
     <string name="map_location_missing">Helyadat nélkül a térkép nem tud közeli sofőröket mutatni.</string>

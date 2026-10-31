@@ -70,6 +70,9 @@
     <string name="map_title">Drivers nearby</string>
     <string name="map_invisible">You are invisible</string>
     <string name="map_online_in_radius">%1$d online within %2$d km</string>
+    <string name="map_location_off">Location is turned off on the phone.</string>
+    <string name="map_location_turn_on">Turn on</string>
+    <string name="map_location_searching">Finding your location …</string>
     <string name="map_location_needed">Location needed</string>
     <string name="map_location_denied">Location access is turned off. You can allow it in the app settings.</string>
     <string name="map_location_missing">Without your location the map cannot show drivers near you.</string>

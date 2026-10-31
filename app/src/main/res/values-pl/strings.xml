@@ -72,6 +72,9 @@
     <string name="map_title">Kierowcy w pobliżu</string>
     <string name="map_invisible">Jesteś niewidoczny</string>
     <string name="map_online_in_radius">%1$d online w promieniu %2$d km</string>
+    <string name="map_location_off">Lokalizacja jest wyłączona w telefonie.</string>
+    <string name="map_location_turn_on">Włącz</string>
+    <string name="map_location_searching">Szukam lokalizacji …</string>
     <string name="map_location_needed">Wymagana lokalizacja</string>
     <string name="map_location_denied">Dostęp do lokalizacji jest wyłączony. Możesz go włączyć w ustawieniach aplikacji.</string>
     <string name="map_location_missing">Bez lokalizacji mapa nie pokaże kierowców w pobliżu.</string>

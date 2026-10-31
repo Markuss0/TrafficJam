@@ -72,6 +72,9 @@
     <string name="map_title">Řidiči v okolí</string>
     <string name="map_invisible">Jsi neviditelný</string>
     <string name="map_online_in_radius">%1$d online v okruhu %2$d km</string>
+    <string name="map_location_off">Poloha je v telefonu vypnutá.</string>
+    <string name="map_location_turn_on">Zapnout</string>
+    <string name="map_location_searching">Hledám polohu …</string>
     <string name="map_location_needed">Je potřeba poloha</string>
     <string name="map_location_denied">Přístup k poloze je vypnutý. Povolit ho můžeš v nastavení aplikace.</string>
     <string name="map_location_missing">Bez polohy mapa nemůže ukázat řidiče v okolí.</string>

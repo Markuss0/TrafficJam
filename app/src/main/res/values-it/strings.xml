@@ -70,6 +70,9 @@
     <string name="map_title">Conducenti vicini</string>
     <string name="map_invisible">Sei invisibile</string>
     <string name="map_online_in_radius">%1$d online entro %2$d km</string>
+    <string name="map_location_off">La posizione è disattivata sul telefono.</string>
+    <string name="map_location_turn_on">Attiva</string>
+    <string name="map_location_searching">Ricerca della posizione …</string>
     <string name="map_location_needed">Posizione necessaria</string>
     <string name="map_location_denied">L\'accesso alla posizione è disattivato. Puoi consentirlo nelle impostazioni dell\'app.</string>
     <string name="map_location_missing">Senza posizione la mappa non può mostrare i conducenti vicini.</string>

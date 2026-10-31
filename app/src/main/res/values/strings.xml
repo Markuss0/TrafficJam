@@ -71,6 +71,9 @@
     <string name="map_title">Fahrer in der Nähe</string>
     <string name="map_invisible">Du bist unsichtbar</string>
     <string name="map_online_in_radius">%1$d online im Umkreis von %2$d km</string>
+    <string name="map_location_off">Standort ist am Handy ausgeschaltet.</string>
+    <string name="map_location_turn_on">Einschalten</string>
+    <string name="map_location_searching">Standort wird gesucht …</string>
     <string name="map_location_needed">Standort benötigt</string>
     <string name="map_location_denied">Der Standortzugriff ist deaktiviert. Du kannst ihn in den App-Einstellungen erlauben.</string>
     <string name="map_location_missing">Ohne Standort kann die Karte keine Fahrer in deiner Nähe zeigen.</string>
