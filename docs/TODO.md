@@ -33,6 +33,10 @@ Stand: 31.10.2026. Neue Ideen bitte einfach unten anhängen. Erledigtes mit `[x]
 - [x] Trucker-Kanäle beim Start vorschlagen (z. B. „Trucker A2“).
 - [ ] Funk im Hintergrund (passt aktuell nicht zu „nur bei offener App“).
 
+### Verkehrsdaten
+- [ ] Offizielle Verkehrsdaten dazunehmen (z. B. ASFINAG, ÖAMTC, Google), damit auch Staus
+      ohne Traffic-Jam-Fahrer auf der Karte erscheinen (Kosten und Nutzungsbedingungen prüfen).
+
 ### Für Trucker
 - [ ] Hinweise auf Rastplätze und Lkw-Parkplätze.
 
