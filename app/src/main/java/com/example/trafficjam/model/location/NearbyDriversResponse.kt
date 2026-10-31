@@ -30,6 +30,7 @@ data class NearbyDriverDto(
         approximateDistanceMeters = approximateDistanceMeters,
         online = online ?: true,
         stationary = motionState == "stationary",
+        bearingDegrees = bearingDegrees,
         chatRequestsEnabled = chatRequestsEnabled ?: true,
         car = car,
         plateDistrict = plateDistrict,

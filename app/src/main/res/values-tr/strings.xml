@@ -86,6 +86,10 @@
     <string name="map_location_too_inaccurate_text">Yakındaki sürücüler geçici olarak duraklatıldı.</string>
     <string name="map_location_inaccurate">Konum belirsiz</string>
     <string name="map_location_inaccurate_text">Sürücüler yalnızca yaklaşık gösteriliyor.</string>
+    <string name="map_online_nearby">Yakında %1$d çevrimiçi</string>
+    <string name="map_filter_chip">Filtre · %1$d km</string>
+    <string name="map_filter_title">Filtreler ve yarıçap</string>
+    <string name="map_jam_pill">%1$s · %2$d sürücü</string>
     <string name="map_free_ride">Yol açık</string>
     <string name="map_next_jam">Sonraki trafik: %1$s</string>
     <string name="map_next_jam_distance"> %1$s sonra</string>

@@ -28,10 +28,10 @@ val LightTrafficJamColors = TrafficJamColors(
     line = Color(0xFFDDE2EA),
     text = Color(0xFF1B2230),
     muted = Color(0xFF667085),
-    accent = Color(0xFF1F6FEB),
-    online = Color(0xFF1FAE5B),
+    accent = Color(0xFF1F5FA8),
+    online = Color(0xFF2F8A57),
     offline = Color(0xFFA3ABB9),
-    warning = Color(0xFFE8590C),
+    warning = Color(0xFFE86A10),
     danger = Color(0xFFD92D20),
     isDark = false
 )

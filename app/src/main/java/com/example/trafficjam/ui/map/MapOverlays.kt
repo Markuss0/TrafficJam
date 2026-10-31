@@ -1,5 +1,7 @@
 package com.example.trafficjam.ui.map
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.border
 import com.example.trafficjam.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
@@ -41,6 +43,8 @@ import com.example.trafficjam.ui.theme.TrafficJamTheme
 internal fun MapTopBar(
     title: String,
     subtitle: String,
+    filterLabel: String,
+    onFilterClick: () -> Unit,
     ownUserId: String,
     ownName: String,
     ownVisible: Boolean,
@@ -59,8 +63,21 @@ internal fun MapTopBar(
             modifier = Modifier.padding(start = 20.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
         ) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
                 Text(subtitle, color = colors.muted, style = MaterialTheme.typography.bodySmall)
+            }
+            // Filters and radius behind one small button instead of a row of chips and a big card.
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = colors.panel2,
+                onClick = onFilterClick,
+                modifier = Modifier.padding(end = 8.dp)
+            ) {
+                Text(
+                    filterLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                )
             }
             Avatar(
                 ownUserId,
@@ -115,7 +132,7 @@ private fun MapChip(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-enum class BannerTone { CALM, WARNING, DANGER }
+enum class BannerTone { CALM, WARNING, DANGER, JAM }
 
 @Composable
 internal fun MapBanner(
@@ -130,11 +147,13 @@ internal fun MapBanner(
         BannerTone.CALM -> colors.online
         BannerTone.WARNING -> colors.warning
         BannerTone.DANGER -> colors.danger
+        BannerTone.JAM -> colors.warning
     }
+    val filled = tone == BannerTone.DANGER || tone == BannerTone.JAM
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = if (tone == BannerTone.DANGER) colors.danger else colors.panel,
-        contentColor = if (tone == BannerTone.DANGER) Color.White else colors.text,
+        color = if (filled) stripe else colors.panel,
+        contentColor = if (filled) Color.White else colors.text,
         shadowElevation = 4.dp,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -143,7 +162,7 @@ internal fun MapBanner(
                 Modifier
                     .size(10.dp)
                     .clip(CircleShape)
-                    .background(if (tone == BannerTone.DANGER) Color.White else stripe)
+                    .background(if (filled) Color.White else stripe)
             )
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(title, style = MaterialTheme.typography.titleSmall)
@@ -151,7 +170,7 @@ internal fun MapBanner(
                     Text(
                         text,
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (tone == BannerTone.DANGER) Color.White.copy(alpha = 0.9f) else colors.muted
+                        color = if (filled) Color.White.copy(alpha = 0.9f) else colors.muted
                     )
                 }
             }
@@ -252,5 +271,143 @@ internal fun SmallMapButton(label: String, onClick: () -> Unit, modifier: Modifi
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
         )
+    }
+}
+
+/** Orange pill for a jam ahead, e.g. "Stau auf A2 bei Gleisdorf · 14 Fahrer in 2 km". */
+@Composable
+internal fun JamPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = TrafficJamTheme.colors
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = colors.warning,
+        contentColor = Color.White,
+        shadowElevation = 4.dp,
+        onClick = onClick,
+        modifier = modifier
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
+        )
+    }
+}
+
+/** Bottom pill: radio (green) and "Online gehen" / "Offline gehen" with a short hint. */
+@Composable
+internal fun MapBottomPill(
+    radioOn: Boolean,
+    onOpenRadio: (() -> Unit)?,
+    online: Boolean,
+    onlineEnabled: Boolean,
+    onToggleOnline: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    if (onOpenRadio == null && onToggleOnline == null) return
+    val colors = TrafficJamTheme.colors
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = colors.panel,
+        shadowElevation = 8.dp,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(6.dp)) {
+            if (onOpenRadio != null) {
+                RoundMapButton(
+                    icon = R.drawable.ic_cb_mic,
+                    // Green radio button; a white ring shows that the radio is on.
+                    background = colors.online,
+                    tint = Color.White,
+                    contentDescription = stringResource(R.string.map_radio_cd),
+                    onClick = onOpenRadio,
+                    modifier = if (radioOn) Modifier.border(3.dp, colors.online.copy(alpha = 0.35f), CircleShape) else Modifier
+                )
+            }
+            if (onToggleOnline != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(50))
+                        .clickable(enabled = onlineEnabled, onClick = onToggleOnline)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(if (online) R.string.map_stop_driving else R.string.map_start_driving),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (onlineEnabled) colors.text else colors.muted
+                        )
+                        Text(
+                            stringResource(if (online) R.string.map_online_running_hint else R.string.map_online_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.muted,
+                            maxLines = 1
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .size(12.dp)
+                            .clip(CircleShape)
+                            .background(if (online) colors.online else colors.offline)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Filters and radius in one sheet, opened from the "Filter · 13 km" button. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+internal fun FilterSheet(
+    onlyOnline: Boolean,
+    onlyStationary: Boolean,
+    onlyChats: Boolean,
+    showReports: Boolean,
+    onToggleOnline: () -> Unit,
+    onToggleStationary: () -> Unit,
+    onToggleChats: () -> Unit,
+    onToggleReports: () -> Unit,
+    radiusKm: Float,
+    onlineCount: Int,
+    offlineCount: Int,
+    onRadiusChange: (Float) -> Unit,
+    onRadiusChangeFinished: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = TrafficJamTheme.colors
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.panel) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 16.dp)
+        ) {
+            Text(stringResource(R.string.map_filter_title), style = MaterialTheme.typography.titleMedium)
+            FilterChipRow(
+                onlyOnline = onlyOnline,
+                onlyStationary = onlyStationary,
+                onlyChats = onlyChats,
+                showReports = showReports,
+                onToggleOnline = onToggleOnline,
+                onToggleStationary = onToggleStationary,
+                onToggleChats = onToggleChats,
+                onToggleReports = onToggleReports
+            )
+            RadiusCard(
+                radiusKm = radiusKm,
+                onlineCount = onlineCount,
+                offlineCount = offlineCount,
+                onRadiusChange = onRadiusChange,
+                onRadiusChangeFinished = onRadiusChangeFinished
+            )
+        }
     }
 }

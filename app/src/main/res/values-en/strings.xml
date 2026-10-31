@@ -86,6 +86,10 @@
     <string name="map_location_too_inaccurate_text">Nearby drivers are paused for now.</string>
     <string name="map_location_inaccurate">Location inaccurate</string>
     <string name="map_location_inaccurate_text">Drivers are only shown roughly.</string>
+    <string name="map_online_nearby">%1$d online nearby</string>
+    <string name="map_filter_chip">Filter · %1$d km</string>
+    <string name="map_filter_title">Filters and radius</string>
+    <string name="map_jam_pill">%1$s · %2$d drivers</string>
     <string name="map_free_ride">Clear road</string>
     <string name="map_next_jam">Next jam: %1$s</string>
     <string name="map_next_jam_distance"> in %1$s</string>

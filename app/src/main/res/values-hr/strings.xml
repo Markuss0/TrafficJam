@@ -87,6 +87,10 @@
     <string name="map_location_too_inaccurate_text">Vozači u blizini privremeno su pauzirani.</string>
     <string name="map_location_inaccurate">Lokacija je netočna</string>
     <string name="map_location_inaccurate_text">Vozači su prikazani samo približno.</string>
+    <string name="map_online_nearby">%1$d online u blizini</string>
+    <string name="map_filter_chip">Filter · %1$d km</string>
+    <string name="map_filter_title">Filtri i radijus</string>
+    <string name="map_jam_pill">%1$s · %2$d vozača</string>
     <string name="map_free_ride">Slobodna cesta</string>
     <string name="map_next_jam">Sljedeća gužva: %1$s</string>
     <string name="map_next_jam_distance"> za %1$s</string>

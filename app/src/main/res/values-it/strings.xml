@@ -86,6 +86,10 @@
     <string name="map_location_too_inaccurate_text">I conducenti vicini sono sospesi per ora.</string>
     <string name="map_location_inaccurate">Posizione imprecisa</string>
     <string name="map_location_inaccurate_text">I conducenti sono mostrati solo approssimativamente.</string>
+    <string name="map_online_nearby">%1$d online nelle vicinanze</string>
+    <string name="map_filter_chip">Filtri · %1$d km</string>
+    <string name="map_filter_title">Filtri e raggio</string>
+    <string name="map_jam_pill">%1$s · %2$d conducenti</string>
     <string name="map_free_ride">Strada libera</string>
     <string name="map_next_jam">Prossima coda: %1$s</string>
     <string name="map_next_jam_distance"> a %1$s</string>

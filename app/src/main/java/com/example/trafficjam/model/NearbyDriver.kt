@@ -9,6 +9,8 @@ data class NearbyDriver(
     val online: Boolean = true,
     /** True while the driver stands still (e.g. in a traffic jam). */
     val stationary: Boolean = false,
+    /** Driving direction (0 = north), null while unknown or standing. */
+    val bearingDegrees: Double? = null,
     val chatRequestsEnabled: Boolean = true,
     val car: String? = null,
     val plateDistrict: String? = null,

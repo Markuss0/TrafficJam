@@ -92,7 +92,6 @@ import com.example.trafficjam.ui.chat.ConfirmBlockDialog
 import com.example.trafficjam.ui.chat.ReportUserDialog
 import com.example.trafficjam.model.jam.JamGroup
 import com.example.trafficjam.ui.components.formatDistance
-import com.example.trafficjam.ui.components.initialsOf
 import com.example.trafficjam.ui.jam.JamSheet
 import com.example.trafficjam.ui.jam.jamEstimate
 import com.example.trafficjam.ui.jam.jamStats
@@ -103,7 +102,6 @@ import com.google.android.gms.maps.model.JointType
 import com.google.android.gms.maps.model.RoundCap
 import com.google.maps.android.compose.Polyline
 import com.example.trafficjam.ui.theme.TrafficJamTheme
-import com.example.trafficjam.ui.theme.avatarColorFor
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.Dash
 import com.google.android.gms.maps.model.Gap
@@ -197,6 +195,7 @@ fun MapScreen(
     var onlyChats by rememberSaveable { mutableStateOf(false) }
     var selectedJamId by rememberSaveable { mutableStateOf<String?>(null) }
     var showReports by rememberSaveable { mutableStateOf(true) }
+    var showFilters by remember { mutableStateOf(false) }
     var creatingReport by rememberSaveable { mutableStateOf(false) }
     // Choosing the report's place: the map moves under a fixed pin in the middle.
     var placingReport by rememberSaveable { mutableStateOf(false) }
@@ -623,24 +622,32 @@ fun MapScreen(
                 val points = group.path.mapNotNull { point ->
                     if (point.size == 2) LatLng(point[0], point[1]) else null
                 }
+                // Soft orange area around the jam, like a construction-site sign.
+                val center = LatLng(group.centerLatitude, group.centerLongitude)
+                Circle(
+                    center = center,
+                    radius = (group.lengthMeters / 2.0).coerceAtLeast(200.0),
+                    strokeWidth = 0f,
+                    fillColor = colors.warning.copy(alpha = 0.14f)
+                )
                 if (points.size >= 2) {
                     Polyline(
                         points = points,
-                        color = colors.danger.copy(alpha = 0.55f),
-                        width = with(density) { 10.dp.toPx() },
+                        color = colors.warning.copy(alpha = 0.6f),
+                        width = with(density) { 8.dp.toPx() },
                         jointType = JointType.ROUND,
                         startCap = RoundCap(),
                         endCap = RoundCap()
                     )
                 }
                 Marker(
-                    state = rememberUpdatedMarkerState(LatLng(group.centerLatitude, group.centerLongitude)),
+                    state = rememberUpdatedMarkerState(center),
                     icon = remember(group.memberCount, group.unreadCount, colors) {
                         val unread = if (group.unreadCount > 0) resources.getString(R.string.map_marker_new, group.unreadCount) else ""
                         markerFactory.label(
                             resources.getString(R.string.map_marker_jam, group.memberCount) + unread,
                             androidx.compose.ui.graphics.Color.White,
-                            colors.danger
+                            colors.warning
                         )
                     },
                     anchor = Offset(0.5f, 1.4f),
@@ -673,19 +680,20 @@ fun MapScreen(
                     state = rememberUpdatedMarkerState(
                         position = LatLng(driver.position.latitude, driver.position.longitude)
                     ),
-                    icon = markerFactory.driver(
-                        DriverMarkerStyle(
-                            initials = initialsOf(driver.username),
-                            color = avatarColorFor(driver.id),
+                    // A small car pointing in the driving direction; red outline in a jam.
+                    icon = markerFactory.car(
+                        CarMarkerStyle(
                             online = driver.online,
+                            inJam = driver.id in jamMemberIds,
                             hasChat = conversation != null,
                             unread = conversation?.unreadCount ?: 0,
-                            accent = colors.accent,
-                            onlineColor = colors.online,
-                            offlineColor = colors.offline,
-                            dangerColor = colors.danger
+                            body = colors.accent,
+                            offline = colors.offline,
+                            jam = colors.danger
                         )
                     ),
+                    rotation = driver.bearingDegrees?.toFloat() ?: 0f,
+                    flat = driver.bearingDegrees != null,
                     anchor = Offset(0.5f, 0.5f),
                     zIndex = if (driver.online) 2f else 1f,
                     onClick = {
@@ -704,7 +712,6 @@ fun MapScreen(
         }
 
         val onlineCount = allDrivers.count { it.online }
-        val offlineCount = allDrivers.size - onlineCount
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
@@ -713,23 +720,15 @@ fun MapScreen(
                 .padding(horizontal = 14.dp, vertical = 8.dp)
         ) {
             MapTopBar(
-                title = stringResource(R.string.map_title),
+                title = "Traffic Jam",
                 subtitle = if (!visibilityEnabled) stringResource(R.string.map_invisible)
-                else stringResource(R.string.map_online_in_radius, onlineCount, radiusKm.toInt()),
+                else stringResource(R.string.map_online_nearby, onlineCount),
+                filterLabel = stringResource(R.string.map_filter_chip, radiusKm.toInt()),
+                onFilterClick = { showFilters = true },
                 ownUserId = profile.id,
                 ownName = profile.displayName,
                 ownVisible = visibilityEnabled,
                 onAvatarClick = onOpenProfile
-            )
-            FilterChipRow(
-                onlyOnline = onlyOnline,
-                onlyStationary = onlyStationary,
-                onlyChats = onlyChats,
-                showReports = showReports,
-                onToggleOnline = { onlyOnline = !onlyOnline },
-                onToggleStationary = { onlyStationary = !onlyStationary },
-                onToggleChats = { onlyChats = !onlyChats },
-                onToggleReports = { showReports = !showReports }
             )
             val accuracy = currentLocation?.accuracy ?: 0f
             val ownJam = jamGroups.firstOrNull { it.isMember }
@@ -775,12 +774,12 @@ fun MapScreen(
                     title = stringResource(R.string.map_in_jam),
                     text = (rememberJamPlace(ownJam).let { place -> if (place.isEmpty()) jamStats(ownJam) else "$place\n${jamStats(ownJam)}" }) +
                         (jamEstimate(ownJam)?.let { "\n$it" } ?: ""),
-                    tone = BannerTone.DANGER,
+                    tone = BannerTone.JAM,
                     action = {
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = androidx.compose.ui.graphics.Color.White,
-                            contentColor = colors.danger,
+                            contentColor = colors.warning,
                             onClick = { onOpenJam(ownJam) }
                         ) {
                             Text(
@@ -806,16 +805,13 @@ fun MapScreen(
                     text = stringResource(R.string.map_location_inaccurate_text),
                     tone = BannerTone.WARNING
                 )
-                else -> MapBanner(
-                    title = stringResource(R.string.map_free_ride),
-                    text = when {
-                        nextJam != null -> stringResource(R.string.map_next_jam, rememberJamName(nextJam)) +
-                            (nextJam.distanceMeters?.let { stringResource(R.string.map_next_jam_distance, formatDistance(it)) } ?: "")
-                        drivingModeActive -> stringResource(R.string.map_driving_mode)
-                        else -> stringResource(R.string.map_no_jam)
-                    },
-                    tone = BannerTone.CALM
+                // Only a jam nearby is worth a banner; a clear road keeps the map free.
+                nextJam != null -> JamPill(
+                    text = stringResource(R.string.map_jam_pill, rememberJamName(nextJam), nextJam.memberCount) +
+                        (nextJam.distanceMeters?.let { stringResource(R.string.map_next_jam_distance, formatDistance(it)) } ?: ""),
+                    onClick = { selectedJamId = nextJam.id }
                 )
+                else -> Unit
             }
         }
 
@@ -885,51 +881,12 @@ fun MapScreen(
                             }
                         )
                     }
-                    if (onStartDriving != null && onStopDriving != null) {
-                        Text(
-                            stringResource(if (drivingModeActive) R.string.map_online_running_hint else R.string.map_online_hint),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.muted,
-                            modifier = Modifier
-                                .background(colors.panel.copy(alpha = 0.9f), RoundedCornerShape(8.dp))
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
-                                .widthIn(max = 200.dp)
-                        )
-                        SmallMapButton(
-                            label = stringResource(if (drivingModeActive) R.string.map_stop_driving else R.string.map_start_driving),
-                            enabled = drivingModeActive || (visibilityEnabled && hasLocationPermission),
-                            onClick = {
-                                if (drivingModeActive) {
-                                    onStopDriving()
-                                } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                                    ContextCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.POST_NOTIFICATIONS
-                                    ) == PackageManager.PERMISSION_GRANTED
-                                ) {
-                                    onStartDriving()
-                                } else {
-                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                }
-                            }
-                        )
-                    }
                 }
                 Spacer(Modifier.weight(1f))
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (onOpenRadio != null) {
-                        RoundMapButton(
-                            icon = R.drawable.ic_cb_mic,
-                            // Off: white button with orange hand-mic; on: green button with white hand-mic.
-                            background = if (radioOn) colors.online else colors.panel,
-                            tint = if (radioOn) androidx.compose.ui.graphics.Color.White else colors.warning,
-                            contentDescription = stringResource(R.string.map_radio_cd),
-                            onClick = onOpenRadio
-                        )
-                    }
                     if (onCreateReport != null) {
                         RoundMapButton(
                             icon = R.drawable.ic_report,
@@ -968,17 +925,52 @@ fun MapScreen(
                     )
                 }
             }
-            RadiusCard(
-                radiusKm = radiusKm,
-                onlineCount = onlineCount,
-                offlineCount = offlineCount,
-                onRadiusChange = { radiusKm = it.roundToInt().toFloat() },
-                onRadiusChangeFinished = {
-                    onRadiusChange(radiusKm.toInt() * 1_000)
-                    currentLocation?.let(::fitRadius)
-                }
+            // Radio and "Online gehen" in one pill at the bottom; filters and radius sit in the top bar.
+            MapBottomPill(
+                radioOn = radioOn,
+                onOpenRadio = onOpenRadio,
+                online = drivingModeActive,
+                onlineEnabled = drivingModeActive || (visibilityEnabled && hasLocationPermission),
+                onToggleOnline = if (onStartDriving != null && onStopDriving != null) {
+                    {
+                        if (drivingModeActive) {
+                            onStopDriving()
+                        } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                            ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.POST_NOTIFICATIONS
+                            ) == PackageManager.PERMISSION_GRANTED
+                        ) {
+                            onStartDriving()
+                        } else {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
+                } else null
             )
         }
+    }
+
+    if (showFilters) {
+        FilterSheet(
+            onlyOnline = onlyOnline,
+            onlyStationary = onlyStationary,
+            onlyChats = onlyChats,
+            showReports = showReports,
+            onToggleOnline = { onlyOnline = !onlyOnline },
+            onToggleStationary = { onlyStationary = !onlyStationary },
+            onToggleChats = { onlyChats = !onlyChats },
+            onToggleReports = { showReports = !showReports },
+            radiusKm = radiusKm,
+            onlineCount = allDrivers.count { it.online },
+            offlineCount = allDrivers.count { !it.online },
+            onRadiusChange = { radiusKm = it.roundToInt().toFloat() },
+            onRadiusChangeFinished = {
+                onRadiusChange(radiusKm.toInt() * 1_000)
+                currentLocation?.let(::fitRadius)
+            },
+            onDismiss = { showFilters = false }
+        )
     }
 
     jamGroups.firstOrNull { it.id == selectedJamId }?.let { group ->

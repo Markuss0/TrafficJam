@@ -87,6 +87,10 @@
     <string name="map_location_too_inaccurate_text">Fahrer in der Nähe werden vorübergehend pausiert.</string>
     <string name="map_location_inaccurate">Standort ungenau</string>
     <string name="map_location_inaccurate_text">Fahrer werden nur grob angezeigt.</string>
+    <string name="map_online_nearby">%1$d online in der Nähe</string>
+    <string name="map_filter_chip">Filter · %1$d km</string>
+    <string name="map_filter_title">Filter und Umkreis</string>
+    <string name="map_jam_pill">%1$s · %2$d Fahrer</string>
     <string name="map_free_ride">Freie Fahrt</string>
     <string name="map_next_jam">Nächster Stau: %1$s</string>
     <string name="map_next_jam_distance"> in %1$s</string>

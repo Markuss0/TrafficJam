@@ -86,6 +86,10 @@
     <string name="map_location_too_inaccurate_text">A közeli sofőrök átmenetileg szünetelnek.</string>
     <string name="map_location_inaccurate">Pontatlan helyadat</string>
     <string name="map_location_inaccurate_text">A sofőrök csak hozzávetőlegesen látszanak.</string>
+    <string name="map_online_nearby">%1$d online a közelben</string>
+    <string name="map_filter_chip">Szűrő · %1$d km</string>
+    <string name="map_filter_title">Szűrők és sugár</string>
+    <string name="map_jam_pill">%1$s · %2$d sofőr</string>
     <string name="map_free_ride">Szabad út</string>
     <string name="map_next_jam">Következő dugó: %1$s</string>
     <string name="map_next_jam_distance"> %1$s múlva</string>

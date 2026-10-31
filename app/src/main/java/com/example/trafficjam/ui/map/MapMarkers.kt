@@ -27,6 +27,17 @@ internal data class DriverMarkerStyle(
     val dangerColor: Color
 )
 
+/** Driver as a small car seen from above; the map turns it into the driving direction. */
+internal data class CarMarkerStyle(
+    val online: Boolean,
+    val inJam: Boolean,
+    val hasChat: Boolean,
+    val unread: Int,
+    val body: Color,
+    val offline: Color,
+    val jam: Color
+)
+
 /** Draws the markers with android.graphics because Google Maps needs bitmaps. */
 internal class MapMarkerFactory(private val context: Context) {
     private val density = context.resources.displayMetrics.density
@@ -35,6 +46,7 @@ internal class MapMarkerFactory(private val context: Context) {
         ?.let { Typeface.create(it, Typeface.BOLD) }
         ?: Typeface.DEFAULT_BOLD
     private val driverCache = HashMap<DriverMarkerStyle, BitmapDescriptor>()
+    private val carCache = HashMap<CarMarkerStyle, BitmapDescriptor>()
     private val reportCache = HashMap<String, BitmapDescriptor>()
 
     init {
@@ -94,6 +106,58 @@ internal class MapMarkerFactory(private val context: Context) {
             canvas.drawCircle(badgeX, badgeY, dp(9f), paint)
             paint.color = style.dangerColor.toArgb()
             canvas.drawCircle(badgeX, badgeY, dp(7.5f), paint)
+            paint.color = android.graphics.Color.WHITE
+            canvas.drawText(label, badgeX, badgeY - (paint.descent() + paint.ascent()) / 2, paint)
+        }
+        BitmapDescriptorFactory.fromBitmap(bitmap)
+    }
+
+    /** Car pointing up (north); the marker's rotation turns it into the driving direction. */
+    fun car(style: CarMarkerStyle): BitmapDescriptor = carCache.getOrPut(style) {
+        val size = dp(44f)
+        val bitmap = Bitmap.createBitmap(size.toInt(), size.toInt(), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val center = size / 2
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val width = dp(16f)
+        val height = dp(26f)
+        val body = RectF(center - width / 2, center - height / 2, center + width / 2, center + height / 2)
+        val corner = dp(6f)
+
+        if (style.hasChat) {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = dp(2f)
+            paint.color = style.body.toArgb()
+            paint.alpha = 120
+            canvas.drawCircle(center, center, dp(19f), paint)
+            paint.alpha = 255
+            paint.style = Paint.Style.FILL
+        }
+        // Shadow, white edge, then the body; a jam adds a red outline.
+        paint.color = android.graphics.Color.argb(55, 0, 0, 0)
+        canvas.drawRoundRect(RectF(body.left - dp(2f), body.top - dp(1f), body.right + dp(2f), body.bottom + dp(3f)), corner, corner, paint)
+        paint.color = if (style.inJam) style.jam.toArgb() else android.graphics.Color.WHITE
+        val edge = if (style.inJam) dp(3f) else dp(2f)
+        canvas.drawRoundRect(RectF(body.left - edge, body.top - edge, body.right + edge, body.bottom + edge), corner + edge, corner + edge, paint)
+        paint.color = (if (style.online) style.body else style.offline).toArgb()
+        canvas.drawRoundRect(body, corner, corner, paint)
+        // Windscreen (front) and rear window in a lighter tone.
+        paint.color = android.graphics.Color.argb(170, 255, 255, 255)
+        canvas.drawRoundRect(RectF(body.left + dp(3f), body.top + dp(5f), body.right - dp(3f), body.top + dp(10f)), dp(2f), dp(2f), paint)
+        paint.color = android.graphics.Color.argb(110, 255, 255, 255)
+        canvas.drawRoundRect(RectF(body.left + dp(3.5f), body.bottom - dp(7f), body.right - dp(3.5f), body.bottom - dp(4f)), dp(1.5f), dp(1.5f), paint)
+
+        if (style.unread > 0) {
+            val label = if (style.unread > 9) "9+" else style.unread.toString()
+            paint.typeface = boldFont
+            paint.textAlign = Paint.Align.CENTER
+            paint.textSize = dp(9f)
+            val badgeX = center + dp(12f)
+            val badgeY = center - dp(12f)
+            paint.color = android.graphics.Color.WHITE
+            canvas.drawCircle(badgeX, badgeY, dp(8f), paint)
+            paint.color = style.jam.toArgb()
+            canvas.drawCircle(badgeX, badgeY, dp(6.5f), paint)
             paint.color = android.graphics.Color.WHITE
             canvas.drawText(label, badgeX, badgeY - (paint.descent() + paint.ascent()) / 2, paint)
         }

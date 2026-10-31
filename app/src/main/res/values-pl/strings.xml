@@ -88,6 +88,10 @@
     <string name="map_location_too_inaccurate_text">Kierowcy w pobliżu są chwilowo wstrzymani.</string>
     <string name="map_location_inaccurate">Lokalizacja niedokładna</string>
     <string name="map_location_inaccurate_text">Kierowcy są pokazani tylko w przybliżeniu.</string>
+    <string name="map_online_nearby">%1$d online w pobliżu</string>
+    <string name="map_filter_chip">Filtr · %1$d km</string>
+    <string name="map_filter_title">Filtry i promień</string>
+    <string name="map_jam_pill">%1$s · %2$d kierowców</string>
     <string name="map_free_ride">Droga wolna</string>
     <string name="map_next_jam">Następny korek: %1$s</string>
     <string name="map_next_jam_distance"> za %1$s</string>
