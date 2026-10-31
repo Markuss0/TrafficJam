@@ -91,6 +91,10 @@
     <string name="map_filter_chip">Filter · %1$d km</string>
     <string name="map_filter_title">Filtri i radijus</string>
     <string name="map_jam_pill">%1$s · %2$d vozača</string>
+    <string name="driving_hold_to_talk">Drži i govori</string>
+    <string name="driving_radio_on">Uključi radio</string>
+    <string name="driving_report">Prijavi</string>
+    <string name="driving_ahead_in">Za %1$s</string>
     <string name="map_free_ride">Slobodna cesta</string>
     <string name="map_next_jam">Sljedeća gužva: %1$s</string>
     <string name="map_next_jam_distance"> za %1$s</string>

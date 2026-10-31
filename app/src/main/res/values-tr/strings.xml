@@ -90,6 +90,10 @@
     <string name="map_filter_chip">Filtre · %1$d km</string>
     <string name="map_filter_title">Filtreler ve yarıçap</string>
     <string name="map_jam_pill">%1$s · %2$d sürücü</string>
+    <string name="driving_hold_to_talk">Basılı tut ve konuş</string>
+    <string name="driving_radio_on">Telsizi aç</string>
+    <string name="driving_report">Bildir</string>
+    <string name="driving_ahead_in">%1$s sonra</string>
     <string name="map_free_ride">Yol açık</string>
     <string name="map_next_jam">Sonraki trafik: %1$s</string>
     <string name="map_next_jam_distance"> %1$s sonra</string>

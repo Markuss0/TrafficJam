@@ -90,6 +90,10 @@
     <string name="map_filter_chip">Filtri · %1$d km</string>
     <string name="map_filter_title">Filtri e raggio</string>
     <string name="map_jam_pill">%1$s · %2$d conducenti</string>
+    <string name="driving_hold_to_talk">Tieni premuto e parla</string>
+    <string name="driving_radio_on">Accendi radio</string>
+    <string name="driving_report">Segnala</string>
+    <string name="driving_ahead_in">Tra %1$s</string>
     <string name="map_free_ride">Strada libera</string>
     <string name="map_next_jam">Prossima coda: %1$s</string>
     <string name="map_next_jam_distance"> a %1$s</string>

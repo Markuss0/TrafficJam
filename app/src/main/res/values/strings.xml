@@ -91,6 +91,10 @@
     <string name="map_filter_chip">Filter · %1$d km</string>
     <string name="map_filter_title">Filter und Umkreis</string>
     <string name="map_jam_pill">%1$s · %2$d Fahrer</string>
+    <string name="driving_hold_to_talk">Gedrückt halten und sprechen</string>
+    <string name="driving_radio_on">Funk einschalten</string>
+    <string name="driving_report">Melden</string>
+    <string name="driving_ahead_in">In %1$s</string>
     <string name="map_free_ride">Freie Fahrt</string>
     <string name="map_next_jam">Nächster Stau: %1$s</string>
     <string name="map_next_jam_distance"> in %1$s</string>

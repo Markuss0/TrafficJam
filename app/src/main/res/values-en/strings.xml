@@ -90,6 +90,10 @@
     <string name="map_filter_chip">Filter · %1$d km</string>
     <string name="map_filter_title">Filters and radius</string>
     <string name="map_jam_pill">%1$s · %2$d drivers</string>
+    <string name="driving_hold_to_talk">Hold and talk</string>
+    <string name="driving_radio_on">Turn radio on</string>
+    <string name="driving_report">Report</string>
+    <string name="driving_ahead_in">In %1$s</string>
     <string name="map_free_ride">Clear road</string>
     <string name="map_next_jam">Next jam: %1$s</string>
     <string name="map_next_jam_distance"> in %1$s</string>

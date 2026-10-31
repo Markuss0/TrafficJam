@@ -70,7 +70,9 @@ fun HoldToTalkButton(
     maxDurationMs: Int = VoiceRecorder.MAX_DURATION_MS,
     idleLabel: String = stringResource(R.string.voice_hold_to_talk),
     smallIcon: String = "🎤",
-    @androidx.annotation.DrawableRes smallIconRes: Int? = null
+    @androidx.annotation.DrawableRes smallIconRes: Int? = null,
+    /** Idle colour of the large button (orange by default, green for the radio in the driving view). */
+    idleColor: androidx.compose.ui.graphics.Color? = null
 ) {
     val context = LocalContext.current
     val colors = TrafficJamTheme.colors
@@ -123,7 +125,7 @@ fun HoldToTalkButton(
         })
     }
 
-    val color = if (recording) colors.danger else colors.warning
+    val color = if (recording) colors.danger else idleColor ?: colors.warning
     if (large) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
             Box(

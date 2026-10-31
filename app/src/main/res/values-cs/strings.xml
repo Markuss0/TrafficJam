@@ -92,6 +92,10 @@
     <string name="map_filter_chip">Filtr · %1$d km</string>
     <string name="map_filter_title">Filtry a okruh</string>
     <string name="map_jam_pill">%1$s · %2$d řidičů</string>
+    <string name="driving_hold_to_talk">Drž a mluv</string>
+    <string name="driving_radio_on">Zapnout vysílačku</string>
+    <string name="driving_report">Nahlásit</string>
+    <string name="driving_ahead_in">Za %1$s</string>
     <string name="map_free_ride">Volná cesta</string>
     <string name="map_next_jam">Další kolona: %1$s</string>
     <string name="map_next_jam_distance"> za %1$s</string>
