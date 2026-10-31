@@ -435,9 +435,6 @@ internal fun MainShell(
             },
             onOpenRadio = { showRadio = true },
             radioOn = radioStatus?.channel != null,
-            onCreateVoiceReport = { turns ->
-                authRepository.createVoiceReport(turns).also { reportReloadKey++ }
-            },
             onUploadReportPhoto = { reportId, jpeg ->
                 authRepository.uploadTrafficReportPhoto(reportId, jpeg)
                 reportReloadKey++

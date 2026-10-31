@@ -76,7 +76,6 @@ import com.example.trafficjam.ui.report.ReportPlacementPanel
 import com.example.trafficjam.ui.report.chosenReportPlace
 import com.example.trafficjam.ui.report.isPlacementAllowed
 import com.example.trafficjam.ui.report.placementDistanceMeters
-import com.example.trafficjam.ui.report.rememberVoiceReporter
 import androidx.compose.material3.AlertDialog
 import com.example.trafficjam.service.location.DebugLocationSimulator
 import com.example.trafficjam.service.location.DriverLocationPolicy
@@ -149,7 +148,6 @@ fun MapScreen(
     onReportUser: (suspend (String, ReportReason) -> Unit)? = null,
     trafficReports: List<TrafficReport> = emptyList(),
     onCreateReport: (suspend (TrafficReportType, String?, GeoPosition?) -> TrafficReport)? = null,
-    onCreateVoiceReport: (suspend (List<String>) -> com.example.trafficjam.model.report.VoiceReportResponse)? = null,
     onOpenRadio: (() -> Unit)? = null,
     radioOn: Boolean = false,
     onUploadReportPhoto: (suspend (String, ByteArray) -> Unit)? = null,
@@ -499,12 +497,6 @@ fun MapScreen(
             return
         }
         coroutineScope.launch { runCatching { cameraPositionState.animate(update) } }
-    }
-
-    val startVoiceReport = onCreateVoiceReport?.let { send ->
-        rememberVoiceReporter(onSend = send, onMessage = { message ->
-            coroutineScope.launch { snackbarHostState.showSnackbar(message) }
-        })
     }
 
     fun startReportPlacement() {
@@ -914,20 +906,6 @@ fun MapScreen(
                             tint = if (radioOn) androidx.compose.ui.graphics.Color.White else colors.warning,
                             contentDescription = stringResource(R.string.map_radio_cd),
                             onClick = onOpenRadio
-                        )
-                    }
-                    // Voice reports work while driving: one tap, then speaking only.
-                    if (startVoiceReport != null) {
-                        RoundMapButton(
-                            icon = R.drawable.ic_mic,
-                            background = colors.accent,
-                            tint = androidx.compose.ui.graphics.Color.White,
-                            size = 56.dp,
-                            contentDescription = stringResource(R.string.map_voice_report_cd),
-                            onClick = {
-                                showReports = true
-                                startVoiceReport()
-                            }
                         )
                     }
                     if (onCreateReport != null) {
