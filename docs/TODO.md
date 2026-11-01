@@ -20,9 +20,10 @@ Stand: 31.10.2026. Neue Ideen bitte einfach unten anhängen. Erledigtes mit `[x]
 
 ## Für morgen (1.11.)
 
-- [ ] Ganz Europa vorbereiten: weitere Sprachen (z. B. Französisch, Spanisch, Niederländisch, Rumänisch).
-- [ ] Aus OpenStreetMap nur das Nötige holen: Rastplätze, Lkw-Parkplätze, Tankstellen auf der Karte.
-- [ ] Für den Verkauf: AGB und Impressum (Entwurf, von einem Anwalt prüfen lassen).
+- [x] Ganz Europa vorbereiten: weitere Sprachen (z. B. Französisch, Spanisch, Niederländisch, Rumänisch).
+- [x] Aus OpenStreetMap nur das Nötige holen: Rastplätze, Lkw-Parkplätze, Tankstellen auf der Karte.
+- [x] Für den Verkauf: AGB und Impressum – Entwurf in `docs/recht/`.
+- [ ] AGB und Impressum ausfüllen (Name, Adresse …) und von einem Anwalt prüfen lassen; danach in der App verlinken.
 
 ### Ganz Europa (später)
 - [ ] Nutzer Land für Land gewinnen (Staus, Funk und Chats brauchen genug Leute pro Land).
