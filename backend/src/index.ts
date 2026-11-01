@@ -1,6 +1,7 @@
 import { createApp } from "./app.js";
 import { JamLanesJob, JamLanesService } from "./jams/lanes.js";
 import { TestDataService } from "./admin/test-data.js";
+import { PoiService, PoiTileJob } from "./pois/service.js";
 import { AuthService } from "./auth/service.js";
 import { ChatService } from "./chat/service.js";
 import { GameService } from "./games/service.js";
@@ -41,9 +42,11 @@ const moderationService = new ModerationService(pool, authService, realtimeEvent
 console.log(process.env.ANTHROPIC_API_KEY?.trim()
   ? "Chat filter: word list and AI check (Claude Haiku)"
   : "Chat filter: word list only (no ANTHROPIC_API_KEY)");
+const poiService = new PoiService(pool, authService);
 const server = createApp({
   radio: radioService,
   moderation: moderationService,
+  pois: poiService,
   testData: new TestDataService(pool, authService, moderationService.adminEmailList, voiceStore, reportPhotoStore),
   auth: authService, chat: chatService, games: gameService, jams: jamService, reports: trafficReportService,
   privacy: privacyService
@@ -91,6 +94,9 @@ jamDetection.start();
 // Lanes from OpenStreetMap for the jam estimate (OSM_LANES=off switches it off).
 const jamLanes = new JamLanesJob(new JamLanesService(pool));
 jamLanes.start();
+// Rest areas, truck parking and fuel stations from OpenStreetMap (OSM_PLACES=off switches it off).
+const poiTiles = new PoiTileJob(poiService);
+poiTiles.start();
 const voiceCleanup = new VoiceCleanupJob(pool, voiceStore);
 voiceCleanup.start();
 const reportCleanup = new TrafficReportCleanupJob(pool, reportPhotoStore);
@@ -107,6 +113,7 @@ function shutDown(signal: string): void {
   locationCleanup.stop();
   jamDetection.stop();
   jamLanes.stop();
+  poiTiles.stop();
   voiceCleanup.stop();
   reportCleanup.stop();
   socketServer.stop();

@@ -115,6 +115,15 @@
     <string name="block_failed">Blockieren hat nicht funktioniert.</string>
     <string name="report_user_thanks">Danke, deine Meldung wurde übermittelt.</string>
     <string name="report_user_failed">Meldung konnte nicht gesendet werden.</string>
+    <string name="filter_places">Orte</string>
+    <string name="filter_rest_areas">Rastplätze</string>
+    <string name="filter_truck_parking">Lkw-Parkplätze</string>
+    <string name="filter_fuel">Tankstellen</string>
+    <string name="poi_rest_area">Rastplatz</string>
+    <string name="poi_services">Raststätte</string>
+    <string name="poi_truck_parking">Lkw-Parkplatz</string>
+    <string name="poi_fuel">Tankstelle</string>
+    <string name="poi_source">Daten: © OpenStreetMap-Mitwirkende</string>
     <string name="filter_online">Nur online</string>
     <string name="filter_reports">Meldungen</string>
     <string name="filter_stationary">Steht im Stau</string>

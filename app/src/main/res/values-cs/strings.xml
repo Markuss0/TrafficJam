@@ -116,6 +116,15 @@
     <string name="block_failed">Zablokování se nepovedlo.</string>
     <string name="report_user_thanks">Díky, nahlášení bylo odesláno.</string>
     <string name="report_user_failed">Nahlášení se nepodařilo odeslat.</string>
+    <string name="filter_places">Místa</string>
+    <string name="filter_rest_areas">Odpočívadla</string>
+    <string name="filter_truck_parking">Parkoviště pro kamiony</string>
+    <string name="filter_fuel">Čerpací stanice</string>
+    <string name="poi_rest_area">Odpočívadlo</string>
+    <string name="poi_services">Odpočívka se službami</string>
+    <string name="poi_truck_parking">Parkoviště pro kamiony</string>
+    <string name="poi_fuel">Čerpací stanice</string>
+    <string name="poi_source">Data: © přispěvatelé OpenStreetMap</string>
     <string name="filter_online">Jen online</string>
     <string name="filter_reports">Hlášení</string>
     <string name="filter_stationary">V koloně</string>

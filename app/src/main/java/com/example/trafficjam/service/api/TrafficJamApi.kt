@@ -277,6 +277,9 @@ internal interface TrafficJamApi {
         @Body request: ReportUserRequest
     ): ResponseBody
 
+    @GET("pois")
+    suspend fun getPois(@Header("Authorization") authorization: String): com.example.trafficjam.model.poi.PoisResponse
+
     @GET("traffic-reports")
     suspend fun getTrafficReports(@Header("Authorization") authorization: String): TrafficReportsResponse
 

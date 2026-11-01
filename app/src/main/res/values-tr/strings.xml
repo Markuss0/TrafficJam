@@ -114,6 +114,15 @@
     <string name="block_failed">Engelleme başarısız oldu.</string>
     <string name="report_user_thanks">Teşekkürler, bildirimin gönderildi.</string>
     <string name="report_user_failed">Bildirim gönderilemedi.</string>
+    <string name="filter_places">Yerler</string>
+    <string name="filter_rest_areas">Dinlenme yerleri</string>
+    <string name="filter_truck_parking">Tır otoparkları</string>
+    <string name="filter_fuel">Benzin istasyonları</string>
+    <string name="poi_rest_area">Dinlenme yeri</string>
+    <string name="poi_services">Mola tesisi</string>
+    <string name="poi_truck_parking">Tır otoparkı</string>
+    <string name="poi_fuel">Benzin istasyonu</string>
+    <string name="poi_source">Veriler: © OpenStreetMap katkıcıları</string>
     <string name="filter_online">Sadece çevrimiçi</string>
     <string name="filter_reports">Bildirimler</string>
     <string name="filter_stationary">Trafikte</string>

@@ -115,6 +115,15 @@
     <string name="block_failed">Blokiranje nije uspjelo.</string>
     <string name="report_user_thanks">Hvala, prijava je poslana.</string>
     <string name="report_user_failed">Prijavu nije bilo moguće poslati.</string>
+    <string name="filter_places">Mjesta</string>
+    <string name="filter_rest_areas">Odmorišta</string>
+    <string name="filter_truck_parking">Parkirališta za kamione</string>
+    <string name="filter_fuel">Benzinske postaje</string>
+    <string name="poi_rest_area">Odmorište</string>
+    <string name="poi_services">Uslužni centar</string>
+    <string name="poi_truck_parking">Parkiralište za kamione</string>
+    <string name="poi_fuel">Benzinska postaja</string>
+    <string name="poi_source">Podaci: © OpenStreetMap suradnici</string>
     <string name="filter_online">Samo na mreži</string>
     <string name="filter_reports">Prijave</string>
     <string name="filter_stationary">U gužvi</string>

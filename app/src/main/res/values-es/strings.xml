@@ -114,6 +114,15 @@
     <string name="block_failed">No se pudo bloquear.</string>
     <string name="report_user_thanks">Gracias, tu denuncia se ha enviado.</string>
     <string name="report_user_failed">No se pudo enviar la denuncia.</string>
+    <string name="filter_places">Lugares</string>
+    <string name="filter_rest_areas">Áreas de descanso</string>
+    <string name="filter_truck_parking">Aparcamientos de camiones</string>
+    <string name="filter_fuel">Gasolineras</string>
+    <string name="poi_rest_area">Área de descanso</string>
+    <string name="poi_services">Área de servicio</string>
+    <string name="poi_truck_parking">Aparcamiento de camiones</string>
+    <string name="poi_fuel">Gasolinera</string>
+    <string name="poi_source">Datos: © colaboradores de OpenStreetMap</string>
     <string name="filter_online">Solo en línea</string>
     <string name="filter_reports">Avisos</string>
     <string name="filter_stationary">En atasco</string>

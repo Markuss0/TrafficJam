@@ -116,6 +116,15 @@
     <string name="block_failed">Blokowanie nie powiodło się.</string>
     <string name="report_user_thanks">Dziękujemy, zgłoszenie zostało wysłane.</string>
     <string name="report_user_failed">Nie udało się wysłać zgłoszenia.</string>
+    <string name="filter_places">Miejsca</string>
+    <string name="filter_rest_areas">Miejsca obsługi</string>
+    <string name="filter_truck_parking">Parkingi TIR</string>
+    <string name="filter_fuel">Stacje paliw</string>
+    <string name="poi_rest_area">Parking przydrożny</string>
+    <string name="poi_services">Miejsce obsługi podróżnych</string>
+    <string name="poi_truck_parking">Parking TIR</string>
+    <string name="poi_fuel">Stacja paliw</string>
+    <string name="poi_source">Dane: © współtwórcy OpenStreetMap</string>
     <string name="filter_online">Tylko online</string>
     <string name="filter_reports">Zgłoszenia</string>
     <string name="filter_stationary">W korku</string>

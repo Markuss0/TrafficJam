@@ -373,6 +373,12 @@ internal fun FilterSheet(
     onToggleStationary: () -> Unit,
     onToggleChats: () -> Unit,
     onToggleReports: () -> Unit,
+    showRestAreas: Boolean,
+    showTruckParking: Boolean,
+    showFuel: Boolean,
+    onToggleRestAreas: () -> Unit,
+    onToggleTruckParking: () -> Unit,
+    onToggleFuel: () -> Unit,
     radiusKm: Float,
     onlineCount: Int,
     offlineCount: Int,
@@ -401,12 +407,53 @@ internal fun FilterSheet(
                 onToggleChats = onToggleChats,
                 onToggleReports = onToggleReports
             )
+            Text(stringResource(R.string.filter_places), style = MaterialTheme.typography.labelLarge)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState())
+            ) {
+                MapChip("🌳 " + stringResource(R.string.filter_rest_areas), showRestAreas, onToggleRestAreas)
+                MapChip("🚛 " + stringResource(R.string.filter_truck_parking), showTruckParking, onToggleTruckParking)
+                MapChip("⛽ " + stringResource(R.string.filter_fuel), showFuel, onToggleFuel)
+            }
+            Text(stringResource(R.string.poi_source), color = colors.muted, style = MaterialTheme.typography.bodySmall)
             RadiusCard(
                 radiusKm = radiusKm,
                 onlineCount = onlineCount,
                 offlineCount = offlineCount,
                 onRadiusChange = onRadiusChange,
                 onRadiusChangeFinished = onRadiusChangeFinished
+            )
+        }
+    }
+}
+
+/** Name and type of a place from OpenStreetMap, with the source. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+internal fun PoiSheet(poi: com.example.trafficjam.model.poi.Poi, onDismiss: () -> Unit) {
+    val colors = TrafficJamTheme.colors
+    val type = poi.type
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.panel) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 20.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(type.emoji, fontSize = 28.sp)
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text(poi.name ?: stringResource(type.labelRes), style = MaterialTheme.typography.titleMedium)
+                    if (poi.name != null) Text(stringResource(type.labelRes), color = colors.muted, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Text(
+                stringResource(R.string.poi_source),
+                color = colors.muted,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 14.dp)
             )
         }
     }

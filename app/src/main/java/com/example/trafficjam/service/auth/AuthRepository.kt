@@ -152,6 +152,8 @@ class AuthRepository(
 
     suspend fun getTrafficReports(): List<TrafficReport> = withStoredToken(remote::getTrafficReports)
 
+    suspend fun getPois(): List<com.example.trafficjam.model.poi.Poi> = withStoredToken(remote::getPois)
+
     suspend fun createTrafficReport(type: TrafficReportType, text: String?, place: GeoPosition? = null): TrafficReport =
         withStoredToken { token -> remote.createTrafficReport(token, type, text, place) }
 

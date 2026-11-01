@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { TestDataService } from "./admin/test-data.js";
+import type { PoiService } from "./pois/service.js";
 import {
   type AuthOperations,
   type LoginInput,
@@ -86,6 +87,7 @@ export interface AppDependencies {
   radio?: RadioService;
   moderation?: ModerationService;
   testData?: TestDataService;
+  pois?: PoiService;
   rateLimiter?: AuthRateLimiter;
   messagingLimiter?: MessagingRateLimiter;
 }
@@ -212,6 +214,12 @@ async function routeRequest(
     const token = requireAccessToken(request);
     const user = await requireAuthService(dependencies).getProfile(token);
     sendJson(response, 200, { user: await withAdminFlag(dependencies, user) }, true);
+    return;
+  }
+
+  if (request.url === "/pois" && request.method === "GET") {
+    if (!dependencies.pois) throw new RequestError(503, "Places are not available");
+    sendJson(response, 200, { pois: await dependencies.pois.listPois(requireAccessToken(request)) }, true);
     return;
   }
 

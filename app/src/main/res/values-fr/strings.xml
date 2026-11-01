@@ -114,6 +114,15 @@
     <string name="block_failed">Le blocage n\'a pas fonctionné.</string>
     <string name="report_user_thanks">Merci, ton signalement a été envoyé.</string>
     <string name="report_user_failed">Le signalement n\'a pas pu être envoyé.</string>
+    <string name="filter_places">Lieux</string>
+    <string name="filter_rest_areas">Aires de repos</string>
+    <string name="filter_truck_parking">Parkings poids lourds</string>
+    <string name="filter_fuel">Stations-service</string>
+    <string name="poi_rest_area">Aire de repos</string>
+    <string name="poi_services">Aire de service</string>
+    <string name="poi_truck_parking">Parking poids lourds</string>
+    <string name="poi_fuel">Station-service</string>
+    <string name="poi_source">Données : © contributeurs OpenStreetMap</string>
     <string name="filter_online">En ligne uniquement</string>
     <string name="filter_reports">Signalements</string>
     <string name="filter_stationary">Dans un bouchon</string>

@@ -164,6 +164,27 @@ internal class MapMarkerFactory(private val context: Context) {
         BitmapDescriptorFactory.fromBitmap(bitmap)
     }
 
+    private val placeCache = HashMap<String, BitmapDescriptor>()
+
+    /** Small round sign for a place (rest area, truck parking, fuel); light or dark with the theme. */
+    fun place(emoji: String, background: Color, border: Color): BitmapDescriptor = placeCache.getOrPut("$emoji$background$border") {
+        val size = dp(30f)
+        val bitmap = Bitmap.createBitmap(size.toInt(), size.toInt(), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val center = size / 2
+        paint.color = android.graphics.Color.argb(45, 0, 0, 0)
+        canvas.drawCircle(center, center + dp(1f), dp(13f), paint)
+        paint.color = border.toArgb()
+        canvas.drawCircle(center, center, dp(13f), paint)
+        paint.color = background.toArgb()
+        canvas.drawCircle(center, center, dp(11.5f), paint)
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = dp(13f)
+        canvas.drawText(emoji, center, center - (paint.descent() + paint.ascent()) / 2, paint)
+        BitmapDescriptorFactory.fromBitmap(bitmap)
+    }
+
     fun ownPosition(accent: Color): BitmapDescriptor {
         val size = dp(24f)
         val bitmap = Bitmap.createBitmap(size.toInt(), size.toInt(), Bitmap.Config.ARGB_8888)

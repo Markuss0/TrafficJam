@@ -126,6 +126,7 @@ internal fun MainShell(
     var jamReloadKey by remember { mutableIntStateOf(0) }
     var openJamGroupId by rememberSaveable { mutableStateOf<String?>(null) }
     var trafficReports by remember { mutableStateOf<List<TrafficReport>>(emptyList()) }
+    var pois by remember { mutableStateOf<List<com.example.trafficjam.model.poi.Poi>>(emptyList()) }
     var reportReloadKey by remember { mutableIntStateOf(0) }
     // CB radio: own channel and range are remembered on the phone and sent again after a restart.
     val radioPreferences = remember(context) { context.getSharedPreferences("radio-settings", android.content.Context.MODE_PRIVATE) }
@@ -285,6 +286,15 @@ internal fun MainShell(
     LaunchedEffect(realtimeClient, loggedInProfile.id) {
         realtimeClient.trafficReportChanges.collect { reportReloadKey++ }
     }
+    LaunchedEffect(loggedInProfile.id) {
+        // Places change rarely; the server loads missing map areas in the background, so ask again every minute.
+        while (true) {
+            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                runCatching { authRepository.getPois() }.onSuccess { pois = it }
+            }
+            delay(60_000L)
+        }
+    }
 
     fun joinJam(group: JamGroup) {
         scope.launch {
@@ -430,6 +440,7 @@ internal fun MainShell(
             },
             onReportUser = { userId, reason -> authRepository.reportUser(userId, reason, context = "map") },
             trafficReports = trafficReports,
+            pois = pois,
             onCreateReport = { type, text, place ->
                 authRepository.createTrafficReport(type, text, place).also { reportReloadKey++ }
             },

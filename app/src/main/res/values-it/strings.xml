@@ -114,6 +114,15 @@
     <string name="block_failed">Il blocco non è riuscito.</string>
     <string name="report_user_thanks">Grazie, la segnalazione è stata inviata.</string>
     <string name="report_user_failed">Impossibile inviare la segnalazione.</string>
+    <string name="filter_places">Luoghi</string>
+    <string name="filter_rest_areas">Aree di sosta</string>
+    <string name="filter_truck_parking">Parcheggi camion</string>
+    <string name="filter_fuel">Distributori</string>
+    <string name="poi_rest_area">Area di sosta</string>
+    <string name="poi_services">Area di servizio</string>
+    <string name="poi_truck_parking">Parcheggio camion</string>
+    <string name="poi_fuel">Distributore</string>
+    <string name="poi_source">Dati: © collaboratori di OpenStreetMap</string>
     <string name="filter_online">Solo online</string>
     <string name="filter_reports">Segnalazioni</string>
     <string name="filter_stationary">In coda</string>

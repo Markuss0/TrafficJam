@@ -150,6 +150,7 @@ fun MapScreen(
     onBlockUser: (suspend (String) -> Unit)? = null,
     onReportUser: (suspend (String, ReportReason) -> Unit)? = null,
     trafficReports: List<TrafficReport> = emptyList(),
+    pois: List<com.example.trafficjam.model.poi.Poi> = emptyList(),
     onCreateReport: (suspend (TrafficReportType, String?, GeoPosition?) -> TrafficReport)? = null,
     onOpenRadio: (() -> Unit)? = null,
     radioOn: Boolean = false,
@@ -206,6 +207,11 @@ fun MapScreen(
     var placingReport by rememberSaveable { mutableStateOf(false) }
     var reportPlace by remember { mutableStateOf<GeoPosition?>(null) }
     var selectedReportId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Places from OpenStreetMap: rest areas and truck parking shown by default, fuel stations on request.
+    var showRestAreas by rememberSaveable { mutableStateOf(true) }
+    var showTruckParking by rememberSaveable { mutableStateOf(true) }
+    var showFuel by rememberSaveable { mutableStateOf(false) }
+    var selectedPoiId by rememberSaveable { mutableStateOf<String?>(null) }
     var drivingLockShown by remember { mutableStateOf(false) }
     var abuseCandidate by remember { mutableStateOf<TrafficReport?>(null) }
     val lastDrivingAtMillis by DrivingModeController.lastDrivingAtMillis.collectAsState()
@@ -678,6 +684,27 @@ fun MapScreen(
                     }
                 )
             }
+            pois.forEach { poi ->
+                val type = poi.type
+                val visible = when (type) {
+                    com.example.trafficjam.model.poi.PoiType.REST_AREA, com.example.trafficjam.model.poi.PoiType.SERVICES -> showRestAreas
+                    com.example.trafficjam.model.poi.PoiType.TRUCK_PARKING -> showTruckParking
+                    com.example.trafficjam.model.poi.PoiType.FUEL -> showFuel
+                }
+                if (visible) {
+                    Marker(
+                        state = rememberUpdatedMarkerState(LatLng(poi.latitude, poi.longitude)),
+                        icon = remember(type, colors) { markerFactory.place(type.emoji, colors.panel, colors.line) },
+                        anchor = Offset(0.5f, 0.5f),
+                        // Below drivers, jams and reports.
+                        zIndex = 0.3f,
+                        onClick = {
+                            selectedPoiId = poi.id
+                            true
+                        }
+                    )
+                }
+            }
             if (showReports) {
                 trafficReports.forEach { report ->
                     val type = report.reportType
@@ -1019,6 +1046,10 @@ fun MapScreen(
         )
     }
 
+    pois.firstOrNull { it.id == selectedPoiId }?.let { poi ->
+        PoiSheet(poi = poi, onDismiss = { selectedPoiId = null })
+    }
+
     if (showFilters) {
         FilterSheet(
             onlyOnline = onlyOnline,
@@ -1029,6 +1060,12 @@ fun MapScreen(
             onToggleStationary = { onlyStationary = !onlyStationary },
             onToggleChats = { onlyChats = !onlyChats },
             onToggleReports = { showReports = !showReports },
+            showRestAreas = showRestAreas,
+            showTruckParking = showTruckParking,
+            showFuel = showFuel,
+            onToggleRestAreas = { showRestAreas = !showRestAreas },
+            onToggleTruckParking = { showTruckParking = !showTruckParking },
+            onToggleFuel = { showFuel = !showFuel },
             radiusKm = radiusKm,
             onlineCount = allDrivers.count { it.online },
             offlineCount = allDrivers.count { !it.online },

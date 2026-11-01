@@ -114,6 +114,15 @@
     <string name="block_failed">O bloqueio não funcionou.</string>
     <string name="report_user_thanks">Obrigado, a tua denúncia foi enviada.</string>
     <string name="report_user_failed">Não foi possível enviar a denúncia.</string>
+    <string name="filter_places">Locais</string>
+    <string name="filter_rest_areas">Áreas de descanso</string>
+    <string name="filter_truck_parking">Parques para camiões</string>
+    <string name="filter_fuel">Postos de combustível</string>
+    <string name="poi_rest_area">Área de descanso</string>
+    <string name="poi_services">Área de serviço</string>
+    <string name="poi_truck_parking">Parque para camiões</string>
+    <string name="poi_fuel">Posto de combustível</string>
+    <string name="poi_source">Dados: © contribuidores do OpenStreetMap</string>
     <string name="filter_online">Só online</string>
     <string name="filter_reports">Ocorrências</string>
     <string name="filter_stationary">Na fila</string>

@@ -114,6 +114,15 @@
     <string name="block_failed">A letiltás nem sikerült.</string>
     <string name="report_user_thanks">Köszönjük, a bejelentést elküldtük.</string>
     <string name="report_user_failed">A bejelentést nem sikerült elküldeni.</string>
+    <string name="filter_places">Helyek</string>
+    <string name="filter_rest_areas">Pihenőhelyek</string>
+    <string name="filter_truck_parking">Kamionparkolók</string>
+    <string name="filter_fuel">Benzinkutak</string>
+    <string name="poi_rest_area">Pihenőhely</string>
+    <string name="poi_services">Autópálya-pihenő</string>
+    <string name="poi_truck_parking">Kamionparkoló</string>
+    <string name="poi_fuel">Benzinkút</string>
+    <string name="poi_source">Adatok: © OpenStreetMap közreműködők</string>
     <string name="filter_online">Csak online</string>
     <string name="filter_reports">Bejelentések</string>
     <string name="filter_stationary">Dugóban</string>

@@ -114,6 +114,15 @@
     <string name="block_failed">Blocking did not work.</string>
     <string name="report_user_thanks">Thanks, your report has been sent.</string>
     <string name="report_user_failed">Report could not be sent.</string>
+    <string name="filter_places">Places</string>
+    <string name="filter_rest_areas">Rest areas</string>
+    <string name="filter_truck_parking">Truck parking</string>
+    <string name="filter_fuel">Fuel stations</string>
+    <string name="poi_rest_area">Rest area</string>
+    <string name="poi_services">Service area</string>
+    <string name="poi_truck_parking">Truck parking</string>
+    <string name="poi_fuel">Fuel station</string>
+    <string name="poi_source">Data: © OpenStreetMap contributors</string>
     <string name="filter_online">Online only</string>
     <string name="filter_reports">Reports</string>
     <string name="filter_stationary">In a jam</string>
