@@ -19,7 +19,7 @@
   „📻 Kanal 19 · Lena spricht“. Ein Funkspruch unterbricht eine laufende Chat-Sprachnachricht.
 - **Gruppenfunk:** jede Stau-Gruppe hat einen eigenen Kanal (nur Mitglieder, unabhängig von
   Kanal und Reichweite). Knopf „📻“ im Gruppen-Chat über der Eingabe, Schalter „🔊 An / 🔇 Stumm“.
-  Der Kanal endet mit der Gruppe (10-Stunden-Regel) bzw. beim Verlassen.
+  Der Kanal endet mit der Gruppe (5-Stunden-Regel) bzw. beim Verlassen.
 - **Schutz:** Nutzer lokal stumm schalten („Zuletzt gehört“ im Funk-Fenster), Melden über das
   bestehende Meldesystem (meldet und schaltet stumm), Blockierte hört man nicht und erreicht man
   nicht, Rate-Limit 5 Funksprüche/Minute und 30/10 Minuten, 20 Kanalwechsel/10 Minuten.

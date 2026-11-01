@@ -1,7 +1,7 @@
 /** A jam counts as over when its group had too few slow members for this long. */
 export const JAM_ENDED_AFTER_MINUTES = 3;
 /** After a jam is over, its group stays open this long (env JAM_GROUP_CLOSE_HOURS). */
-export const DEFAULT_CLOSE_AFTER_HOURS = 10;
+export const DEFAULT_CLOSE_AFTER_HOURS = 5;
 
 /** SQL condition: the jam of group `g` is still going on (or only missed briefly). */
 export const JAM_ACTIVE_SQL =

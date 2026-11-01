@@ -46,7 +46,7 @@ Beim Server unter **Variables**. Werte trägst nur du dort ein – niemals in de
 | `REPORT_PHOTO_DIR` | ja | Ordner für Fotos von Meldungen, z. B. `/data/report-photos` |
 | `ADMIN_EMAILS` | empfohlen | Deine E-Mail-Adresse (darf „Meldungen prüfen“ sehen), mehrere mit Komma |
 | `ANTHROPIC_API_KEY` | nein | Schlüssel für die KI (bessere Filter und Spracherkennung der Meldungen). Ohne ihn läuft alles mit der Wortliste |
-| `JAM_GROUP_CLOSE_HOURS` | nein | Nach wie vielen Stunden sich eine Stau-Gruppe auflöst (Standard 10) |
+| `JAM_GROUP_CLOSE_HOURS` | nein | Nach wie vielen Stunden sich eine Stau-Gruppe auflöst (Standard 5) |
 
 Nicht nötig auf Railway: `HOST`, `PORT`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`,
 `DB_PASSWORD`, `DB_SSL`. `RELAXED_AUTH_FOR_TESTING` **nie** online setzen.

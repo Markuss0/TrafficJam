@@ -8,7 +8,7 @@ import { JamService } from "./service.js";
 
 test("closing time defaults to 10 hours and can be set by JAM_GROUP_CLOSE_HOURS", () => {
   assert.equal(loadJamGroupCloseHours({}), DEFAULT_CLOSE_AFTER_HOURS);
-  assert.equal(DEFAULT_CLOSE_AFTER_HOURS, 10);
+  assert.equal(DEFAULT_CLOSE_AFTER_HOURS, 5);
   assert.equal(loadJamGroupCloseHours({ JAM_GROUP_CLOSE_HOURS: "0.5" }), 0.5);
   assert.throws(() => loadJamGroupCloseHours({ JAM_GROUP_CLOSE_HOURS: "0" }));
   assert.throws(() => loadJamGroupCloseHours({ JAM_GROUP_CLOSE_HOURS: "zehn" }));

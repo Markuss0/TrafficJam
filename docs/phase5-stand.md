@@ -23,7 +23,7 @@ Backend
   (`jam_groups.below_threshold_since`). Nach 3 Minuten gilt der Stau als vorbei: Die Gruppe
   bleibt für Mitglieder lesbar und beschreibbar, die API liefert `closesAt`, die App zeigt
   „Stau vorbei – Gruppe schließt um HH:MM“ (Chat-Liste, Gruppen-Chat); auf der Karte und für
-  Nicht-Mitglieder erscheint der Stau nicht mehr. 10 Stunden nach dem Stau-Ende löscht der Server
+  Nicht-Mitglieder erscheint der Stau nicht mehr. 5 Stunden (bis 1.11.: 10) nach dem Stau-Ende löscht der Server
   die Gruppe samt Mitgliedern, Nachrichten und Sprachdateien (`closeEndedGroups`, läuft mit der
   Erkennung). Entsteht vorher am selben Ort (< 1,5 km) oder mit denselben Fahrern wieder ein Stau,
   wird die bestehende Gruppe weiterverwendet. Dauer per Env `JAM_GROUP_CLOSE_HOURS`
