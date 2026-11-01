@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 
 /**
  * Strong insults, slurs and sexual abuse in the languages of the region (de, en, tr, hr/bs/sr,
- * hu, it, sl, cs, pl). Lower case, without accents. "prefix" also matches longer words
+ * hu, it, sl, cs, pl, fr, es, pt, nl, ro). Lower case, without accents. "prefix" also matches longer words
  * ("arschloecher"), "exact" only the whole word (short words that appear inside harmless ones).
  * Kept to clear cases on purpose: mild words such as "Idiot" are allowed.
  */
@@ -29,7 +29,20 @@ const BAD_WORDS: Array<{ word: string; mode: "prefix" | "exact" }> = [
   { word: "pica", mode: "exact" },
   // pl
   ...["kurwa", "chuj", "pierdol", "jebac", "skurwysyn", "cipa"].map((word) => ({ word, mode: "prefix" as const })),
-  { word: "pedal", mode: "exact" }
+  { word: "pedal", mode: "exact" },
+  // fr
+  ...["connard", "connasse", "salope", "encule", "batard", "pute"].map((word) => ({ word, mode: "prefix" as const })),
+  { word: "fdp", mode: "exact" }, { word: "ntm", mode: "exact" }, { word: "pede", mode: "exact" },
+  // es
+  ...["gilipollas", "cabron", "puta", "hijoputa", "maricon", "pendejo", "zorra"].map((word) => ({ word, mode: "prefix" as const })),
+  // pt
+  ...["caralho", "foda", "cabrao", "viado", "buceta", "arrombado"].map((word) => ({ word, mode: "prefix" as const })),
+  // nl
+  ...["klootzak", "kanker", "tering", "mongool"].map((word) => ({ word, mode: "prefix" as const })),
+  { word: "kut", mode: "exact" }, { word: "lul", mode: "exact" }, { word: "hoer", mode: "exact" },
+  // ro (not "curva": also the Spanish/Portuguese word for a bend in the road; not "futu": "future")
+  ...["futut", "bulangiu", "pizdo"].map((word) => ({ word, mode: "prefix" as const })),
+  { word: "pula", mode: "exact" }, { word: "muie", mode: "exact" }
 ];
 
 const LEET: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s" };

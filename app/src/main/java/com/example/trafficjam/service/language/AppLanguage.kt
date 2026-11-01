@@ -12,12 +12,12 @@ import java.util.Locale
  */
 object AppLanguage {
     /** Languages with a full translation; German is the base. */
-    val SUPPORTED = listOf("de", "en", "it", "hu", "sl", "hr", "cs", "pl", "tr")
+    val SUPPORTED = listOf("de", "en", "it", "hu", "sl", "hr", "cs", "pl", "tr", "fr", "es", "nl", "ro", "pt")
 
     /** Languages offered for "Ich spreche" (more than the app is translated into). */
     val SPOKEN_CHOICES = listOf(
         "de", "en", "it", "hu", "sl", "hr", "bs", "sr", "cs", "sk", "pl", "tr",
-        "ro", "bg", "sq", "fr", "es", "nl", "uk", "ru", "ar"
+        "ro", "bg", "sq", "fr", "es", "pt", "nl", "uk", "ru", "ar"
     )
 
     val canChoose: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU

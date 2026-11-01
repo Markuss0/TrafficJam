@@ -8,7 +8,8 @@ import { MessageBlockedError, ModerationService, MutedError } from "./service.js
 test("the word list finds insults in several languages and simple disguises", () => {
   for (const text of [
     "Du Arschloch!", "fuck off", "F u c k", "f*u*c*k you", "Hurensohn", "Ficken", "WIIICHSER",
-    "orospu çocuğu", "jebem ti", "picka ti materina", "kurwa mać", "vaffanculo", "a$$hole", "baszd meg"
+    "orospu çocuğu", "jebem ti", "picka ti materina", "kurwa mać", "vaffanculo", "a$$hole", "baszd meg",
+    "Espèce de connard", "hijo de puta", "vai tomar no caralho", "klootzak", "muie", "FDP"
   ]) {
     assert.ok(findBadWord(text), text);
   }
@@ -18,7 +19,9 @@ test("normal traffic talk is not blocked", () => {
   for (const text of [
     "Stau seit 20 Minuten, so ein Mist", "Wie lange noch?", "Danke für die Info!", "Kann jemand ein Pic schicken?",
     "Ausfahrt Graz-West ist gesperrt", "Amina sitzt im Auto hinter mir", "Geçit kapalı", "Herr Pedersen fährt vor",
-    "Der Idiot vor mir blinkt nicht", "Musik-Tipps willkommen", "Remont na A2"
+    "Der Idiot vor mir blinkt nicht", "Musik-Tipps willkommen", "Remont na A2",
+    "Curva peligrosa después del túnel", "Hoera, de file lost op!", "In the future please slow down", "Pedestres na estrada",
+    "Bouchon sur l'A7", "Atasco en la A-6", "Disputa de tráfico"
   ]) {
     assert.equal(findBadWord(text), null, text);
   }

@@ -1,12 +1,15 @@
 # Mehrsprachigkeit – Stand 29.10.2026 (unterbrochen, WIP)
 
 Sprachen: Deutsch (Basis), Englisch, Italienisch, Ungarisch, Slowenisch, Kroatisch, Tschechisch,
-Polnisch, Türkisch. **Alle Übersetzungen außer Deutsch sind maschinell – bitte von Muttersprachlern
+Polnisch, Türkisch, seit 1.11. auch Französisch, Spanisch, Niederländisch, Rumänisch und Portugiesisch
+(14 Sprachen). **Alle Übersetzungen außer Deutsch sind maschinell – bitte von Muttersprachlern
 prüfen lassen.**
 
 ## So funktioniert es
 
-- Texte stehen in `tools/i18n/strings/*.cjs` (pro App-Bereich eine Datei, alle 9 Sprachen pro Text).
+- Texte stehen in `tools/i18n/strings/*.cjs` (pro App-Bereich eine Datei, die ersten 9 Sprachen pro Text).
+- Die später dazugekommenen Sprachen stehen je in einer Datei `tools/i18n/translations/<code>.cjs`
+  (Schlüssel → Text). Neue Texte müssen auch dort ergänzt werden, sonst bricht der Generator ab.
 - `node tools/i18n/generate.cjs` erzeugt daraus `app/src/main/res/values*/strings.xml`
   (bricht ab, wenn eine Übersetzung fehlt). Die XML-Dateien nicht von Hand ändern.
 - App-Sprache: Tab „Ich“ → „Sprache“ (Android 13+ über die Android-App-Sprache, erscheint auch in den
