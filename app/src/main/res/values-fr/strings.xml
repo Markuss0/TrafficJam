@@ -452,6 +452,11 @@
     <string name="admin_test_data_none">Aucune donnée de test.</string>
     <string name="admin_test_data_confirm">Supprimer définitivement</string>
     <string name="admin_test_data_done">%1$d comptes de test supprimés.</string>
+    <string name="display_title">Affichage</string>
+    <string name="display_auto">Automatique</string>
+    <string name="display_day">Toujours jour</string>
+    <string name="display_night">Toujours nuit</string>
+    <string name="display_auto_hint">Automatique : sombre entre le coucher et le lever du soleil ou quand le téléphone est en mode sombre.</string>
     <string name="admin_title">Vérifier les signalements</string>
     <string name="admin_load_failed">Les signalements n\'ont pas pu être chargés.</string>
     <string name="admin_failed">Ça n\'a pas fonctionné.</string>

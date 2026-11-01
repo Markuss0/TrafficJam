@@ -343,6 +343,10 @@ fun ProfileScreen(
         errorMessage?.let { Text(it, color = colors.danger) }
 
         PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
+            DisplaySection()
+        }
+
+        PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
             LanguageSection(
                 spokenLanguages = profile.spokenLanguages.orEmpty(),
                 onSpokenLanguagesChange = { languages ->

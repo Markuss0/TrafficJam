@@ -454,6 +454,11 @@
     <string name="admin_test_data_none">Brak danych testowych.</string>
     <string name="admin_test_data_confirm">Usuń na stałe</string>
     <string name="admin_test_data_done">Usunięto kont testowych: %1$d.</string>
+    <string name="display_title">Wygląd</string>
+    <string name="display_auto">Automatycznie</string>
+    <string name="display_day">Zawsze dzień</string>
+    <string name="display_night">Zawsze noc</string>
+    <string name="display_auto_hint">Automatycznie: ciemno od zachodu do wschodu słońca lub gdy telefon jest w trybie ciemnym.</string>
     <string name="admin_title">Sprawdź zgłoszenia</string>
     <string name="admin_load_failed">Nie udało się wczytać zgłoszeń.</string>
     <string name="admin_failed">To się nie udało.</string>

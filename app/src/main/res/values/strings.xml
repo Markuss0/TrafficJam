@@ -453,6 +453,11 @@
     <string name="admin_test_data_none">Keine Testdaten vorhanden.</string>
     <string name="admin_test_data_confirm">Endgültig löschen</string>
     <string name="admin_test_data_done">%1$d Testkonten gelöscht.</string>
+    <string name="display_title">Darstellung</string>
+    <string name="display_auto">Automatisch</string>
+    <string name="display_day">Immer Tag</string>
+    <string name="display_night">Immer Nacht</string>
+    <string name="display_auto_hint">Automatisch: dunkel zwischen Sonnenuntergang und Sonnenaufgang oder wenn das Handy im Dunkelmodus ist.</string>
     <string name="admin_title">Meldungen prüfen</string>
     <string name="admin_load_failed">Meldungen konnten nicht geladen werden.</string>
     <string name="admin_failed">Das hat nicht funktioniert.</string>

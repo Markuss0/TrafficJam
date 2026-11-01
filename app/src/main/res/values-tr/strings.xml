@@ -452,6 +452,11 @@
     <string name="admin_test_data_none">Test verisi yok.</string>
     <string name="admin_test_data_confirm">Kalıcı olarak sil</string>
     <string name="admin_test_data_done">%1$d test hesabı silindi.</string>
+    <string name="display_title">Görünüm</string>
+    <string name="display_auto">Otomatik</string>
+    <string name="display_day">Her zaman gündüz</string>
+    <string name="display_night">Her zaman gece</string>
+    <string name="display_auto_hint">Otomatik: gün batımı ile gün doğumu arasında veya telefon karanlık moddayken koyu.</string>
     <string name="admin_title">Bildirimleri incele</string>
     <string name="admin_load_failed">Bildirimler yüklenemedi.</string>
     <string name="admin_failed">Bu işe yaramadı.</string>

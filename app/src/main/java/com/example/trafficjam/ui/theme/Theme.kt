@@ -1,6 +1,5 @@
 package com.example.trafficjam.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -48,8 +47,8 @@ private val TrafficJamShapes = Shapes(
 
 @Composable
 fun TrafficJamTheme(
-    // Dark with the system setting, and automatically between sunset and sunrise.
-    darkTheme: Boolean = isSystemInDarkTheme() || rememberIsNight(),
+    // Day, night or automatic (system dark mode, sunset to sunrise) as chosen in the Me tab.
+    darkTheme: Boolean = rememberDarkTheme(),
     content: @Composable () -> Unit
 ) {
     val colors = if (darkTheme) DarkTrafficJamColors else LightTrafficJamColors

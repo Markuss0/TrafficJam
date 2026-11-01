@@ -453,6 +453,11 @@
     <string name="admin_test_data_none">Nema testnih podataka.</string>
     <string name="admin_test_data_confirm">Trajno izbriši</string>
     <string name="admin_test_data_done">Izbrisano testnih računa: %1$d.</string>
+    <string name="display_title">Izgled</string>
+    <string name="display_auto">Automatski</string>
+    <string name="display_day">Uvijek dan</string>
+    <string name="display_night">Uvijek noć</string>
+    <string name="display_auto_hint">Automatski: tamno između zalaska i izlaska sunca ili kad je mobitel u tamnom načinu.</string>
     <string name="admin_title">Pregledaj prijave</string>
     <string name="admin_load_failed">Prijave nije bilo moguće učitati.</string>
     <string name="admin_failed">To nije uspjelo.</string>

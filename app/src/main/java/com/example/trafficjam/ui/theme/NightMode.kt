@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.location.LocationManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,3 +77,40 @@ fun sunTimes(date: LocalDate, latitude: Double, longitude: Double, zone: ZoneId)
     return at(sunriseUtcMinutes) to at(sunsetUtcMinutes)
 }
 
+
+/** "Darstellung" in the Me tab: automatic (sunset/sunrise, default), always day or always night. */
+enum class ThemeMode { AUTO, DAY, NIGHT }
+
+/** The chosen mode, kept on the phone so it survives restarts. */
+object ThemeSetting {
+    private const val PREFS = "trafficjam_display"
+    private const val KEY = "theme_mode"
+    private val state = kotlinx.coroutines.flow.MutableStateFlow<ThemeMode?>(null)
+
+    fun mode(context: Context): kotlinx.coroutines.flow.StateFlow<ThemeMode?> {
+        if (state.value == null) {
+            val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+            state.value = ThemeMode.entries.firstOrNull { it.name == saved } ?: ThemeMode.AUTO
+        }
+        return state
+    }
+
+    fun set(context: Context, mode: ThemeMode) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, mode.name).apply()
+        state.value = mode
+    }
+}
+
+/** Dark colours and map: by the chosen mode; "automatic" follows the system's dark mode and the sun. */
+@Composable
+fun rememberDarkTheme(): Boolean {
+    val context = LocalContext.current
+    val mode by ThemeSetting.mode(context.applicationContext).collectAsState()
+    val night = rememberIsNight()
+    val system = androidx.compose.foundation.isSystemInDarkTheme()
+    return when (mode) {
+        ThemeMode.DAY -> false
+        ThemeMode.NIGHT -> true
+        else -> system || night
+    }
+}

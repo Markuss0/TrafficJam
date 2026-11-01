@@ -452,6 +452,11 @@
     <string name="admin_test_data_none">No hay datos de prueba.</string>
     <string name="admin_test_data_confirm">Eliminar para siempre</string>
     <string name="admin_test_data_done">%1$d cuentas de prueba eliminadas.</string>
+    <string name="display_title">Apariencia</string>
+    <string name="display_auto">Automático</string>
+    <string name="display_day">Siempre día</string>
+    <string name="display_night">Siempre noche</string>
+    <string name="display_auto_hint">Automático: oscuro entre la puesta y la salida del sol o cuando el teléfono está en modo oscuro.</string>
     <string name="admin_title">Revisar denuncias</string>
     <string name="admin_load_failed">No se pudieron cargar las denuncias.</string>
     <string name="admin_failed">Eso no funcionó.</string>

@@ -452,6 +452,11 @@
     <string name="admin_test_data_none">No test data.</string>
     <string name="admin_test_data_confirm">Delete for good</string>
     <string name="admin_test_data_done">%1$d test accounts deleted.</string>
+    <string name="display_title">Display</string>
+    <string name="display_auto">Automatic</string>
+    <string name="display_day">Always day</string>
+    <string name="display_night">Always night</string>
+    <string name="display_auto_hint">Automatic: dark between sunset and sunrise or when the phone is in dark mode.</string>
     <string name="admin_title">Review reports</string>
     <string name="admin_load_failed">Reports could not be loaded.</string>
     <string name="admin_failed">That did not work.</string>

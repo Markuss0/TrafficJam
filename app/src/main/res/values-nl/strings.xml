@@ -452,6 +452,11 @@
     <string name="admin_test_data_none">Geen testgegevens.</string>
     <string name="admin_test_data_confirm">Definitief verwijderen</string>
     <string name="admin_test_data_done">%1$d testaccounts verwijderd.</string>
+    <string name="display_title">Weergave</string>
+    <string name="display_auto">Automatisch</string>
+    <string name="display_day">Altijd dag</string>
+    <string name="display_night">Altijd nacht</string>
+    <string name="display_auto_hint">Automatisch: donker tussen zonsondergang en zonsopgang of als de telefoon in de donkere modus staat.</string>
     <string name="admin_title">Meldingen controleren</string>
     <string name="admin_load_failed">Meldingen konden niet worden geladen.</string>
     <string name="admin_failed">Dat is niet gelukt.</string>

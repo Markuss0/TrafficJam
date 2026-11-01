@@ -452,6 +452,11 @@
     <string name="admin_test_data_none">Nincsenek tesztadatok.</string>
     <string name="admin_test_data_confirm">Végleges törlés</string>
     <string name="admin_test_data_done">%1$d tesztfiók törölve.</string>
+    <string name="display_title">Megjelenés</string>
+    <string name="display_auto">Automatikus</string>
+    <string name="display_day">Mindig nappal</string>
+    <string name="display_night">Mindig éjszaka</string>
+    <string name="display_auto_hint">Automatikus: sötét napnyugta és napkelte között, vagy ha a telefon sötét módban van.</string>
     <string name="admin_title">Bejelentések ellenőrzése</string>
     <string name="admin_load_failed">A bejelentéseket nem sikerült betölteni.</string>
     <string name="admin_failed">Ez nem sikerült.</string>

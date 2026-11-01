@@ -452,6 +452,11 @@
     <string name="admin_test_data_none">Nessun dato di test.</string>
     <string name="admin_test_data_confirm">Elimina definitivamente</string>
     <string name="admin_test_data_done">%1$d account di test eliminati.</string>
+    <string name="display_title">Aspetto</string>
+    <string name="display_auto">Automatico</string>
+    <string name="display_day">Sempre giorno</string>
+    <string name="display_night">Sempre notte</string>
+    <string name="display_auto_hint">Automatico: scuro tra tramonto e alba o quando il telefono è in modalità scura.</string>
     <string name="admin_title">Verifica segnalazioni</string>
     <string name="admin_load_failed">Impossibile caricare le segnalazioni.</string>
     <string name="admin_failed">Non ha funzionato.</string>

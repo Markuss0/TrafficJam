@@ -454,6 +454,11 @@
     <string name="admin_test_data_none">Ni testnih podatkov.</string>
     <string name="admin_test_data_confirm">Dokončno izbriši</string>
     <string name="admin_test_data_done">Izbrisanih testnih računov: %1$d.</string>
+    <string name="display_title">Videz</string>
+    <string name="display_auto">Samodejno</string>
+    <string name="display_day">Vedno dan</string>
+    <string name="display_night">Vedno noč</string>
+    <string name="display_auto_hint">Samodejno: temno med sončnim zahodom in vzhodom ali ko je telefon v temnem načinu.</string>
     <string name="admin_title">Preglej prijave</string>
     <string name="admin_load_failed">Prijav ni bilo mogoče naložiti.</string>
     <string name="admin_failed">To ni uspelo.</string>

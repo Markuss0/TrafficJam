@@ -453,6 +453,11 @@
     <string name="admin_test_data_none">Nu există date de test.</string>
     <string name="admin_test_data_confirm">Șterge definitiv</string>
     <string name="admin_test_data_done">%1$d conturi de test șterse.</string>
+    <string name="display_title">Aspect</string>
+    <string name="display_auto">Automat</string>
+    <string name="display_day">Mereu zi</string>
+    <string name="display_night">Mereu noapte</string>
+    <string name="display_auto_hint">Automat: întunecat între apus și răsărit sau când telefonul este în modul întunecat.</string>
     <string name="admin_title">Verifică raportările</string>
     <string name="admin_load_failed">Raportările nu au putut fi încărcate.</string>
     <string name="admin_failed">Nu a funcționat.</string>
