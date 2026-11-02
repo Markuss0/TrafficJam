@@ -137,7 +137,15 @@ fun RadioSheet(
                 value = range,
                 onValueChange = { range = it },
                 onValueChangeFinished = { onRangeChange(range.toInt()) },
-                valueRange = 1f..MAX_RANGE_KM.toFloat()
+                valueRange = 1f..MAX_RANGE_KM.toFloat(),
+                // Same colours as the radius slider (the default track was purple).
+                colors = androidx.compose.material3.SliderDefaults.colors(
+                    thumbColor = colors.accent,
+                    activeTrackColor = colors.accent,
+                    inactiveTrackColor = colors.panel2,
+                    activeTickColor = Color.Transparent,
+                    inactiveTickColor = Color.Transparent
+                )
             )
             Text(
                 stringResource(R.string.radio_range_note),

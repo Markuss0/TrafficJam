@@ -386,7 +386,7 @@ export class ChatService implements ChatOperations {
        FROM conversations c
        JOIN profiles other ON other.user_id = ${otherId}
        LEFT JOIN LATERAL (
-         SELECT id, sender_user_id, body, kind, voice_duration_ms, created_at
+         SELECT id, sender_user_id, body, kind, voice_duration_ms, system_code, system_args, created_at
          FROM messages
          WHERE conversation_id = c.id
          ORDER BY created_at DESC, id DESC
