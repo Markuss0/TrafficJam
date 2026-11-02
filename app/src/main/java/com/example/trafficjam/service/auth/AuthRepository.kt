@@ -196,10 +196,18 @@ class AuthRepository(
     suspend fun deletePushToken(token: String) =
         withStoredToken { accessToken -> remote.deletePushToken(accessToken, token) }
 
+    /**
+     * Logs out on this phone in every case. Revoking the token on the server is best effort: without a
+     * connection the app used to crash here (the session expires on the server by itself).
+     */
     suspend fun logout() {
         val accessToken = sessionStore.getSession()?.accessToken
         try {
             if (accessToken != null) remote.logout(accessToken)
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            // Server not reachable or token already invalid: the local logout below is what matters.
         } finally {
             sessionStore.clearSession()
         }

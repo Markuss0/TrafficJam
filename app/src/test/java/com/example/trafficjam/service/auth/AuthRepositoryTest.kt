@@ -54,6 +54,17 @@ class AuthRepositoryTest {
     }
 
     @Test
+    fun logoutWithoutServerConnectionStillLogsOutAndDoesNotCrash() = runBlocking {
+        val store = FakeSessionStore(StoredSession("token-123", response.expiresAt))
+        val remote = FakeRemote(response).apply { logoutError = java.net.ConnectException("Failed to connect") }
+        val repository = AuthRepository(remote, store)
+
+        repository.logout()
+
+        assertNull(store.getSession())
+    }
+
+    @Test
     fun deleteAccountClearsLocalSessionOnlyAfterSuccess() = runBlocking {
         val session = StoredSession("token-123", response.expiresAt)
         val store = FakeSessionStore(session)
@@ -86,6 +97,7 @@ private class FakeSessionStore(initial: StoredSession? = null) : SessionStore {
 
 private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSource {
     var loggedOutToken: String? = null
+    var logoutError: Exception? = null
     override suspend fun register(request: RegisterRequest): AuthResponse = response
     override suspend fun login(request: LoginRequest): AuthResponse = response
     override suspend fun getProfile(accessToken: String): ProfileResponse = ProfileResponse(response.user)
@@ -186,7 +198,10 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
     ) = Unit
     override suspend fun registerPushToken(accessToken: String, token: String) = Unit
     override suspend fun deletePushToken(accessToken: String, token: String) = Unit
-    override suspend fun logout(accessToken: String) { loggedOutToken = accessToken }
+    override suspend fun logout(accessToken: String) {
+        logoutError?.let { throw it }
+        loggedOutToken = accessToken
+    }
     var deletedWithPassword: String? = null
     override suspend fun getPrivacyConsent(accessToken: String) = PrivacyConsent(null, null, 1)
     override suspend fun acceptPrivacy(accessToken: String, version: Int) =
