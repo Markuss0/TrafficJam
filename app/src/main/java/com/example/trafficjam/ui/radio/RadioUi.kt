@@ -120,6 +120,8 @@ fun RadioSheet(
                     enabled = !sending,
                     maxDurationMs = MAX_TRANSMISSION_MS,
                     idleLabel = stringResource(R.string.radio_hold_to_talk),
+                    // Green like the talk button in the driving view: green is the radio colour.
+                    idleColor = colors.online,
                     modifier = Modifier.fillMaxWidth().padding(top = 14.dp)
                 )
                 TextButton(onClick = { onSelectChannel(null) }, modifier = Modifier.align(Alignment.End)) {
@@ -172,11 +174,7 @@ fun RadioSheet(
                 selected = channel == TRUCKER_CHANNEL,
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
             ) { onSelectChannel(TRUCKER_CHANNEL) }
-            ChannelChip(
-                label = stringResource(R.string.radio_trucker_emergency),
-                selected = channel == EMERGENCY_CHANNEL,
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
-            ) { onSelectChannel(EMERGENCY_CHANNEL) }
+            // Channel 9 (emergency) is in the quick choice above, so it is not repeated here.
             if (truckerName != null) {
                 ChannelChip(
                     label = radioChannelLabel(resources, truckerName),
