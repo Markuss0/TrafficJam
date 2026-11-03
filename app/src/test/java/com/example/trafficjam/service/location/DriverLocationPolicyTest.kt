@@ -7,15 +7,51 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DriverLocationPolicyTest {
-    @Test fun `starts driving at two meters per second`() {
-        val decision = DriverLocationPolicy().evaluate(sample(0, 2f), true, true)
+    @Test fun `starts driving after two accurate samples of fifteen km per hour`() {
+        val policy = DriverLocationPolicy()
+        assertEquals(DriverMotionState.STATIONARY, policy.evaluate(sample(0, 5f), true, true).motionState)
+        val decision = policy.evaluate(sample(5_000, 5f), true, true)
         assertEquals(DriverMotionState.DRIVING, decision.motionState)
         assertTrue(decision.shouldUpload)
     }
 
+    @Test fun `walking speed or a single fast sample does not start driving`() {
+        val walking = DriverLocationPolicy()
+        walking.evaluate(sample(0, 2f), true, true)
+        assertEquals(DriverMotionState.STATIONARY, walking.evaluate(sample(5_000, 2f), true, true).motionState)
+        val single = DriverLocationPolicy()
+        single.evaluate(sample(0, 6f), true, true)
+        assertEquals(DriverMotionState.STATIONARY, single.evaluate(sample(5_000, 0f), true, true).motionState)
+        assertEquals(DriverMotionState.STATIONARY, single.evaluate(sample(10_000, 6f), true, true).motionState)
+    }
+
+    @Test fun `a position jumping around while standing does not start driving`() {
+        // Network positions without speed, 60 m accuracy, jumping 80 m every 5 seconds (16 m/s on paper).
+        val policy = DriverLocationPolicy()
+        val states = (0..5).map { index ->
+            policy.evaluate(
+                DriverLocationSample(48.2, if (index % 2 == 0) 16.37 else 16.3711, index * 5_000L, 60f, null),
+                true,
+                true
+            ).motionState
+        }
+        assertTrue(states.all { it == DriverMotionState.STATIONARY })
+        // Small jitter with good accuracy is ignored too.
+        val jitter = DriverLocationPolicy()
+        val jitterStates = (0..5).map { index ->
+            jitter.evaluate(
+                DriverLocationSample(48.2, if (index % 2 == 0) 16.37 else 16.3003 + 0.0697, index * 5_000L, 15f, null),
+                true,
+                true
+            ).motionState
+        }
+        assertTrue(jitterStates.all { it == DriverMotionState.STATIONARY })
+    }
+
     @Test fun `requires thirty seconds below one meter per second before stopping`() {
         val policy = DriverLocationPolicy()
-        policy.evaluate(sample(0, 3f), true, true)
+        policy.evaluate(sample(-5_000, 5f), true, true)
+        policy.evaluate(sample(0, 5f), true, true)
         assertEquals(DriverMotionState.DRIVING, policy.evaluate(sample(10_000, 0f), true, true).motionState)
         assertEquals(DriverMotionState.DRIVING, policy.evaluate(sample(39_000, 0f), true, true).motionState)
         assertEquals(DriverMotionState.STATIONARY, policy.evaluate(sample(40_000, 0f), true, true).motionState)
@@ -23,9 +59,10 @@ class DriverLocationPolicyTest {
 
     @Test fun `uses ten seconds while driving and sixty while stationary`() {
         val driving = DriverLocationPolicy()
-        assertTrue(driving.evaluate(sample(0, 3f), true, true).shouldUpload)
-        assertFalse(driving.evaluate(sample(9_000, 3f), true, true).shouldUpload)
-        assertTrue(driving.evaluate(sample(10_000, 3f), true, true).shouldUpload)
+        driving.evaluate(sample(-5_000, 5f), true, true)
+        assertTrue(driving.evaluate(sample(0, 5f), true, true).shouldUpload)
+        assertFalse(driving.evaluate(sample(9_000, 5f), true, true).shouldUpload)
+        assertTrue(driving.evaluate(sample(10_000, 5f), true, true).shouldUpload)
         val stationary = DriverLocationPolicy()
         assertTrue(stationary.evaluate(sample(0), true, true).shouldUpload)
         assertFalse(stationary.evaluate(sample(59_000), true, true).shouldUpload)

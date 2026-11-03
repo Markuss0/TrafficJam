@@ -29,6 +29,8 @@ class DriverLocationPolicy {
     private var previousAccepted: DriverLocationSample? = null
     private var lastUploaded: DriverLocationSample? = null
     private var lowSpeedSinceMillis: Long? = null
+    /** First fast, accurate sample while standing; driving starts only with a second one. */
+    private var startCandidate: DriverLocationSample? = null
     private val bearingEstimator = StableBearingEstimator()
 
     fun evaluate(sample: DriverLocationSample, appVisible: Boolean, visibilityEnabled: Boolean): DriverLocationDecision {
@@ -38,9 +40,7 @@ class DriverLocationPolicy {
         val previousState = motionState
         val speed = reliableSpeed(sample, previousAccepted)
         motionState = when (motionState) {
-            DriverMotionState.STATIONARY -> if (speed >= START_DRIVING_METERS_PER_SECOND) {
-                DriverMotionState.DRIVING
-            } else DriverMotionState.STATIONARY
+            DriverMotionState.STATIONARY -> startDrivingState(sample, speed)
             DriverMotionState.DRIVING -> updateDrivingState(sample, speed)
         }
         previousAccepted = sample
@@ -71,6 +71,27 @@ class DriverLocationPolicy {
         return DriverLocationDecision(true, motionState, upload, stableBearing)
     }
 
+    /**
+     * Driving starts only after two accurate samples of at least 15 km/h within 30 seconds, so a
+     * position jumping around while standing (e.g. indoors) does not switch on the driving view.
+     */
+    private fun startDrivingState(sample: DriverLocationSample, speed: Double): DriverMotionState {
+        val fast = speed >= START_DRIVING_METERS_PER_SECOND && sample.accuracyMeters <= MAX_START_ACCURACY_METERS
+        if (!fast) {
+            startCandidate = null
+            return DriverMotionState.STATIONARY
+        }
+        val candidate = startCandidate
+        if (candidate != null && sample.timestampMillis - candidate.timestampMillis in 1..START_WINDOW_MILLIS) {
+            startCandidate = null
+            // The first fast sample also counts for the driving direction.
+            if (candidate.accuracyMeters <= MAX_BEARING_ACCURACY_METERS) bearingEstimator.add(candidate)
+            return DriverMotionState.DRIVING
+        }
+        startCandidate = sample
+        return DriverMotionState.STATIONARY
+    }
+
     private fun updateDrivingState(sample: DriverLocationSample, speed: Double): DriverMotionState {
         if (speed >= 1.0) {
             lowSpeedSinceMillis = null
@@ -87,13 +108,19 @@ class DriverLocationPolicy {
         current.speedMetersPerSecond?.takeIf { it >= 0f }?.let { return it.toDouble() }
         if (previous == null) return 0.0
         val seconds = (current.timestampMillis - previous.timestampMillis) / 1_000.0
-        return if (seconds > 0) distanceMeters(previous, current) / seconds else 0.0
+        val distance = distanceMeters(previous, current)
+        // A jump smaller than both positions' uncertainty is GPS noise, not movement.
+        if (distance <= current.accuracyMeters + previous.accuracyMeters) return 0.0
+        return if (seconds > 0) distance / seconds else 0.0
     }
 
     companion object {
         const val MAX_ACCURACY_METERS = 100f
         const val MAX_BEARING_ACCURACY_METERS = 25f
-        const val START_DRIVING_METERS_PER_SECOND = 2.0
+        /** About 15 km/h, measured twice within [START_WINDOW_MILLIS] with good accuracy. */
+        const val START_DRIVING_METERS_PER_SECOND = 4.2
+        const val MAX_START_ACCURACY_METERS = 30f
+        const val START_WINDOW_MILLIS = 30_000L
         /**
          * "Online" means: the app is open, or "Online gehen" runs in the background. The server shows
          * a driver as online while the last position is younger than [SERVER_ONLINE_WINDOW_MILLIS]
