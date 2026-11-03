@@ -16,8 +16,18 @@ export interface Game {
   board: string;
   /** Round games only: points so far. */
   scores: { inviter: number; invitee: number } | null;
-  /** Plate duel only. `answer` stays null until both players answered that question. */
-  quiz: Array<{ country: string; code: string; options: string[]; answer: number | null }> | null;
+  /**
+   * Plate duel (country, code) or Stau-Quiz (kind, prompt). `answer` stays null until both players
+   * answered that question.
+   */
+  quiz: Array<{
+    country?: string;
+    code?: string;
+    kind?: "brand" | "capital" | "sign";
+    prompt?: string;
+    options: string[];
+    answer: number | null;
+  }> | null;
   currentTurnUserId: string | null;
   winnerUserId: string | null;
   result: "win" | "draw" | null;

@@ -1,10 +1,10 @@
 /** Players move one after another on a shared board. */
 export type TurnGameType = "tic_tac_toe" | "connect_four";
 /** Both players pick in secret each round; see rounds.ts. */
-export type RoundGameType = "rock_paper_scissors" | "plate_duel";
+export type RoundGameType = "rock_paper_scissors" | "plate_duel" | "jam_quiz";
 export type GameType = TurnGameType | RoundGameType;
 
-export const GAME_TYPES: readonly GameType[] = ["tic_tac_toe", "connect_four", "rock_paper_scissors", "plate_duel"];
+export const GAME_TYPES: readonly GameType[] = ["tic_tac_toe", "connect_four", "rock_paper_scissors", "plate_duel", "jam_quiz"];
 
 /** Player 1 is the inviter and always starts; player 2 is the invitee. */
 export type Player = 1 | 2;

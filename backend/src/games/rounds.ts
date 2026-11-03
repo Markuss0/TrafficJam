@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
 import { NEIGHBOUR_POOLS, PLATE_CODES, type PlateCountry } from "./plates.js";
+import type { JamQuizQuestion } from "./jam-quiz.js";
 import { type GameOutcome, InvalidMoveError, type Player, type RoundGameType } from "./logic.js";
 
 /**
@@ -16,13 +17,16 @@ const RPS_MAX_ROUNDS = 15;
 export const PLATE_DUEL_ROUNDS = 6;
 const PLATE_DUEL_OPTIONS = 4;
 
-export interface QuizQuestion {
+export interface PlateQuestion {
   /** Country shown on the plate; "INT" asks for the country of an international code. */
   country: PlateCountry;
   code: string;
   options: string[];
   answer: number;
 }
+
+/** Plate duel or Stau-Quiz question (see jam-quiz.ts); both have options and the right answer. */
+export type QuizQuestion = PlateQuestion | JamQuizQuestion;
 
 export function createRoundBoard(): string {
   return NO_PICK + NO_PICK;
@@ -32,7 +36,7 @@ export function createRoundBoard(): string {
  * Half of the questions are Austrian districts, the rest come from neighbouring countries or ask
  * for international country codes. Wrong answers come from the same country.
  */
-export function createQuiz(random: (maximum: number) => number = randomInt): QuizQuestion[] {
+export function createQuiz(random: (maximum: number) => number = randomInt): PlateQuestion[] {
   const austrian = Math.ceil(PLATE_DUEL_ROUNDS / 2);
   const countries: PlateCountry[] = [
     ...Array.from({ length: austrian }, () => "A" as const),
@@ -98,7 +102,7 @@ export function evaluateRounds(type: RoundGameType, board: string, quiz: QuizQue
   const rounds = completedRounds(board);
   const over = type === "rock_paper_scissors"
     ? first >= RPS_WINS_NEEDED || second >= RPS_WINS_NEEDED || rounds >= RPS_MAX_ROUNDS
-    : rounds >= PLATE_DUEL_ROUNDS;
+    : rounds >= (quiz?.length ?? PLATE_DUEL_ROUNDS);
   if (!over) return { winner: null, draw: false };
   if (first === second) return { winner: null, draw: true };
   return { winner: first > second ? 1 : 2, draw: false };

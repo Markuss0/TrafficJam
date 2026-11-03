@@ -1,4 +1,5 @@
 import { DatabaseError, type Pool, type PoolClient } from "pg";
+import { createJamQuiz } from "./jam-quiz.js";
 import type { AuthOperations } from "../auth/types.js";
 import { requireConversationPartner } from "../chat/service.js";
 import { NotFoundError } from "../chat/types.js";
@@ -40,7 +41,8 @@ const GAME_NAMES: Record<GameType, string> = {
   tic_tac_toe: "Tic-Tac-Toe",
   connect_four: "Vier gewinnt",
   rock_paper_scissors: "Schere, Stein, Papier",
-  plate_duel: "Kennzeichen-Duell"
+  plate_duel: "Kennzeichen-Duell",
+  jam_quiz: "Stau-Quiz"
 };
 
 export class GameService implements GameOperations {
@@ -74,7 +76,8 @@ export class GameService implements GameOperations {
         [
           conversationId, type, user.id, inviteeUserId,
           isTurnGame(type) ? createBoard(type) : createRoundBoard(),
-          type === "plate_duel" ? JSON.stringify(createQuiz()) : null
+          type === "plate_duel" ? JSON.stringify(createQuiz())
+            : type === "jam_quiz" ? JSON.stringify(createJamQuiz()) : null
         ]
       );
       const game = toGame(result.rows[0]!);
@@ -277,8 +280,9 @@ function toGame(row: GameRow): Game {
     board: isTurnGame(row.game_type) ? row.board : maskPendingPicks(row.board),
     scores: isTurnGame(row.game_type) ? null : toScores(row),
     quiz: row.quiz?.map((question, index) => ({
-      country: question.country ?? "A",
-      code: question.code,
+      ...("kind" in question
+        ? { kind: question.kind, prompt: question.prompt }
+        : { country: question.country ?? "A", code: question.code }),
       options: question.options,
       answer: index < completedRounds(row.board) ? question.answer : null
     })) ?? null,

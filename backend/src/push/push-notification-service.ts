@@ -78,7 +78,8 @@ export class PushNotificationService {
       tic_tac_toe: "Tic-Tac-Toe",
       connect_four: "Vier gewinnt",
       rock_paper_scissors: "Schere, Stein, Papier",
-      plate_duel: "Kennzeichen-Duell"
+      plate_duel: "Kennzeichen-Duell",
+      jam_quiz: "Stau-Quiz"
     }[game.type];
     await this.sendToUser(recipientUserId, {
       title: "Spieleinladung",

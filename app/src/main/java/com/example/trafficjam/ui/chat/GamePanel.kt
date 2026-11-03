@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.trafficjam.R
 import com.example.trafficjam.model.chat.Game
+import com.example.trafficjam.model.chat.QuizQuestion
 import com.example.trafficjam.model.chat.GameType
 import com.example.trafficjam.service.game.GameRules
 import com.example.trafficjam.service.game.RoundGameRules
@@ -70,6 +71,7 @@ private fun GameType.color(): Color = when (this) {
     GameType.CONNECT_FOUR -> GamePurple
     GameType.ROCK_PAPER_SCISSORS -> GameOrange
     GameType.PLATE_DUEL -> GameGreen
+    GameType.JAM_QUIZ -> GameOrange
 }
 
 private fun GameType.symbol(): String = when (this) {
@@ -77,6 +79,7 @@ private fun GameType.symbol(): String = when (this) {
     GameType.CONNECT_FOUR -> "●"
     GameType.ROCK_PAPER_SCISSORS -> "✌"
     GameType.PLATE_DUEL -> "B·"
+    GameType.JAM_QUIZ -> "?"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -295,6 +298,7 @@ fun GameOverlay(
                 }
                 GameType.ROCK_PAPER_SCISSORS -> RockPaperScissors(game, isInviter, otherUsername, canPlay && !busy, onMove)
                 GameType.PLATE_DUEL -> PlateDuel(game, isInviter, otherUsername, canPlay && !busy, onMove)
+                GameType.JAM_QUIZ -> JamQuiz(game, isInviter, otherUsername, canPlay && !busy, onMove)
             }
             if (active && !canPlay && type.simultaneous) DrivingHint()
 
@@ -419,7 +423,7 @@ private fun PlateDuel(
         Surface(color = colors.panel2, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 Text(
-                    stringResource(R.string.game_solution, question.code, correct?.let(question.options::getOrNull) ?: "?"),
+                    stringResource(R.string.game_solution, question.code.orEmpty(), correct?.let(question.options::getOrNull) ?: "?"),
                     style = MaterialTheme.typography.titleSmall
                 )
                 Text(
@@ -448,7 +452,7 @@ private fun PlateDuel(
         style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.padding(top = 6.dp)
     )
-    LicencePlate(question.code, question.country, Modifier.padding(vertical = 14.dp))
+    LicencePlate(question.code.orEmpty(), question.country, Modifier.padding(vertical = 14.dp))
     if (picked) {
         WaitingFor(otherUsername, null)
     } else {
@@ -459,6 +463,99 @@ private fun PlateDuel(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(50.dp)
             ) { Text(option, color = colors.text) }
+        }
+    }
+}
+
+/** Meaning of a traffic-sign key from the Stau-Quiz in the app language. */
+private val SIGN_MEANINGS = mapOf(
+    "stop" to R.string.sign_stop, "no_entry" to R.string.sign_no_entry, "children" to R.string.sign_children,
+    "roadworks" to R.string.sign_roadworks, "parking" to R.string.sign_parking, "no_bicycles" to R.string.sign_no_bicycles,
+    "no_pedestrians" to R.string.sign_no_pedestrians, "traffic_lights" to R.string.sign_traffic_lights,
+    "danger" to R.string.sign_danger, "bus_stop" to R.string.sign_bus_stop
+)
+
+@Composable
+private fun quizOptionText(question: QuizQuestion, option: String): String =
+    if (question.kind == "sign") SIGN_MEANINGS[option]?.let { stringResource(it) } ?: option else option
+
+/** Stau-Quiz: car brands (answer: flag), capitals (flag → city), traffic signs (symbol → meaning). */
+@Composable
+private fun JamQuiz(
+    game: Game,
+    isInviter: Boolean,
+    otherUsername: String,
+    enabled: Boolean,
+    onAnswer: (Int) -> Unit
+) {
+    val colors = TrafficJamTheme.colors
+    val quiz = game.quiz.orEmpty()
+    val rounds = RoundGameRules.rounds(GameType.JAM_QUIZ, game.board)
+    val picked = RoundGameRules.hasPicked(game.board, isInviter)
+
+    rounds.lastOrNull()?.let { (inviterAnswer, inviteeAnswer) ->
+        val question = quiz.getOrNull(rounds.size - 1) ?: return@let
+        val own = if (isInviter) inviterAnswer else inviteeAnswer
+        val other = if (isInviter) inviteeAnswer else inviterAnswer
+        val correct = question.answer
+        Surface(color = colors.panel2, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text(
+                    stringResource(
+                        R.string.game_solution,
+                        question.prompt.orEmpty(),
+                        correct?.let(question.options::getOrNull)?.let { quizOptionText(question, it) } ?: "?"
+                    ),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(
+                    "${stringResource(R.string.common_you)} ${if (own == correct) "✓" else "✗"}   ·   $otherUsername ${if (other == correct) "✓" else "✗"}",
+                    color = colors.muted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+
+    val question = quiz.getOrNull(rounds.size)
+    if (game.status != "active" || question == null) return
+    Text(
+        stringResource(R.string.game_question_of, rounds.size + 1, quiz.size),
+        color = colors.muted,
+        style = MaterialTheme.typography.labelMedium
+    )
+    Text(
+        when (question.kind) {
+            "brand" -> stringResource(R.string.quiz_brand)
+            "capital" -> stringResource(R.string.quiz_capital)
+            else -> stringResource(R.string.quiz_sign)
+        },
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.padding(top = 6.dp)
+    )
+    Text(
+        question.prompt.orEmpty(),
+        fontSize = if (question.kind == "brand") 26.sp else 56.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(vertical = 14.dp)
+    )
+    if (picked) {
+        WaitingFor(otherUsername, null)
+    } else {
+        question.options.forEachIndexed { index, option ->
+            OutlinedButton(
+                onClick = { onAnswer(index) },
+                enabled = enabled,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(50.dp)
+            ) {
+                Text(
+                    quizOptionText(question, option),
+                    color = colors.text,
+                    fontSize = if (question.kind == "brand") 24.sp else 16.sp
+                )
+            }
         }
     }
 }

@@ -84,10 +84,11 @@ enum class GameType(val apiValue: String, @StringRes val labelRes: Int, @StringR
     TIC_TAC_TOE("tic_tac_toe", R.string.game_tic_tac_toe, R.string.game_tic_tac_toe_tagline),
     CONNECT_FOUR("connect_four", R.string.game_connect_four, R.string.game_connect_four_tagline),
     ROCK_PAPER_SCISSORS("rock_paper_scissors", R.string.game_rps, R.string.game_rps_tagline),
-    PLATE_DUEL("plate_duel", R.string.game_plate_duel, R.string.game_plate_duel_tagline);
+    PLATE_DUEL("plate_duel", R.string.game_plate_duel, R.string.game_plate_duel_tagline),
+    JAM_QUIZ("jam_quiz", R.string.game_jam_quiz, R.string.game_jam_quiz_tagline);
 
     /** Both players pick at the same time each round instead of taking turns. */
-    val simultaneous: Boolean get() = this == ROCK_PAPER_SCISSORS || this == PLATE_DUEL
+    val simultaneous: Boolean get() = this == ROCK_PAPER_SCISSORS || this == PLATE_DUEL || this == JAM_QUIZ
 
     companion object {
         fun fromApiValue(value: String): GameType? = entries.firstOrNull { it.apiValue == value }
@@ -96,8 +97,18 @@ enum class GameType(val apiValue: String, @StringRes val labelRes: Int, @StringR
 
 data class GameScores(val inviter: Int, val invitee: Int)
 
-/** `answer` stays null until both players answered the question. */
-data class QuizQuestion(val code: String, val options: List<String>, val answer: Int?, val country: String? = "A") {
+/**
+ * Plate duel (`code`, `country`) or Stau-Quiz (`kind` "brand"/"capital"/"sign" and `prompt`).
+ * `answer` stays null until both players answered the question.
+ */
+data class QuizQuestion(
+    val code: String? = null,
+    val options: List<String>,
+    val answer: Int?,
+    val country: String? = "A",
+    val kind: String? = null,
+    val prompt: String? = null
+) {
     /** True when the question asks for the country of an international code such as "SK". */
     val asksForCountry: Boolean get() = country == "INT"
 }
