@@ -9,6 +9,8 @@
     <string name="spoken_hint">Drugi vidijo te jezike kot kratice in vedo, kako ti pisati. Največ 6.</string>
     <string name="spoken_save_failed">Jezikov ni bilo mogoče shraniti.</string>
     <string name="driver_speaks">Govori</string>
+    <string name="auth_age_confirm">Star sem najmanj 16 let.</string>
+    <string name="auth_error_age">Traffic Jam je od 16. leta naprej. Potrdi svojo starost.</string>
     <string name="common_retry">Poskusi znova</string>
     <string name="common_logout">Odjava</string>
     <string name="auth_login">Prijava</string>

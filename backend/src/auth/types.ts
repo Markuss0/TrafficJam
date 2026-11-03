@@ -2,6 +2,8 @@ export interface RegisterInput {
   email: string;
   username: string;
   password: string;
+  /** "I am at least 16 years old" – required for new accounts. */
+  ageConfirmed: true;
 }
 
 export interface LoginInput {

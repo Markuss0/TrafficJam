@@ -3,7 +3,9 @@ package com.example.trafficjam.model.auth
 data class RegisterRequest(
     val email: String,
     val username: String,
-    val password: String
+    val password: String,
+    /** "I am at least 16 years old" (required by the server for new accounts). */
+    val ageConfirmed: Boolean = false
 )
 
 data class LoginRequest(

@@ -9,6 +9,8 @@
     <string name="spoken_hint">Ceilalți văd aceste limbi ca coduri scurte și știu cum să-ți scrie. Cel mult 6.</string>
     <string name="spoken_save_failed">Limbile nu au putut fi salvate.</string>
     <string name="driver_speaks">Vorbește</string>
+    <string name="auth_age_confirm">Am cel puțin 16 ani.</string>
+    <string name="auth_error_age">Traffic Jam este de la 16 ani în sus. Confirmă-ți vârsta.</string>
     <string name="common_retry">Încearcă din nou</string>
     <string name="common_logout">Deconectare</string>
     <string name="auth_login">Conectare</string>

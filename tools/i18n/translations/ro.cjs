@@ -15,6 +15,8 @@ module.exports = {
   auth_register: "Înregistrare",
   auth_quick_start: "Începe fără cont",
   auth_quick_hint: "Fază de test: creează automat un cont de test. Sau conectează-te mai jos cu e-mailul tău:",
+  auth_age_confirm: "Am cel puțin 16 ani.",
+  auth_error_age: "Traffic Jam este de la 16 ani în sus. Confirmă-ți vârsta.",
   auth_email: "E-mail",
   auth_username: "Nume de utilizator",
   auth_username_hint: "3–30 de caractere",

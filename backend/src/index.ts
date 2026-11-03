@@ -1,4 +1,5 @@
 import { createApp } from "./app.js";
+import { RetentionJob } from "./db/retention-job.js";
 import { JamLanesJob, JamLanesService } from "./jams/lanes.js";
 import { TestDataService } from "./admin/test-data.js";
 import { PoiService, PoiTileJob } from "./pois/service.js";
@@ -101,6 +102,9 @@ const voiceCleanup = new VoiceCleanupJob(pool, voiceStore);
 voiceCleanup.start();
 const reportCleanup = new TrafficReportCleanupJob(pool, reportPhotoStore);
 reportCleanup.start();
+// Deletes old 1:1 chats, requests, user reports and strikes after 12 months (privacy policy).
+const retention = new RetentionJob(pool);
+retention.start();
 
 locationCleanup.start();
 
@@ -116,6 +120,7 @@ function shutDown(signal: string): void {
   poiTiles.stop();
   voiceCleanup.stop();
   reportCleanup.stop();
+  retention.stop();
   socketServer.stop();
   server.close(async (error) => {
     if (error) {

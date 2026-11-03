@@ -9,6 +9,8 @@
     <string name="spoken_hint">Diğerleri bu dilleri kısaltma olarak görür ve sana nasıl yazacaklarını bilir. En fazla 6.</string>
     <string name="spoken_save_failed">Diller kaydedilemedi.</string>
     <string name="driver_speaks">Konuşuyor</string>
+    <string name="auth_age_confirm">En az 16 yaşındayım.</string>
+    <string name="auth_error_age">Traffic Jam 16 yaş ve üzeri içindir. Lütfen yaşını onayla.</string>
     <string name="common_retry">Tekrar dene</string>
     <string name="common_logout">Çıkış yap</string>
     <string name="auth_login">Giriş yap</string>

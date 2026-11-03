@@ -9,6 +9,8 @@
     <string name="spoken_hint">Anderen zien deze talen als korte codes en weten hoe ze je kunnen schrijven. Maximaal 6.</string>
     <string name="spoken_save_failed">De talen konden niet worden opgeslagen.</string>
     <string name="driver_speaks">Spreekt</string>
+    <string name="auth_age_confirm">Ik ben minstens 16 jaar oud.</string>
+    <string name="auth_error_age">Traffic Jam is vanaf 16 jaar. Bevestig je leeftijd.</string>
     <string name="common_retry">Opnieuw proberen</string>
     <string name="common_logout">Uitloggen</string>
     <string name="auth_login">Inloggen</string>

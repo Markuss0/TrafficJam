@@ -983,7 +983,10 @@ function validateRegisterInput(value: unknown): RegisterInput {
   if (username.length < minUsernameLength() || username.length > 30) {
     throw new RequestError(400, "Username must contain between 3 and 30 characters");
   }
-  return { email, username, password };
+  if (body.ageConfirmed !== true) {
+    throw new RequestError(400, "ageConfirmed must be true (minimum age 16)");
+  }
+  return { email, username, password, ageConfirmed: true };
 }
 
 function validateLoginInput(value: unknown): LoginInput {

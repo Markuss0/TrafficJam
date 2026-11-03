@@ -9,6 +9,8 @@
     <string name="spoken_hint">Mások rövidítésként látják ezeket a nyelveket, és tudják, hogyan írjanak neked. Legfeljebb 6.</string>
     <string name="spoken_save_failed">A nyelveket nem sikerült menteni.</string>
     <string name="driver_speaks">Beszél</string>
+    <string name="auth_age_confirm">Legalább 16 éves vagyok.</string>
+    <string name="auth_error_age">A Traffic Jam 16 éves kortól használható. Erősítsd meg az életkorod.</string>
     <string name="common_retry">Újra</string>
     <string name="common_logout">Kijelentkezés</string>
     <string name="auth_login">Bejelentkezés</string>

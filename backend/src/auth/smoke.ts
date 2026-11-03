@@ -23,7 +23,8 @@ try {
     body: JSON.stringify({
       email: `smoke-${suffix}@example.invalid`,
       username: `smoke_${suffix}`,
-      password
+      password,
+      ageConfirmed: true
     })
   });
   assert.equal(registration.status, 201);
@@ -40,7 +41,8 @@ try {
     body: JSON.stringify({
       email: `smoke-${suffix}@example.invalid`,
       username: `other_${suffix}`,
-      password
+      password,
+      ageConfirmed: true
     })
   });
   assert.equal(duplicateEmail.status, 409);
@@ -52,7 +54,8 @@ try {
     body: JSON.stringify({
       email: `other-${suffix}@example.invalid`,
       username: `smoke_${suffix}`,
-      password
+      password,
+      ageConfirmed: true
     })
   });
   assert.equal(duplicateUsername.status, 409);
@@ -103,7 +106,8 @@ try {
     body: JSON.stringify({
       email: `nearby-${suffix}@example.invalid`,
       username: `nearby_${suffix}`,
-      password
+      password,
+      ageConfirmed: true
     })
   });
   assert.equal(otherRegistration.status, 201);

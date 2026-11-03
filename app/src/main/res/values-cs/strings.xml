@@ -9,6 +9,8 @@
     <string name="spoken_hint">Ostatní uvidí tyto jazyky jako zkratky a budou vědět, jak ti psát. Nejvýše 6.</string>
     <string name="spoken_save_failed">Jazyky se nepodařilo uložit.</string>
     <string name="driver_speaks">Mluví</string>
+    <string name="auth_age_confirm">Je mi nejméně 16 let.</string>
+    <string name="auth_error_age">Traffic Jam je od 16 let. Potvrď prosím svůj věk.</string>
     <string name="common_retry">Zkusit znovu</string>
     <string name="common_logout">Odhlásit se</string>
     <string name="auth_login">Přihlásit se</string>

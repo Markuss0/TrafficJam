@@ -15,6 +15,8 @@ module.exports = {
   auth_register: "Registrarse",
   auth_quick_start: "Empezar sin cuenta",
   auth_quick_hint: "Fase de prueba: crea automáticamente una cuenta de prueba. O inicia sesión abajo con tu correo:",
+  auth_age_confirm: "Tengo al menos 16 años.",
+  auth_error_age: "Traffic Jam es para mayores de 16 años. Confirma tu edad.",
   auth_email: "Correo electrónico",
   auth_username: "Nombre de usuario",
   auth_username_hint: "3–30 caracteres",

@@ -9,6 +9,8 @@
     <string name="spoken_hint">Os outros veem estes idiomas como códigos curtos e sabem como te escrever. No máximo 6.</string>
     <string name="spoken_save_failed">Não foi possível guardar os idiomas.</string>
     <string name="driver_speaks">Fala</string>
+    <string name="auth_age_confirm">Tenho pelo menos 16 anos.</string>
+    <string name="auth_error_age">O Traffic Jam é a partir dos 16 anos. Confirma a tua idade.</string>
     <string name="common_retry">Tentar novamente</string>
     <string name="common_logout">Terminar sessão</string>
     <string name="auth_login">Iniciar sessão</string>

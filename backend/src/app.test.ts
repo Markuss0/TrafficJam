@@ -394,7 +394,8 @@ test("POST /auth/register validates and forwards registration data", async () =>
     body: JSON.stringify({
       email: " Driver@Example.com ",
       username: " TestDriver ",
-      password: "a secure password"
+      password: "a secure password",
+      ageConfirmed: true
     })
   });
 
@@ -403,10 +404,22 @@ test("POST /auth/register validates and forwards registration data", async () =>
   assert.deepEqual(receivedRegistration, {
     email: "driver@example.com",
     username: "TestDriver",
-    password: "a secure password"
+    password: "a secure password",
+    ageConfirmed: true
   });
   const body = await response.json() as { accessToken: string };
   assert.equal(body.accessToken, "test-token");
+});
+
+test("POST /auth/register requires the age confirmation (16+)", async () => {
+  for (const ageConfirmed of [undefined, false, "true"]) {
+    const response = await fetch(`${baseUrl}/auth/register`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "young@example.com", username: "YoungDriver", password: "secure12", ageConfirmed })
+    });
+    assert.equal(response.status, 400);
+  }
 });
 
 test("POST /auth/register rejects short passwords", async () => {
@@ -416,7 +429,8 @@ test("POST /auth/register rejects short passwords", async () => {
     body: JSON.stringify({
       email: "driver@example.com",
       username: "TestDriver",
-      password: "short7!"
+      password: "short7!",
+      ageConfirmed: true
     })
   });
 
@@ -433,7 +447,8 @@ for (const field of ["email", "username"] as const) {
         body: JSON.stringify({
           email: "driver@example.com",
           username: "TestDriver",
-          password: "secure12"
+          password: "secure12",
+          ageConfirmed: true
         })
       });
 
@@ -453,7 +468,8 @@ test("auth rate limit responds with 429 and Retry-After", async () => {
       body: JSON.stringify({
         email: `driver${attempt}@example.com`,
         username: `Driver${attempt}`,
-        password: "secure12"
+        password: "secure12",
+        ageConfirmed: true
       })
     });
     assert.equal(response.status, 201);
@@ -465,7 +481,8 @@ test("auth rate limit responds with 429 and Retry-After", async () => {
     body: JSON.stringify({
       email: "blocked@example.com",
       username: "BlockedDriver",
-      password: "secure12"
+      password: "secure12",
+      ageConfirmed: true
     })
   });
   assert.equal(blocked.status, 429);

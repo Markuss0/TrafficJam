@@ -64,8 +64,8 @@ export class AuthService implements AuthOperations {
     try {
       await client.query("BEGIN");
       const userResult = await client.query<{ id: string; email: string }>(
-        `INSERT INTO users (email, password_hash)
-         VALUES ($1, $2)
+        `INSERT INTO users (email, password_hash, age_confirmed_at)
+         VALUES ($1, $2, now())
          RETURNING id, email`,
         [email, passwordHash]
       );

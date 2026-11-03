@@ -9,6 +9,8 @@
     <string name="spoken_hint">Los demás ven estos idiomas como códigos cortos y saben cómo escribirte. Como máximo 6.</string>
     <string name="spoken_save_failed">No se pudieron guardar los idiomas.</string>
     <string name="driver_speaks">Habla</string>
+    <string name="auth_age_confirm">Tengo al menos 16 años.</string>
+    <string name="auth_error_age">Traffic Jam es para mayores de 16 años. Confirma tu edad.</string>
     <string name="common_retry">Reintentar</string>
     <string name="common_logout">Cerrar sesión</string>
     <string name="auth_login">Iniciar sesión</string>

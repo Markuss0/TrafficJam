@@ -1,5 +1,11 @@
 // Login, registration, session check.
 module.exports = {
+  auth_age_confirm: {
+    de: "Ich bin mindestens 16 Jahre alt.", en: "I am at least 16 years old.", it: "Ho almeno 16 anni.", hu: "Legalább 16 éves vagyok.", sl: "Star sem najmanj 16 let.", hr: "Imam najmanje 16 godina.", cs: "Je mi nejméně 16 let.", pl: "Mam co najmniej 16 lat.", tr: "En az 16 yaşındayım."
+  },
+  auth_error_age: {
+    de: "Traffic Jam ist ab 16 Jahren. Bitte bestätige dein Alter.", en: "Traffic Jam is for ages 16 and up. Please confirm your age.", it: "Traffic Jam è dai 16 anni in su. Conferma la tua età.", hu: "A Traffic Jam 16 éves kortól használható. Erősítsd meg az életkorod.", sl: "Traffic Jam je od 16. leta naprej. Potrdi svojo starost.", hr: "Traffic Jam je od 16 godina. Potvrdi svoju dob.", cs: "Traffic Jam je od 16 let. Potvrď prosím svůj věk.", pl: "Traffic Jam jest od 16 lat. Potwierdź swój wiek.", tr: "Traffic Jam 16 yaş ve üzeri içindir. Lütfen yaşını onayla."
+  },
   common_retry: {
     de: "Erneut versuchen", en: "Try again", it: "Riprova", hu: "Újra", sl: "Poskusi znova", hr: "Pokušaj ponovno",
     cs: "Zkusit znovu", pl: "Spróbuj ponownie", tr: "Tekrar dene"

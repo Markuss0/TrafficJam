@@ -1,5 +1,8 @@
 package com.example.trafficjam.ui.auth
 
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import com.example.trafficjam.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
@@ -62,6 +65,7 @@ fun AuthScreen(
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
+    var ageConfirmed by rememberSaveable { mutableStateOf(false) }
     var isLoading by rememberSaveable { mutableStateOf(false) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -171,6 +175,20 @@ fun AuthScreen(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
         )
 
+        if (mode == AuthMode.REGISTER) {
+            // Minimum age 16 (privacy policy); required for new accounts, checked by the server too.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+                    .toggleable(value = ageConfirmed, role = Role.Checkbox, onValueChange = { ageConfirmed = it })
+            ) {
+                Checkbox(checked = ageConfirmed, onCheckedChange = null)
+                Text(stringResource(R.string.auth_age_confirm), modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+
         errorMessage?.let { message ->
             Text(
                 text = message,
@@ -181,7 +199,7 @@ fun AuthScreen(
 
         Button(
             onClick = {
-                val validationError = validate(mode, email, username, password)?.let(resources::getString)
+                val validationError = validate(mode, email, username, password, ageConfirmed)?.let(resources::getString)
                 if (validationError != null) {
                     errorMessage = validationError
                     return@Button
@@ -194,7 +212,7 @@ fun AuthScreen(
                             authRepository.login(LoginRequest(email.trim(), password))
                         } else {
                             authRepository.register(
-                                RegisterRequest(email.trim(), username.trim(), password)
+                                RegisterRequest(email.trim(), username.trim(), password, ageConfirmed = true)
                             )
                         }
                     } catch (error: Exception) {
@@ -256,7 +274,9 @@ private suspend fun registerQuickTestAccount(authRepository: AuthRepository) {
                 RegisterRequest(
                     email = "test-${id.take(12)}@trafficjam.test",
                     username = "Fahrer-${Random.nextInt(1_000, 10_000)}",
-                    password = id
+                    password = id,
+                    // Test phase only (debug builds): throwaway accounts of the testers.
+                    ageConfirmed = true
                 )
             )
             return
@@ -267,11 +287,12 @@ private suspend fun registerQuickTestAccount(authRepository: AuthRepository) {
 }
 
 /** The text resource of the first input problem, or null. */
-private fun validate(mode: AuthMode, email: String, username: String, password: String): Int? {
+private fun validate(mode: AuthMode, email: String, username: String, password: String, ageConfirmed: Boolean): Int? {
     if (email.isBlank() || !email.contains('@')) return R.string.auth_error_email_invalid
     if (mode == AuthMode.REGISTER && username.trim().length !in 3..30) return R.string.auth_error_username_length
     if (password.isBlank()) return R.string.auth_error_password_empty
     if (mode == AuthMode.REGISTER && password.length !in 8..128) return R.string.auth_error_password_length
+    if (mode == AuthMode.REGISTER && !ageConfirmed) return R.string.auth_error_age
     return null
 }
 
