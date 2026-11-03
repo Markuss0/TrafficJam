@@ -3,6 +3,7 @@ import { RetentionJob } from "./db/retention-job.js";
 import { JamLanesJob, JamLanesService } from "./jams/lanes.js";
 import { TestDataService } from "./admin/test-data.js";
 import { PoiService, PoiTileJob } from "./pois/service.js";
+import { RoadNameService } from "./places/names.js";
 import { AuthService } from "./auth/service.js";
 import { ChatService } from "./chat/service.js";
 import { GameService } from "./games/service.js";
@@ -48,6 +49,7 @@ const server = createApp({
   radio: radioService,
   moderation: moderationService,
   pois: poiService,
+  roadNames: new RoadNameService(pool, authService),
   testData: new TestDataService(pool, authService, moderationService.adminEmailList, voiceStore, reportPhotoStore),
   auth: authService, chat: chatService, games: gameService, jams: jamService, reports: trafficReportService,
   privacy: privacyService

@@ -127,6 +127,10 @@
     <string name="poi_truck_parking">Parking TIR</string>
     <string name="poi_fuel">Stacja paliw</string>
     <string name="poi_source">Dane: © współtwórcy OpenStreetMap</string>
+    <string name="jam_name_road">Korek na %1$s</string>
+    <string name="jam_place_road">na %1$s</string>
+    <string name="filter_traffic">Ruch drogowy (Google)</string>
+    <string name="traffic_source">Dane o ruchu: Google</string>
     <string name="filter_online">Tylko online</string>
     <string name="filter_reports">Zgłoszenia</string>
     <string name="filter_stationary">W korku</string>

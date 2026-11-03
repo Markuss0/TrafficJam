@@ -15,6 +15,9 @@ export interface JamGroupSummary {
   averageSpeedKmh: number;
   /** Estimates (see estimates.ts): lanes (2 when unknown), all cars, minutes to the end, trend. */
   lanes: number;
+  /** From OpenStreetMap: road number or name ("A2") and the nearest town; null while unknown. */
+  road: string | null;
+  placeName: string | null;
   estimatedCars: number;
   minutesToEnd: number;
   trend: JamTrend;

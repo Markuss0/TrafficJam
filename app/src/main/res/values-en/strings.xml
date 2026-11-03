@@ -125,6 +125,10 @@
     <string name="poi_truck_parking">Truck parking</string>
     <string name="poi_fuel">Fuel station</string>
     <string name="poi_source">Data: © OpenStreetMap contributors</string>
+    <string name="jam_name_road">Jam on %1$s</string>
+    <string name="jam_place_road">on %1$s</string>
+    <string name="filter_traffic">Traffic (Google)</string>
+    <string name="traffic_source">Traffic data: Google</string>
     <string name="filter_online">Online only</string>
     <string name="filter_reports">Reports</string>
     <string name="filter_stationary">In a jam</string>

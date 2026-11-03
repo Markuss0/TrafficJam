@@ -42,6 +42,8 @@ interface GroupRow {
   length_meters: number;
   average_speed_kmh: number;
   lanes: number | null;
+  road: string | null;
+  place_name: string | null;
   trend_length_meters: number | null;
   started_at: Date;
   below_threshold_since: Date | null;
@@ -69,7 +71,7 @@ const GROUP_SELECT = `
   SELECT g.id, g.name,
          ST_Y(g.center::geometry)::float8 AS center_latitude,
          ST_X(g.center::geometry)::float8 AS center_longitude,
-         g.path, g.member_count, g.length_meters, g.average_speed_kmh::float8 AS average_speed_kmh, g.lanes, g.trend_length_meters, g.started_at, g.below_threshold_since,
+         g.path, g.member_count, g.length_meters, g.average_speed_kmh::float8 AS average_speed_kmh, g.lanes, g.road, g.place_name, g.trend_length_meters, g.started_at, g.below_threshold_since,
          (round(ST_Distance(g.center, own.position) / 100) * 100)::int AS distance_meters,
          CASE WHEN me.user_id IS NULL THEN 'none' WHEN me.left_at IS NULL THEN 'member' ELSE 'left' END AS membership,
          CASE WHEN me.user_id IS NULL OR me.left_at IS NOT NULL THEN 0 ELSE (
@@ -467,6 +469,8 @@ function toSummary(row: GroupRow, closeAfterHours: number): JamGroupSummary {
     lengthMeters: row.length_meters,
     averageSpeedKmh: Math.round(row.average_speed_kmh),
     ...estimate,
+    road: row.road,
+    placeName: row.place_name,
     startedAt: row.started_at.toISOString(),
     closesAt: jamGroupClosesAt(row.below_threshold_since, closeAfterHours)?.toISOString() ?? null,
     distanceMeters: row.distance_meters,

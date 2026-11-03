@@ -126,6 +126,10 @@
     <string name="poi_truck_parking">Parcare TIR</string>
     <string name="poi_fuel">Benzinărie</string>
     <string name="poi_source">Date: © contribuitorii OpenStreetMap</string>
+    <string name="jam_name_road">Ambuteiaj pe %1$s</string>
+    <string name="jam_place_road">pe %1$s</string>
+    <string name="filter_traffic">Trafic (Google)</string>
+    <string name="traffic_source">Date de trafic: Google</string>
     <string name="filter_online">Doar online</string>
     <string name="filter_reports">Raportări</string>
     <string name="filter_stationary">În ambuteiaj</string>

@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { TestDataService } from "./admin/test-data.js";
 import type { PoiService } from "./pois/service.js";
+import type { RoadNameService } from "./places/names.js";
 import {
   type AuthOperations,
   type LoginInput,
@@ -88,6 +89,7 @@ export interface AppDependencies {
   moderation?: ModerationService;
   testData?: TestDataService;
   pois?: PoiService;
+  roadNames?: RoadNameService;
   rateLimiter?: AuthRateLimiter;
   messagingLimiter?: MessagingRateLimiter;
 }
@@ -214,6 +216,12 @@ async function routeRequest(
     const token = requireAccessToken(request);
     const user = await requireAuthService(dependencies).getProfile(token);
     sendJson(response, 200, { user: await withAdminFlag(dependencies, user) }, true);
+    return;
+  }
+
+  if (request.url === "/me/road" && request.method === "GET") {
+    if (!dependencies.roadNames) throw new RequestError(503, "Road names are not available");
+    sendJson(response, 200, { road: await dependencies.roadNames.ownRoad(requireAccessToken(request)) }, true);
     return;
   }
 

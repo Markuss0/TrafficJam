@@ -259,6 +259,11 @@ internal fun MainShell(
             snackbarHostState.showSnackbar(moderationNoticeText(resources, notice.step, notice.mutedUntil))
         }
     }
+    var ownRoad by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(showRadio) {
+        // Road for the trucker channel, looked up by the server in OpenStreetMap (no geocoder on the phone).
+        if (showRadio) runCatching { authRepository.getOwnRoad() }.onSuccess { ownRoad = it }
+    }
     LaunchedEffect(showRadio) {
         // While the radio panel is open, keep the listener numbers fresh.
         while (showRadio) {
@@ -553,6 +558,7 @@ internal fun MainShell(
         if (showRadio) {
             RadioSheet(
                 status = radioStatus,
+                road = ownRoad,
                 activeChannels = activeRadioChannels,
                 recentSenders = recentRadioSenders,
                 sending = radioSending,

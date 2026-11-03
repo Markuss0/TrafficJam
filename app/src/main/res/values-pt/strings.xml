@@ -125,6 +125,10 @@
     <string name="poi_truck_parking">Parque para camiões</string>
     <string name="poi_fuel">Posto de combustível</string>
     <string name="poi_source">Dados: © contribuidores do OpenStreetMap</string>
+    <string name="jam_name_road">Fila na %1$s</string>
+    <string name="jam_place_road">na %1$s</string>
+    <string name="filter_traffic">Trânsito (Google)</string>
+    <string name="traffic_source">Dados de trânsito: Google</string>
     <string name="filter_online">Só online</string>
     <string name="filter_reports">Ocorrências</string>
     <string name="filter_stationary">Na fila</string>

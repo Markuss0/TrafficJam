@@ -27,3 +27,6 @@ enum class PoiType(val apiValue: String, @StringRes val labelRes: Int, val emoji
         fun fromApiValue(value: String?): PoiType = entries.firstOrNull { it.apiValue == value } ?: REST_AREA
     }
 }
+
+/** Road at the own position (OpenStreetMap), null when unknown. */
+data class RoadResponse(val road: String?)

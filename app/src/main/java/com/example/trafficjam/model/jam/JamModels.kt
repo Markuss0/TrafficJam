@@ -14,6 +14,9 @@ data class JamGroup(
     val averageSpeedKmh: Int,
     /** Server estimates (always shown with "ca."): lanes, all cars, minutes to the end, trend. */
     val lanes: Int = 2,
+    /** From OpenStreetMap on the server: road number or name ("A2") and nearest town; null while unknown. */
+    val road: String? = null,
+    val placeName: String? = null,
     val estimatedCars: Int = 0,
     val minutesToEnd: Int = 0,
     /** "growing", "shrinking" or "steady". */

@@ -379,6 +379,8 @@ internal fun FilterSheet(
     onToggleRestAreas: () -> Unit,
     onToggleTruckParking: () -> Unit,
     onToggleFuel: () -> Unit,
+    showTraffic: Boolean,
+    onToggleTraffic: () -> Unit,
     radiusKm: Float,
     onlineCount: Int,
     offlineCount: Int,
@@ -417,6 +419,8 @@ internal fun FilterSheet(
                 MapChip("⛽ " + stringResource(R.string.filter_fuel), showFuel, onToggleFuel)
             }
             Text(stringResource(R.string.poi_source), color = colors.muted, style = MaterialTheme.typography.bodySmall)
+            MapChip("🚦 " + stringResource(R.string.filter_traffic), showTraffic, onToggleTraffic)
+            Text(stringResource(R.string.traffic_source), color = colors.muted, style = MaterialTheme.typography.bodySmall)
             RadiusCard(
                 radiusKm = radiusKm,
                 onlineCount = onlineCount,

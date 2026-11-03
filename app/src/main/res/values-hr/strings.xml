@@ -126,6 +126,10 @@
     <string name="poi_truck_parking">Parkiralište za kamione</string>
     <string name="poi_fuel">Benzinska postaja</string>
     <string name="poi_source">Podaci: © OpenStreetMap suradnici</string>
+    <string name="jam_name_road">Gužva na %1$s</string>
+    <string name="jam_place_road">na %1$s</string>
+    <string name="filter_traffic">Promet (Google)</string>
+    <string name="traffic_source">Podaci o prometu: Google</string>
     <string name="filter_online">Samo na mreži</string>
     <string name="filter_reports">Prijave</string>
     <string name="filter_stationary">U gužvi</string>

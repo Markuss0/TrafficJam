@@ -127,6 +127,10 @@
     <string name="poi_truck_parking">Parkirišče za tovornjake</string>
     <string name="poi_fuel">Bencinska črpalka</string>
     <string name="poi_source">Podatki: © sodelavci OpenStreetMap</string>
+    <string name="jam_name_road">Zastoj na %1$s</string>
+    <string name="jam_place_road">na %1$s</string>
+    <string name="filter_traffic">Promet (Google)</string>
+    <string name="traffic_source">Prometni podatki: Google</string>
     <string name="filter_online">Samo na spletu</string>
     <string name="filter_reports">Prijave</string>
     <string name="filter_stationary">V zastoju</string>

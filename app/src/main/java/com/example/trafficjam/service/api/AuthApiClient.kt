@@ -108,6 +108,7 @@ interface AuthRemoteDataSource {
     suspend fun endGame(accessToken: String, gameId: String): Game
     suspend fun getTrafficReports(accessToken: String): List<TrafficReport>
     suspend fun getPois(accessToken: String): List<com.example.trafficjam.model.poi.Poi>
+    suspend fun getOwnRoad(accessToken: String): String?
     suspend fun createTrafficReport(
         accessToken: String,
         type: TrafficReportType,
@@ -348,6 +349,8 @@ class AuthApiClient private constructor(
         api.gameAction(authorizationHeader(accessToken), gameId, "end").requireGame()
 
     override suspend fun getPois(accessToken: String) = api.getPois(authorizationHeader(accessToken)).pois
+
+    override suspend fun getOwnRoad(accessToken: String) = api.getOwnRoad(authorizationHeader(accessToken)).road
 
     override suspend fun getTrafficReports(accessToken: String): List<TrafficReport> =
         api.getTrafficReports(authorizationHeader(accessToken)).reports

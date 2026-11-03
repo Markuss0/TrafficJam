@@ -169,6 +169,7 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
     override suspend fun endGame(accessToken: String, gameId: String) =
         throw UnsupportedOperationException()
     override suspend fun getPois(accessToken: String) = throw UnsupportedOperationException()
+    override suspend fun getOwnRoad(accessToken: String): String? = throw UnsupportedOperationException()
     override suspend fun getTrafficReports(accessToken: String) =
         emptyList<com.example.trafficjam.model.report.TrafficReport>()
     override suspend fun createTrafficReport(

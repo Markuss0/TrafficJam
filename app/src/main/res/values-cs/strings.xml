@@ -127,6 +127,10 @@
     <string name="poi_truck_parking">Parkoviště pro kamiony</string>
     <string name="poi_fuel">Čerpací stanice</string>
     <string name="poi_source">Data: © přispěvatelé OpenStreetMap</string>
+    <string name="jam_name_road">Kolona na %1$s</string>
+    <string name="jam_place_road">na %1$s</string>
+    <string name="filter_traffic">Doprava (Google)</string>
+    <string name="traffic_source">Dopravní data: Google</string>
     <string name="filter_online">Jen online</string>
     <string name="filter_reports">Hlášení</string>
     <string name="filter_stationary">V koloně</string>

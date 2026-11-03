@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { namesFromOverpass, namesQuery, type PlaceNames } from "../places/names.js";
 
 /**
  * Lanes of the road a jam is on, from OpenStreetMap via the public Overpass API (no key).
@@ -6,7 +7,8 @@ import type { Pool } from "pg";
  * and the requests name this app in the User-Agent. Data © OpenStreetMap contributors (ODbL);
  * the app names the source where the estimate is shown.
  */
-export const OVERPASS_URL = process.env.OVERPASS_URL?.trim() || "https://overpass-api.de/api/interpreter";
+export { OVERPASS_URL } from "../places/overpass.js";
+import { OVERPASS_URL } from "../places/overpass.js";
 const USER_AGENT = "TrafficJam-Backend/1.0 (jam size estimate, one request per minute at most)";
 const LOOKUP_INTERVAL_MILLISECONDS = 60_000;
 /** Unknown lanes are asked again after this time (e.g. the jam moved onto another road). */
@@ -77,21 +79,28 @@ export class JamLanesService {
     if (!group) return false;
 
     let lanes: number | null = null;
+    let names: PlaceNames = { road: null, place: null };
     try {
+      // One request for lanes, road name ("A2") and the nearest town – instead of the phone's geocoder.
       const response = await this.fetchFn(this.url, {
         method: "POST",
         headers: { "User-Agent": USER_AGENT, "Content-Type": "application/x-www-form-urlencoded" },
-        body: `data=${encodeURIComponent(overpassQuery(group.latitude, group.longitude))}`,
+        body: `data=${encodeURIComponent(namesQuery(group.latitude, group.longitude, 60))}`,
         // The public server can take half a minute when busy.
         signal: AbortSignal.timeout(60_000)
       });
       if (!response.ok) throw new Error("Overpass answered with an error");
-      lanes = lanesFromOverpass((await response.json()) as { elements?: OverpassWay[] });
+      const answer = (await response.json()) as { elements?: Array<OverpassWay & { type: string; lat?: number; lon?: number }> };
+      lanes = lanesFromOverpass(answer);
+      names = namesFromOverpass(answer, group.latitude, group.longitude);
     } catch (error) {
       // Busy or offline: marked as checked, asked again after the retry time.
       console.warn("Lane lookup (OpenStreetMap) failed:", error instanceof Error ? error.message : error);
     }
-    await this.pool.query("UPDATE jam_groups SET lanes = $2, lanes_checked_at = now() WHERE id = $1", [group.id, lanes]);
+    await this.pool.query(
+      "UPDATE jam_groups SET lanes = $2, road = $3, place_name = $4, lanes_checked_at = now() WHERE id = $1",
+      [group.id, lanes, names.road, names.place]
+    );
     return true;
   }
 }

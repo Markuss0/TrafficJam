@@ -125,6 +125,10 @@
     <string name="poi_truck_parking">Tır otoparkı</string>
     <string name="poi_fuel">Benzin istasyonu</string>
     <string name="poi_source">Veriler: © OpenStreetMap katkıcıları</string>
+    <string name="jam_name_road">%1$s üzerinde trafik</string>
+    <string name="jam_place_road">%1$s üzerinde</string>
+    <string name="filter_traffic">Trafik durumu (Google)</string>
+    <string name="traffic_source">Trafik verileri: Google</string>
     <string name="filter_online">Sadece çevrimiçi</string>
     <string name="filter_reports">Bildirimler</string>
     <string name="filter_stationary">Trafikte</string>

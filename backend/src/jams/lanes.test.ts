@@ -45,12 +45,12 @@ test("one group per run: stores the lanes, names the app, stores null on errors"
     return { ok: true, json: async () => ({ elements: [{ tags: { highway: "motorway", lanes: "3" } }] }) };
   });
   assert.equal(await service.fillNextGroup(), true);
-  assert.deepEqual(pool.updates, [["g1", 3]]);
+  assert.deepEqual(pool.updates, [["g1", 3, null, null]]);
   assert.match(headers["User-Agent"]!, /TrafficJam/);
 
   const failing = new JamLanesService(pool as never, async () => { throw new Error("offline"); });
   await failing.fillNextGroup();
-  assert.deepEqual(pool.updates[1], ["g1", null]);
+  assert.deepEqual(pool.updates[1], ["g1", null, null, null]);
 
   assert.equal(await new JamLanesService(fakePool(null) as never, async () => { throw new Error("unused"); }).fillNextGroup(), false);
 });

@@ -60,6 +60,8 @@ import com.example.trafficjam.ui.theme.TrafficJamTheme
 @Composable
 fun RadioSheet(
     status: RadioStatus?,
+    /** Road at the own position from OpenStreetMap (server), for the "Trucker <road>" channel; null when unknown. */
+    road: String?,
     activeChannels: List<ActiveRadioChannel>,
     recentSenders: List<ChatUser>,
     sending: Boolean,
@@ -166,7 +168,6 @@ fun RadioSheet(
                 }
             }
 
-            val road = rememberCurrentRoad()
             val truckerName = truckerChannelName(stringResource(R.string.radio_trucker_word), road)
             Text(stringResource(R.string.radio_trucker_suggestions), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 10.dp))
             ChannelChip(
@@ -316,28 +317,3 @@ fun GroupRadioBar(groupId: String, sending: Boolean, onTransmit: (VoiceRecording
     }
 }
 
-/** Road the phone is on (from the last known position and the phone's geocoder), null while unknown. */
-@Composable
-private fun rememberCurrentRoad(): String? {
-    val context = LocalContext.current
-    var road by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
-        road = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { lookUpCurrentRoad(context) }
-    }
-    return road
-}
-
-@Suppress("DEPRECATION", "MissingPermission")
-private fun lookUpCurrentRoad(context: android.content.Context): String? = runCatching {
-    val granted = androidx.core.content.ContextCompat.checkSelfPermission(
-        context, android.Manifest.permission.ACCESS_COARSE_LOCATION
-    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-    if (!granted || !android.location.Geocoder.isPresent()) return@runCatching null
-    val manager = context.getSystemService(android.location.LocationManager::class.java)
-    val location = manager.getProviders(true)
-        .mapNotNull { manager.getLastKnownLocation(it) }
-        .maxByOrNull { it.time } ?: return@runCatching null
-    android.location.Geocoder(context, java.util.Locale.getDefault())
-        .getFromLocation(location.latitude, location.longitude, 1)
-        ?.firstOrNull()?.thoroughfare
-}.getOrNull()

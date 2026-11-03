@@ -211,6 +211,9 @@ fun MapScreen(
     var showRestAreas by rememberSaveable { mutableStateOf(true) }
     var showTruckParking by rememberSaveable { mutableStateOf(true) }
     var showFuel by rememberSaveable { mutableStateOf(false) }
+    // Google's traffic layer on the Google map (default off); the choice is kept on the phone.
+    val mapPrefs = remember(context) { context.getSharedPreferences("trafficjam_map", Context.MODE_PRIVATE) }
+    var showTraffic by remember { mutableStateOf(mapPrefs.getBoolean("traffic", false)) }
     var selectedPoiId by rememberSaveable { mutableStateOf<String?>(null) }
     var drivingLockShown by remember { mutableStateOf(false) }
     var abuseCandidate by remember { mutableStateOf<TrafficReport?>(null) }
@@ -575,7 +578,7 @@ fun MapScreen(
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,
-            properties = MapProperties(isMyLocationEnabled = false, mapStyleOptions = mapStyle),
+            properties = MapProperties(isMyLocationEnabled = false, mapStyleOptions = mapStyle, isTrafficEnabled = showTraffic),
             uiSettings = MapUiSettings(
                 myLocationButtonEnabled = false,
                 zoomControlsEnabled = false,
@@ -1066,6 +1069,11 @@ fun MapScreen(
             onToggleRestAreas = { showRestAreas = !showRestAreas },
             onToggleTruckParking = { showTruckParking = !showTruckParking },
             onToggleFuel = { showFuel = !showFuel },
+            showTraffic = showTraffic,
+            onToggleTraffic = {
+                showTraffic = !showTraffic
+                mapPrefs.edit().putBoolean("traffic", showTraffic).apply()
+            },
             radiusKm = radiusKm,
             onlineCount = allDrivers.count { it.online },
             offlineCount = allDrivers.count { !it.online },

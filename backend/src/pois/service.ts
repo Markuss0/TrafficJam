@@ -1,6 +1,6 @@
 import type { Pool } from "pg";
 import type { AuthOperations } from "../auth/types.js";
-import { OVERPASS_URL } from "../jams/lanes.js";
+import { OVERPASS_URL } from "../places/overpass.js";
 
 /**
  * Rest areas, service areas, truck parking and fuel stations from OpenStreetMap (Overpass API,

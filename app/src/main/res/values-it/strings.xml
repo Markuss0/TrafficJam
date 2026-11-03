@@ -125,6 +125,10 @@
     <string name="poi_truck_parking">Parcheggio camion</string>
     <string name="poi_fuel">Distributore</string>
     <string name="poi_source">Dati: © collaboratori di OpenStreetMap</string>
+    <string name="jam_name_road">Coda su %1$s</string>
+    <string name="jam_place_road">su %1$s</string>
+    <string name="filter_traffic">Traffico (Google)</string>
+    <string name="traffic_source">Dati sul traffico: Google</string>
     <string name="filter_online">Solo online</string>
     <string name="filter_reports">Segnalazioni</string>
     <string name="filter_stationary">In coda</string>

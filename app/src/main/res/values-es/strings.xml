@@ -125,6 +125,10 @@
     <string name="poi_truck_parking">Aparcamiento de camiones</string>
     <string name="poi_fuel">Gasolinera</string>
     <string name="poi_source">Datos: © colaboradores de OpenStreetMap</string>
+    <string name="jam_name_road">Atasco en %1$s</string>
+    <string name="jam_place_road">en %1$s</string>
+    <string name="filter_traffic">Tráfico (Google)</string>
+    <string name="traffic_source">Datos de tráfico: Google</string>
     <string name="filter_online">Solo en línea</string>
     <string name="filter_reports">Avisos</string>
     <string name="filter_stationary">En atasco</string>

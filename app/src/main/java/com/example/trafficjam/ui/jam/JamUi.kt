@@ -3,8 +3,6 @@ package com.example.trafficjam.ui.jam
 import com.example.trafficjam.R
 import androidx.compose.ui.res.stringResource
 import android.content.res.Resources
-import android.content.Context
-import android.location.Geocoder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,38 +40,23 @@ import com.example.trafficjam.ui.components.Avatar
 import com.example.trafficjam.ui.components.formatDistance
 import com.example.trafficjam.ui.theme.OverpassMono
 import com.example.trafficjam.ui.theme.TrafficJamTheme
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-/** Road (may be null) and place of a jam from the phone's geocoder. */
+/** Road (may be null) and place of a jam; the server looks them up in OpenStreetMap. */
 private data class JamPlace(val road: String?, val place: String)
 
-private val placeNames = HashMap<String, JamPlace>()
+/** No coordinates go to the phone's geocoder (Google) any more; null while the server has no place yet. */
+private fun jamPlaceData(group: JamGroup): JamPlace? =
+    group.placeName?.let { JamPlace(group.road, it) }
 
-@Composable
-private fun rememberJamPlaceData(group: JamGroup): JamPlace? {
-    val context = LocalContext.current
-    val key = "${group.centerLatitude},${group.centerLongitude}"
-    var found by remember(key) { mutableStateOf(placeNames[key]) }
-    LaunchedEffect(key) {
-        if (placeNames.containsKey(key)) return@LaunchedEffect
-        lookUpPlace(context, group.centerLatitude, group.centerLongitude)?.let {
-            placeNames[key] = it
-            found = it
-        }
-    }
-    return found
-}
-
-/** Jam name with the place from the phone's geocoder, e.g. "Stau auf A2 bei Gleisdorf". */
+/** Jam name with road and place from OpenStreetMap, e.g. "Stau auf A2 bei Gleisdorf". */
 @Composable
 fun rememberJamName(group: JamGroup): String {
-    val place = rememberJamPlaceData(group) ?: return stringResource(R.string.jam_name_generic)
+    val place = jamPlaceData(group) ?: return group.road?.let { stringResource(R.string.jam_name_road, it) }
+        ?: stringResource(R.string.jam_name_generic)
     return if (place.road != null) stringResource(R.string.jam_name_road_place, place.road, place.place)
     else stringResource(R.string.jam_name_place, place.place)
 }
@@ -82,22 +64,11 @@ fun rememberJamName(group: JamGroup): String {
 /** Only the place part, e.g. "auf A2 bei Gleisdorf" (empty while unknown). */
 @Composable
 fun rememberJamPlace(group: JamGroup): String {
-    val place = rememberJamPlaceData(group) ?: return ""
+    val place = jamPlaceData(group) ?: return group.road?.let { stringResource(R.string.jam_place_road, it) } ?: ""
     return if (place.road != null) stringResource(R.string.jam_place_road_place, place.road, place.place)
     else stringResource(R.string.jam_place_place, place.place)
 }
 
-@Suppress("DEPRECATION")
-private suspend fun lookUpPlace(context: Context, latitude: Double, longitude: Double): JamPlace? =
-    withContext(Dispatchers.IO) {
-        runCatching {
-            if (!Geocoder.isPresent()) return@runCatching null
-            val address = Geocoder(context, Locale.getDefault()).getFromLocation(latitude, longitude, 1)?.firstOrNull()
-                ?: return@runCatching null
-            val place = address.locality ?: address.subAdminArea ?: return@runCatching null
-            JamPlace(address.thoroughfare, place)
-        }.getOrNull()
-    }
 
 fun minutesSince(isoTime: String, nowMillis: Long = System.currentTimeMillis()): Long =
     runCatching { Duration.between(Instant.parse(isoTime), Instant.ofEpochMilli(nowMillis)).toMinutes() }

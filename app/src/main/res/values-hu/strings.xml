@@ -125,6 +125,10 @@
     <string name="poi_truck_parking">Kamionparkoló</string>
     <string name="poi_fuel">Benzinkút</string>
     <string name="poi_source">Adatok: © OpenStreetMap közreműködők</string>
+    <string name="jam_name_road">Dugó: %1$s</string>
+    <string name="jam_place_road">%1$s</string>
+    <string name="filter_traffic">Forgalom (Google)</string>
+    <string name="traffic_source">Forgalmi adatok: Google</string>
     <string name="filter_online">Csak online</string>
     <string name="filter_reports">Bejelentések</string>
     <string name="filter_stationary">Dugóban</string>

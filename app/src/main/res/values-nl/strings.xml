@@ -125,6 +125,10 @@
     <string name="poi_truck_parking">Vrachtwagenparking</string>
     <string name="poi_fuel">Tankstation</string>
     <string name="poi_source">Gegevens: © OpenStreetMap-bijdragers</string>
+    <string name="jam_name_road">File op %1$s</string>
+    <string name="jam_place_road">op %1$s</string>
+    <string name="filter_traffic">Verkeer (Google)</string>
+    <string name="traffic_source">Verkeersgegevens: Google</string>
     <string name="filter_online">Alleen online</string>
     <string name="filter_reports">Meldingen</string>
     <string name="filter_stationary">In de file</string>
