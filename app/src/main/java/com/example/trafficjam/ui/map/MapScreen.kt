@@ -1,7 +1,5 @@
 package com.example.trafficjam.ui.map
 
-import com.example.trafficjam.ui.report.reportErrorMessage
-import com.example.trafficjam.model.radio.radioChannelLabel
 import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.app.Activity
@@ -154,10 +152,6 @@ fun MapScreen(
     onCreateReport: (suspend (TrafficReportType, String?, GeoPosition?) -> TrafficReport)? = null,
     onOpenRadio: (() -> Unit)? = null,
     radioOn: Boolean = false,
-    /** Own radio channel and sending, for the big talk button in the driving view. */
-    radioChannel: String? = null,
-    radioSending: Boolean = false,
-    onTransmitRadio: ((com.example.trafficjam.service.voice.VoiceRecording) -> Unit)? = null,
     onUploadReportPhoto: (suspend (String, ByteArray) -> Unit)? = null,
     onLoadReportPhoto: (suspend (String) -> ByteArray)? = null,
     onVoteReport: (suspend (String, Boolean) -> Unit)? = null,
@@ -228,9 +222,6 @@ fun MapScreen(
     }
     // Reporting and voting follow the same rule as typing in chats.
     val canInteract = ChatInputPolicy.canType(passengerMode, lastDrivingAtMillis, nowMillis)
-    // Driving view while the phone detects driving (not as a passenger): only big buttons.
-    val drivingView = !canInteract
-    var quickReporting by remember { mutableStateOf(false) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted -> if (granted) onStartDriving?.invoke() }
@@ -761,7 +752,7 @@ fun MapScreen(
         }
 
         val onlineCount = allDrivers.count { it.online }
-        if (!drivingView) Column(
+        Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .fillMaxWidth()
@@ -887,7 +878,7 @@ fun MapScreen(
             )
         }
 
-        if (!placingReport && !drivingView) Column(
+        if (!placingReport) Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -983,70 +974,6 @@ fun MapScreen(
                 onToggleOnline = toggleOnline
             )
         }
-
-        if (drivingView && !placingReport) {
-            val aheadJam = jamGroups.firstOrNull { it.isMember }
-                ?: jamGroups.minByOrNull { it.distanceMeters ?: Int.MAX_VALUE }
-            DrivingTopCard(
-                ahead = aheadJam?.let { stringResource(R.string.map_jam_pill, rememberJamName(it), it.memberCount) }
-                    ?: stringResource(R.string.map_free_ride),
-                aheadDistance = aheadJam?.let { jam ->
-                    if (jam.isMember) stringResource(R.string.map_in_jam)
-                    else jam.distanceMeters?.let { stringResource(R.string.driving_ahead_in, formatDistance(it)) }
-                },
-                radioLabel = radioChannel?.let { radioChannelLabel(resources, it) },
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
-            )
-            Column(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(contentPadding)
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
-            ) {
-                SnackbarHost(hostState = snackbarHostState)
-                // Test builds: the simulated drive can be stopped here (its controls are hidden).
-                if (BuildConfig.DEBUG && debugModeEnabled) {
-                    SmallMapButton(label = "GPS-Test aus", onClick = {
-                        debugRunning = false
-                        debugModeEnabled = false
-                    })
-                }
-                DrivingControls(
-                    radioOn = radioOn,
-                    radioSending = radioSending,
-                    onTransmit = onTransmitRadio,
-                    onOpenRadio = onOpenRadio,
-                    onReport = if (onCreateReport != null) ({ quickReporting = true }) else null,
-                    online = drivingModeActive,
-                    onToggleOnline = toggleOnline
-                )
-            }
-        }
-    }
-
-    if (quickReporting && onCreateReport != null) {
-        QuickReportSheet(
-            onSend = { type ->
-                quickReporting = false
-                coroutineScope.launch {
-                    val message = try {
-                        onCreateReport(type, null, null)
-                        resources.getString(R.string.report_sent, resources.getString(type.labelRes))
-                    } catch (error: kotlinx.coroutines.CancellationException) {
-                        throw error
-                    } catch (error: Exception) {
-                        resources.getString(reportErrorMessage(error))
-                    }
-                    snackbarHostState.showSnackbar(message)
-                }
-            },
-            onDismiss = { quickReporting = false }
-        )
     }
 
     pois.firstOrNull { it.id == selectedPoiId }?.let { poi ->
