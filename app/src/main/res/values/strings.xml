@@ -272,6 +272,13 @@
     <string name="hangman_wrong">Fehler: %1$d von %2$d</string>
     <string name="hangman_own_word">Dein Wort: %1$s</string>
     <string name="hangman_word_was">Das Wort war: %1$s</string>
+    <string name="game_word_chain">Wörter-Kette</string>
+    <string name="game_word_chain_tagline">Beginne mit dem letzten Buchstaben</string>
+    <string name="word_chain_first">Beginne mit einem beliebigen Wort.</string>
+    <string name="word_chain_next">Das nächste Wort beginnt mit %1$s.</string>
+    <string name="word_chain_rules">%1$d Sekunden pro Wort. Wer zu spät ist, verliert.</string>
+    <string name="word_chain_play">Wort spielen</string>
+    <string name="word_chain_rejected">Dieses Wort passt nicht: falscher Anfangsbuchstabe, schon gespielt oder nicht erlaubt.</string>
     <string name="game_tic_tac_toe">Tic-Tac-Toe</string>
     <string name="game_tic_tac_toe_tagline">Drei in einer Reihe</string>
     <string name="game_connect_four">Vier gewinnt</string>

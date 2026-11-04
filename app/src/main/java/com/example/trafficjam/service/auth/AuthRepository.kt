@@ -147,6 +147,12 @@ class AuthRepository(
     suspend fun makeGameMove(gameId: String, move: Int): Game =
         withStoredToken { token -> remote.makeGameMove(token, gameId, move) }
 
+    suspend fun playGameWord(gameId: String, word: String): Game =
+        withStoredToken { token -> remote.playGameWord(token, gameId, word) }
+
+    suspend fun claimGameTimeout(gameId: String): Game =
+        withStoredToken { token -> remote.claimGameTimeout(token, gameId) }
+
     suspend fun getGameWord(gameId: String): String? =
         withStoredToken { token -> remote.getGameWord(token, gameId) }
 

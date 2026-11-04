@@ -271,6 +271,13 @@
     <string name="hangman_wrong">Hata: %1$d / %2$d</string>
     <string name="hangman_own_word">Kelimen: %1$s</string>
     <string name="hangman_word_was">Kelime şuydu: %1$s</string>
+    <string name="game_word_chain">Kelime zinciri</string>
+    <string name="game_word_chain_tagline">Son harfle başla</string>
+    <string name="word_chain_first">Herhangi bir kelimeyle başla.</string>
+    <string name="word_chain_next">Sonraki kelime %1$s ile başlar.</string>
+    <string name="word_chain_rules">Kelime başına %1$d saniye. Geç kalan kaybeder.</string>
+    <string name="word_chain_play">Kelimeyi oyna</string>
+    <string name="word_chain_rejected">Bu kelime uymuyor: yanlış ilk harf, daha önce oynandı veya izin verilmiyor.</string>
     <string name="game_tic_tac_toe">XOX</string>
     <string name="game_tic_tac_toe_tagline">Üçü bir sırada</string>
     <string name="game_connect_four">Dört bağla</string>

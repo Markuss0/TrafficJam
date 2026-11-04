@@ -108,6 +108,8 @@ interface AuthRemoteDataSource {
     suspend fun endGame(accessToken: String, gameId: String): Game
     suspend fun getGameShips(accessToken: String, gameId: String): List<Int>
     suspend fun getGameWord(accessToken: String, gameId: String): String?
+    suspend fun playGameWord(accessToken: String, gameId: String, word: String): Game
+    suspend fun claimGameTimeout(accessToken: String, gameId: String): Game
     suspend fun getTrafficReports(accessToken: String): List<TrafficReport>
     suspend fun getPois(accessToken: String): List<com.example.trafficjam.model.poi.Poi>
     suspend fun getOwnRoad(accessToken: String): String?
@@ -346,6 +348,12 @@ class AuthApiClient private constructor(
 
     override suspend fun makeGameMove(accessToken: String, gameId: String, move: Int): Game =
         api.makeGameMove(authorizationHeader(accessToken), gameId, GameMoveRequest(move)).requireGame()
+
+    override suspend fun playGameWord(accessToken: String, gameId: String, word: String): Game =
+        api.playGameWord(authorizationHeader(accessToken), gameId, com.example.trafficjam.model.chat.GameWordRequest(word)).requireGame()
+
+    override suspend fun claimGameTimeout(accessToken: String, gameId: String): Game =
+        api.claimGameTimeout(authorizationHeader(accessToken), gameId).requireGame()
 
     override suspend fun getGameWord(accessToken: String, gameId: String): String? =
         api.getGameWord(authorizationHeader(accessToken), gameId).word

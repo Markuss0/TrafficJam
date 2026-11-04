@@ -1,5 +1,5 @@
-import { findBadWord } from "../moderation/filter.js";
 import { InvalidMoveError } from "./logic.js";
+import { baseLetter, normalizeGameWord } from "./words.js";
 
 /**
  * Galgenmännchen: the inviter chooses a word, the invitee guesses letters. The board has one cell
@@ -15,25 +15,9 @@ const MIN_LENGTH = 3;
 const MAX_LENGTH = 20;
 const ALPHABET_SIZE = 26;
 const LETTER_A = 65;
-const SPECIAL_LETTERS: Record<string, string> = { "Ł": "L", "Đ": "D", "Ø": "O" };
 
-/** The word cannot be used: wrong length, not only letters, or stopped by the filter. */
-export class InvalidWordError extends Error {}
-
-function baseLetter(letter: string): string {
-  const stripped = letter.normalize("NFD").replace(/\p{M}/gu, "");
-  return SPECIAL_LETTERS[stripped] ?? stripped;
-}
-
-/** Trimmed, upper-case word ready to store, or InvalidWordError. */
 export function normalizeHangmanWord(input: unknown): string {
-  if (typeof input !== "string") throw new InvalidWordError("A word is required");
-  const word = input.trim().toUpperCase().normalize("NFC");
-  const letters = [...word];
-  if (letters.length < MIN_LENGTH || letters.length > MAX_LENGTH) throw new InvalidWordError("Word has the wrong length");
-  if (!letters.every((letter) => /^[A-Z]$/.test(baseLetter(letter)))) throw new InvalidWordError("Word may only contain letters");
-  if (findBadWord(word)) throw new InvalidWordError("Word was stopped by the filter");
-  return word;
+  return normalizeGameWord(input, MIN_LENGTH, MAX_LENGTH);
 }
 
 export function createHangmanBoard(): string {

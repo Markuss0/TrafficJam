@@ -271,6 +271,13 @@
     <string name="hangman_wrong">Hibák: %1$d / %2$d</string>
     <string name="hangman_own_word">A szavad: %1$s</string>
     <string name="hangman_word_was">A szó ez volt: %1$s</string>
+    <string name="game_word_chain">Szólánc</string>
+    <string name="game_word_chain_tagline">Kezdd az utolsó betűvel</string>
+    <string name="word_chain_first">Kezdj bármilyen szóval.</string>
+    <string name="word_chain_next">A következő szó kezdőbetűje: %1$s.</string>
+    <string name="word_chain_rules">%1$d másodperc szavanként. Aki elkésik, veszít.</string>
+    <string name="word_chain_play">Szó lerakása</string>
+    <string name="word_chain_rejected">Ez a szó nem jó: rossz kezdőbetű, már volt, vagy nem megengedett.</string>
     <string name="game_tic_tac_toe">Amőba</string>
     <string name="game_tic_tac_toe_tagline">Három egy sorban</string>
     <string name="game_connect_four">Négy a nyerő</string>

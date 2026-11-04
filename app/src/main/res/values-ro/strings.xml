@@ -272,6 +272,13 @@
     <string name="hangman_wrong">Greșeli: %1$d din %2$d</string>
     <string name="hangman_own_word">Cuvântul tău: %1$s</string>
     <string name="hangman_word_was">Cuvântul a fost: %1$s</string>
+    <string name="game_word_chain">Lanț de cuvinte</string>
+    <string name="game_word_chain_tagline">Începe cu ultima literă</string>
+    <string name="word_chain_first">Începe cu orice cuvânt.</string>
+    <string name="word_chain_next">Următorul cuvânt începe cu %1$s.</string>
+    <string name="word_chain_rules">%1$d secunde pentru fiecare cuvânt. Cine întârzie pierde.</string>
+    <string name="word_chain_play">Joacă acest cuvânt</string>
+    <string name="word_chain_rejected">Acest cuvânt nu se potrivește: prima literă greșită, deja jucat sau nepermis.</string>
     <string name="game_tic_tac_toe">X și 0</string>
     <string name="game_tic_tac_toe_tagline">Trei în linie</string>
     <string name="game_connect_four">Patru în linie</string>

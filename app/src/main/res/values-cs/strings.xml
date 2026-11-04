@@ -273,6 +273,13 @@
     <string name="hangman_wrong">Chyby: %1$d z %2$d</string>
     <string name="hangman_own_word">Tvoje slovo: %1$s</string>
     <string name="hangman_word_was">Slovo bylo: %1$s</string>
+    <string name="game_word_chain">Slovní řetěz</string>
+    <string name="game_word_chain_tagline">Začni posledním písmenem</string>
+    <string name="word_chain_first">Začni libovolným slovem.</string>
+    <string name="word_chain_next">Další slovo začíná na %1$s.</string>
+    <string name="word_chain_rules">%1$d sekund na slovo. Kdo se opozdí, prohrává.</string>
+    <string name="word_chain_play">Zahrát slovo</string>
+    <string name="word_chain_rejected">Toto slovo nesedí: špatné první písmeno, už bylo hráno nebo není povoleno.</string>
     <string name="game_tic_tac_toe">Piškvorky</string>
     <string name="game_tic_tac_toe_tagline">Tři v řadě</string>
     <string name="game_connect_four">Čtyři v řadě</string>

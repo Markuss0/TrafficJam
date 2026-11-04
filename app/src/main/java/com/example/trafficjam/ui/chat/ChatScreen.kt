@@ -416,6 +416,18 @@ fun ChatScreen(
             onMove = { move -> runGameAction { authRepository.makeGameMove(currentGame.id, move) } },
             loadOwnShips = { gameId -> authRepository.getGameShips(gameId) },
             loadOwnWord = { gameId -> authRepository.getGameWord(gameId) },
+            onPlayWord = { word ->
+                runGameAction(badRequestMessage = R.string.word_chain_rejected) {
+                    authRepository.playGameWord(currentGame.id, word)
+                }
+            },
+            onTimeUp = {
+                // Both apps ask when the time is over: whoever comes second just gets a refusal.
+                scope.launch {
+                    runCatching { authRepository.claimGameTimeout(currentGame.id) }
+                        .onSuccess { updated -> game = newerGame(game, updated) }
+                }
+            },
             onEnd = { runGameAction { authRepository.endGame(currentGame.id) } },
             onRematch = {
                 invite(currentGame.gameType ?: return@GameOverlay)

@@ -87,7 +87,8 @@ enum class GameType(val apiValue: String, @StringRes val labelRes: Int, @StringR
     PLATE_DUEL("plate_duel", R.string.game_plate_duel, R.string.game_plate_duel_tagline),
     JAM_QUIZ("jam_quiz", R.string.game_jam_quiz, R.string.game_jam_quiz_tagline),
     BATTLESHIP("battleship", R.string.game_battleship, R.string.game_battleship_tagline),
-    HANGMAN("hangman", R.string.game_hangman, R.string.game_hangman_tagline);
+    HANGMAN("hangman", R.string.game_hangman, R.string.game_hangman_tagline),
+    WORD_CHAIN("word_chain", R.string.game_word_chain, R.string.game_word_chain_tagline);
 
     /** Both players pick at the same time each round instead of taking turns. */
     val simultaneous: Boolean get() = this == ROCK_PAPER_SCISSORS || this == PLATE_DUEL || this == JAM_QUIZ
@@ -118,6 +119,14 @@ data class QuizQuestion(
 /** Galgenmännchen: uncovered word ("_" for open letters); `word` stays null until the game is finished. */
 data class HangmanState(val masked: String, val maxWrong: Int, val word: String? = null)
 
+/** Wörter-Kette: all words so far; `requiredLetter` is null for the first word. */
+data class WordChainState(
+    val words: List<String>,
+    val requiredLetter: String?,
+    val secondsPerMove: Int,
+    val secondsLeft: Int?
+)
+
 /**
  * Mirrors the backend game. Turn games: `board` is row by row, "." empty, "1" inviter,
  * "2" invitee. Round games: two pick slots ("." open, "x" picked) followed by revealed rounds.
@@ -138,7 +147,8 @@ data class Game(
     val updatedAt: String,
     val scores: GameScores? = null,
     val quiz: List<QuizQuestion>? = null,
-    val hangman: HangmanState? = null
+    val hangman: HangmanState? = null,
+    val wordChain: WordChainState? = null
 ) {
     val gameType: GameType? get() = GameType.fromApiValue(type)
 }
@@ -154,3 +164,5 @@ data class GameWordResponse(val word: String?)
 data class GameShipsResponse(val cells: List<Int>)
 
 data class GameMoveRequest(val move: Int)
+
+data class GameWordRequest(val word: String)

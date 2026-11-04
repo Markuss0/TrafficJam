@@ -5,7 +5,7 @@ import { requireConversationPartner } from "../chat/service.js";
 import { NotFoundError } from "../chat/types.js";
 import type { RealtimeEventBus } from "../realtime/events.js";
 import type { ChatMessage } from "../chat/types.js";
-import { applyMove, createBoard, evaluateBoard, type GameType, isRoundGame, type Player } from "./logic.js";
+import { applyMove, createBoard, evaluateBoard, type GameType, InvalidMoveError, isRoundGame, type Player } from "./logic.js";
 import { applyShot, type BattleshipSecret, createBattleshipBoard, createBattleshipSecret, evaluateBattleship } from "./battleship.js";
 import {
   applyGuess,
@@ -17,6 +17,14 @@ import {
   maskHangmanWord,
   normalizeHangmanWord
 } from "./hangman.js";
+import {
+  addChainWord,
+  requiredLetter,
+  secondsLeft,
+  WORD_CHAIN_MAX_WORDS,
+  WORD_CHAIN_SECONDS,
+  type WordChainSecret
+} from "./word-chain.js";
 import {
   applyPick,
   completedRounds,
@@ -41,8 +49,8 @@ interface GameRow {
   winner_user_id: string | null;
   move_count: number;
   quiz: QuizQuestion[] | null;
-  /** Battleship fleets or the Galgenmännchen word: never sent as they are. */
-  secret: BattleshipSecret | HangmanSecret | null;
+  /** Battleship fleets, the Galgenmännchen word or the Wörter-Kette words: never sent as they are. */
+  secret: BattleshipSecret | HangmanSecret | WordChainSecret | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -57,7 +65,8 @@ const GAME_NAMES: Record<GameType, string> = {
   plate_duel: "Kennzeichen-Duell",
   jam_quiz: "Stau-Quiz",
   battleship: "Schiffe versenken",
-  hangman: "Galgenmännchen"
+  hangman: "Galgenmännchen",
+  word_chain: "Wörter-Kette"
 };
 
 export class GameService implements GameOperations {
@@ -93,11 +102,13 @@ export class GameService implements GameOperations {
           conversationId, type, user.id, inviteeUserId,
           type === "battleship" ? createBattleshipBoard()
             : type === "hangman" ? createHangmanBoard()
+              : type === "word_chain" ? "."
               : isRoundGame(type) ? createRoundBoard() : createBoard(type),
           type === "plate_duel" ? JSON.stringify(createQuiz())
             : type === "jam_quiz" ? JSON.stringify(createJamQuiz()) : null,
           type === "battleship" ? JSON.stringify(createBattleshipSecret())
-            : hangmanSecret ? JSON.stringify(hangmanSecret) : null
+            : hangmanSecret ? JSON.stringify(hangmanSecret)
+              : type === "word_chain" ? JSON.stringify({ words: [] }) : null
         ]
       );
       const game = toGame(result.rows[0]!);
@@ -144,6 +155,7 @@ export class GameService implements GameOperations {
           current_turn_user_id: finished ? null : shot.hit ? user.id : opponent
         };
       }
+      if (type === "word_chain") throw new InvalidMoveError("Words are played with playWord");
       if (type === "hangman") {
         if (row.current_turn_user_id !== user.id) throw new GameStateError("It is not your turn");
         const secret = row.secret as HangmanSecret;
@@ -188,6 +200,40 @@ export class GameService implements GameOperations {
           : player === 1 ? row.invitee_user_id : row.inviter_user_id
       };
     });
+  }
+
+  async playWord(accessToken: string, gameId: string, word: unknown): Promise<Game> {
+    const user = await this.auth.getProfile(accessToken);
+    return this.updateLocked(gameId, user.id, user.displayName, (row) => {
+      if (row.game_type !== "word_chain" || row.status !== "active") throw new GameStateError("Game is not active");
+      if (row.current_turn_user_id !== user.id) throw new GameStateError("It is not your turn");
+      const opponent = row.inviter_user_id === user.id ? row.invitee_user_id : row.inviter_user_id;
+      // Too late: the word does not count any more.
+      if (secondsLeft(row.updated_at) === 0) {
+        return { status: "finished", winner_user_id: opponent, current_turn_user_id: null };
+      }
+      const words = addChainWord((row.secret as WordChainSecret).words, word);
+      const finished = words.length >= WORD_CHAIN_MAX_WORDS;
+      return {
+        secret: { words },
+        move_count: row.move_count + 1,
+        status: finished ? "finished" : "active",
+        current_turn_user_id: finished ? null : opponent
+      };
+    });
+  }
+
+  async claimTimeout(accessToken: string, gameId: string): Promise<Game> {
+    const user = await this.auth.getProfile(accessToken);
+    return this.updateLocked(gameId, user.id, user.displayName, (row) => {
+      if (row.game_type !== "word_chain" || row.status !== "active") throw new GameStateError("Game is not active");
+      if (secondsLeft(row.updated_at) > 0) throw new GameStateError("There is still time left");
+      return {
+        status: "finished",
+        winner_user_id: row.current_turn_user_id === row.inviter_user_id ? row.invitee_user_id : row.inviter_user_id,
+        current_turn_user_id: null
+      };
+    }, { skipBlockCheck: true });
   }
 
   /** Battleship: only the asking player's own ships. */
@@ -247,10 +293,13 @@ export class GameService implements GameOperations {
       const result = await client.query<GameRow>(
         `UPDATE games
          SET status = $2, board = $3, current_turn_user_id = $4, winner_user_id = $5,
-             move_count = $6, updated_at = now()
+             move_count = $6, secret = $7, updated_at = now()
          WHERE id = $1
          RETURNING ${GAME_COLUMNS}`,
-        [gameId, next.status, next.board, next.current_turn_user_id, next.winner_user_id, next.move_count]
+        [
+          gameId, next.status, next.board, next.current_turn_user_id, next.winner_user_id, next.move_count,
+          next.secret ? JSON.stringify(next.secret) : null
+        ]
       );
       const stored = result.rows[0]!;
       if (row.status !== "finished" && stored.status === "finished") {
@@ -360,6 +409,7 @@ function toGame(row: GameRow): Game {
       answer: index < completedRounds(row.board) ? question.answer : null
     })) ?? null,
     hangman: toHangman(row),
+    wordChain: toWordChain(row),
     currentTurnUserId: row.current_turn_user_id,
     winnerUserId: row.winner_user_id,
     result: row.status !== "finished" ? null : row.winner_user_id ? "win" : "draw",
@@ -376,6 +426,17 @@ function toHangman(row: GameRow): NonNullable<Game["hangman"]> | null {
     masked: maskHangmanWord(row.board, secret),
     maxWrong: HANGMAN_MAX_WRONG,
     word: row.status === "finished" ? secret.word : null
+  };
+}
+
+function toWordChain(row: GameRow): NonNullable<Game["wordChain"]> | null {
+  if (row.game_type !== "word_chain") return null;
+  const { words } = row.secret as WordChainSecret;
+  return {
+    words,
+    requiredLetter: requiredLetter(words),
+    secondsPerMove: WORD_CHAIN_SECONDS,
+    secondsLeft: row.status === "active" ? secondsLeft(row.updated_at) : null
   };
 }
 

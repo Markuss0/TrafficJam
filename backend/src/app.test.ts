@@ -263,6 +263,12 @@ const games: GameOperations = {
   async getOwnWord() {
     return null;
   },
+  async playWord() {
+    return sampleGame;
+  },
+  async claimTimeout() {
+    return sampleGame;
+  },
   async makeMove(_token, id, move) {
     gameCalls.push({ method: "move", args: [id, move] });
     if (move === 4) throw new GameStateError("It is not your turn");

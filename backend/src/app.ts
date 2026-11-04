@@ -25,7 +25,7 @@ import {
   NotFoundError,
   RequestAlreadyHandledError
 } from "./chat/types.js";
-import { InvalidWordError } from "./games/hangman.js";
+import { InvalidWordError } from "./games/words.js";
 import { GAME_TYPES, InvalidMoveError, isGameType } from "./games/logic.js";
 import { type Game, type GameOperations, GameStateError } from "./games/types.js";
 import { type JamOperations, NotJamMemberError } from "./jams/types.js";
@@ -590,7 +590,7 @@ async function routeChatRequest(
     return true;
   }
 
-  const gameActionMatch = path.match(/^\/games\/([^/]+)\/(accept|decline|moves|end)$/);
+  const gameActionMatch = path.match(/^\/games\/([^/]+)\/(accept|decline|moves|words|timeout|end)$/);
   if (request.method === "POST" && gameActionMatch) {
     const token = requireAccessToken(request);
     const gameId = requireUuid(gameActionMatch[1], "gameId");
@@ -610,6 +610,12 @@ async function routeChatRequest(
         game = await games.makeMove(token, gameId, move);
         break;
       }
+      case "words":
+        game = await games.playWord(token, gameId, requireObject(await readJsonBody(request)).word);
+        break;
+      case "timeout":
+        game = await games.claimTimeout(token, gameId);
+        break;
       default:
         game = await games.endGame(token, gameId);
     }

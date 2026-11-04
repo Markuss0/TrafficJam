@@ -271,6 +271,13 @@
     <string name="hangman_wrong">Errori: %1$d di %2$d</string>
     <string name="hangman_own_word">La tua parola: %1$s</string>
     <string name="hangman_word_was">La parola era: %1$s</string>
+    <string name="game_word_chain">Catena di parole</string>
+    <string name="game_word_chain_tagline">Inizia con l\'ultima lettera</string>
+    <string name="word_chain_first">Inizia con una parola qualsiasi.</string>
+    <string name="word_chain_next">La prossima parola inizia con %1$s.</string>
+    <string name="word_chain_rules">%1$d secondi per parola. Chi è in ritardo perde.</string>
+    <string name="word_chain_play">Gioca la parola</string>
+    <string name="word_chain_rejected">Questa parola non va bene: iniziale sbagliata, già giocata o non consentita.</string>
     <string name="game_tic_tac_toe">Tris</string>
     <string name="game_tic_tac_toe_tagline">Tre in fila</string>
     <string name="game_connect_four">Forza quattro</string>

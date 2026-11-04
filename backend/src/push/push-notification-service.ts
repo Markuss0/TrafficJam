@@ -81,7 +81,8 @@ export class PushNotificationService {
       plate_duel: "Kennzeichen-Duell",
       jam_quiz: "Stau-Quiz",
       battleship: "Schiffe versenken",
-      hangman: "Galgenmännchen"
+      hangman: "Galgenmännchen",
+      word_chain: "Wörter-Kette"
     }[game.type];
     await this.sendToUser(recipientUserId, {
       title: "Spieleinladung",

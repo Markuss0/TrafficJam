@@ -4,12 +4,12 @@ import {
   applyGuess,
   createHangmanBoard,
   hangmanWrongGuesses,
-  InvalidWordError,
   isHangmanSolved,
   maskHangmanWord,
   normalizeHangmanWord
 } from "./hangman.js";
 import { InvalidMoveError } from "./logic.js";
+import { InvalidWordError } from "./words.js";
 
 const guess = (board: string, word: string, letters: string) =>
   [...letters].reduce((current, letter) => applyGuess(current, { word }, letter.charCodeAt(0)), board);

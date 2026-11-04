@@ -286,6 +286,19 @@ internal interface TrafficJamApi {
         @Path("id") gameId: String
     ): com.example.trafficjam.model.chat.GameShipsResponse
 
+    @POST("games/{id}/words")
+    suspend fun playGameWord(
+        @Header("Authorization") authorization: String,
+        @Path("id") gameId: String,
+        @Body request: com.example.trafficjam.model.chat.GameWordRequest
+    ): com.example.trafficjam.model.chat.GameResponse
+
+    @POST("games/{id}/timeout")
+    suspend fun claimGameTimeout(
+        @Header("Authorization") authorization: String,
+        @Path("id") gameId: String
+    ): com.example.trafficjam.model.chat.GameResponse
+
     @GET("games/{id}/word")
     suspend fun getGameWord(
         @Header("Authorization") authorization: String,

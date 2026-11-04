@@ -271,6 +271,13 @@
     <string name="hangman_wrong">Fouten: %1$d van %2$d</string>
     <string name="hangman_own_word">Jouw woord: %1$s</string>
     <string name="hangman_word_was">Het woord was: %1$s</string>
+    <string name="game_word_chain">Woordketting</string>
+    <string name="game_word_chain_tagline">Begin met de laatste letter</string>
+    <string name="word_chain_first">Begin met een willekeurig woord.</string>
+    <string name="word_chain_next">Het volgende woord begint met %1$s.</string>
+    <string name="word_chain_rules">%1$d seconden per woord. Te laat betekent verliezen.</string>
+    <string name="word_chain_play">Woord spelen</string>
+    <string name="word_chain_rejected">Dit woord past niet: verkeerde eerste letter, al gespeeld of niet toegestaan.</string>
     <string name="game_tic_tac_toe">Boter-kaas-en-eieren</string>
     <string name="game_tic_tac_toe_tagline">Drie op een rij</string>
     <string name="game_connect_four">Vier op een rij</string>

@@ -272,6 +272,13 @@
     <string name="hangman_wrong">Pogreške: %1$d od %2$d</string>
     <string name="hangman_own_word">Tvoja riječ: %1$s</string>
     <string name="hangman_word_was">Riječ je bila: %1$s</string>
+    <string name="game_word_chain">Lanac riječi</string>
+    <string name="game_word_chain_tagline">Počni zadnjim slovom</string>
+    <string name="word_chain_first">Počni bilo kojom riječi.</string>
+    <string name="word_chain_next">Sljedeća riječ počinje slovom %1$s.</string>
+    <string name="word_chain_rules">%1$d sekundi po riječi. Tko zakasni, gubi.</string>
+    <string name="word_chain_play">Igraj riječ</string>
+    <string name="word_chain_rejected">Ova riječ ne odgovara: krivo početno slovo, već igrana ili nije dopuštena.</string>
     <string name="game_tic_tac_toe">Križić-kružić</string>
     <string name="game_tic_tac_toe_tagline">Tri u nizu</string>
     <string name="game_connect_four">Četiri u nizu</string>

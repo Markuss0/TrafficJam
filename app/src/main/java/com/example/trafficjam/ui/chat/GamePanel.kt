@@ -1,5 +1,6 @@
 package com.example.trafficjam.ui.chat
 
+import kotlinx.coroutines.delay
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
@@ -83,6 +84,7 @@ private fun GameType.color(): Color = when (this) {
     GameType.JAM_QUIZ -> GameOrange
     GameType.BATTLESHIP -> GameBlue
     GameType.HANGMAN -> GamePurple
+    GameType.WORD_CHAIN -> GameGreen
 }
 
 private fun GameType.symbol(): String = when (this) {
@@ -93,6 +95,7 @@ private fun GameType.symbol(): String = when (this) {
     GameType.JAM_QUIZ -> "?"
     GameType.BATTLESHIP -> "⚓"
     GameType.HANGMAN -> "A_"
+    GameType.WORD_CHAIN -> "A→Z"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -235,6 +238,8 @@ fun GameOverlay(
     onMove: (Int) -> Unit,
     loadOwnShips: suspend (String) -> List<Int>,
     loadOwnWord: suspend (String) -> String?,
+    onPlayWord: (String) -> Unit,
+    onTimeUp: () -> Unit,
     onEnd: () -> Unit,
     onRematch: () -> Unit,
     onClose: () -> Unit
@@ -322,6 +327,11 @@ fun GameOverlay(
                 GameType.HANGMAN -> {
                     val myTurn = active && game.currentTurnUserId == ownUserId
                     Hangman(game, isInviter, if (myTurn && canPlay && !busy) onMove else null, loadOwnWord)
+                    if (myTurn && !canPlay) DrivingHint()
+                }
+                GameType.WORD_CHAIN -> {
+                    val myTurn = active && game.currentTurnUserId == ownUserId
+                    WordChain(game, myTurn, canPlay && !busy, onPlayWord, onTimeUp)
                     if (myTurn && !canPlay) DrivingHint()
                 }
             }
@@ -673,6 +683,75 @@ private fun HangmanDrawing(wrong: Int, modifier: Modifier = Modifier) {
             line(0.7f, 0.65f, 0.58f, 0.82f)
             line(0.7f, 0.65f, 0.82f, 0.82f)
         }
+    }
+}
+
+private const val WORD_CHAIN_VISIBLE_WORDS = 8
+
+/** Wörter-Kette: countdown, the input on the own turn and the last words. */
+@Composable
+private fun WordChain(game: Game, myTurn: Boolean, enabled: Boolean, onPlay: (String) -> Unit, onTimeUp: () -> Unit) {
+    val colors = TrafficJamTheme.colors
+    val state = game.wordChain ?: return
+    var left by remember(game.moveCount, game.status) { mutableStateOf(state.secondsLeft ?: 0) }
+    var word by remember(game.moveCount) { mutableStateOf("") }
+    LaunchedEffect(game.moveCount, game.status) {
+        if (game.status != "active") return@LaunchedEffect
+        while (left > 0) {
+            delay(1000)
+            left--
+        }
+        // A moment later, so the server clock is surely over too.
+        delay(1000)
+        onTimeUp()
+    }
+
+    if (game.status == "active") {
+        Text(
+            left.toString(),
+            fontFamily = OverpassMono,
+            fontWeight = FontWeight.Bold,
+            fontSize = 40.sp,
+            color = if (left <= 10) colors.danger else colors.accent
+        )
+        Text(
+            state.requiredLetter?.let { stringResource(R.string.word_chain_next, it) } ?: stringResource(R.string.word_chain_first),
+            style = MaterialTheme.typography.titleSmall,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            stringResource(R.string.word_chain_rules, state.secondsPerMove),
+            color = colors.muted,
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 2.dp, bottom = 10.dp)
+        )
+    }
+    if (myTurn) {
+        OutlinedTextField(
+            value = word,
+            onValueChange = { input -> word = input.filter(Char::isLetter).take(24) },
+            enabled = enabled,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(
+            onClick = { onPlay(word) },
+            enabled = enabled && word.length >= 3,
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(50.dp)
+        ) { Text(stringResource(R.string.word_chain_play)) }
+    }
+    Spacer(Modifier.height(12.dp))
+    state.words.takeLast(WORD_CHAIN_VISIBLE_WORDS).asReversed().forEachIndexed { index, chainWord ->
+        Text(
+            chainWord,
+            fontFamily = OverpassMono,
+            fontWeight = if (index == 0) FontWeight.Bold else FontWeight.Normal,
+            color = if (index == 0) colors.text else colors.muted,
+            modifier = Modifier.padding(vertical = 2.dp)
+        )
     }
 }
 

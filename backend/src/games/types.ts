@@ -30,6 +30,8 @@ export interface Game {
   }> | null;
   /** Galgenmännchen: uncovered word; `word` stays null until the game is finished. */
   hangman?: { masked: string; maxWrong: number; word: string | null } | null;
+  /** Wörter-Kette: all words, the letter the next one starts with and the time for the current move. */
+  wordChain?: { words: string[]; requiredLetter: string | null; secondsPerMove: number; secondsLeft: number | null } | null;
   currentTurnUserId: string | null;
   winnerUserId: string | null;
   result: "win" | "draw" | null;
@@ -44,6 +46,10 @@ export interface GameOperations {
   inviteToGame(accessToken: string, conversationId: string, type: GameType, word?: unknown): Promise<Game>;
   respondToGameInvite(accessToken: string, gameId: string, accept: boolean): Promise<Game>;
   makeMove(accessToken: string, gameId: string, move: number): Promise<Game>;
+  /** Wörter-Kette: plays a word. */
+  playWord(accessToken: string, gameId: string, word: unknown): Promise<Game>;
+  /** Wörter-Kette: ends the game when the current player ran out of time. */
+  claimTimeout(accessToken: string, gameId: string): Promise<Game>;
   endGame(accessToken: string, gameId: string): Promise<Game>;
   /** Battleship: cells of the asking player's own ships. */
   getOwnShips(accessToken: string, gameId: string): Promise<number[]>;
