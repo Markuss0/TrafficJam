@@ -50,6 +50,26 @@ Stand: 31.10.2026. Neue Ideen bitte einfach unten anhängen. Erledigtes mit `[x]
 - [ ] Sprechen über eine Bluetooth-Taste am Lenkrad bzw. Headset-Taste.
 - [x] Trucker-Kanäle beim Start vorschlagen (z. B. „Trucker A2“).
 - [ ] Funk im Hintergrund (passt aktuell nicht zu „nur bei offener App“).
+- [ ] Bluetooth-Knopf zum Ankleben ans Lenkrad (gleiche Technik wie die Lenkrad-Taste).
+- [ ] Sprachstart mit Wort „Funk“ (Mikrofon hört dauernd mit: Akku und Datenschutz prüfen).
+- [ ] Einmal antippen statt halten, Ende automatisch bei Stille.
+- [ ] Live-Funk: Die anderen hören schon während des Sprechens mit (viel Arbeit, Filter schwieriger).
+- [ ] Funk über Android Auto (erst prüfen, ob Google das für diese App-Art erlaubt).
+- [ ] Funk direkt von Handy zu Handy ohne Internet (nur ca. 100 m, zwischen fahrenden Autos unzuverlässig; nicht empfohlen).
+
+### Verständigung neben dem Funk
+Nur Ideen, noch nichts davon ist entschieden.
+- [ ] Schnell-Meldungen per Fingertipp („Danke“, „Achtung, Unfall vorne“, „Spur frei?“).
+- [ ] Grüße auf der Karte: Fahrer antippen und ein Winken oder Hupen schicken.
+- [ ] Nachrichten automatisch vorlesen und per Stimme antworten.
+- [ ] Gruppen-Telefonat in der Stau-Gruppe.
+- [ ] Sprach-Anruf 1:1 zwischen zwei Fahrern (Funk bleibt zusätzlich; Anrufe nicht aufzeichnen).
+- [ ] Sprach-Raum in der Stau-Gruppe: rein, zuhören, mitreden.
+- [ ] Sprachnachricht auch als Text: selbst wählen, ob hören oder lesen.
+- [ ] Stau-Umfrage („Wer sieht schon den Unfall?“, Antwort Ja oder Nein).
+- [ ] Hilfe-Ruf an Fahrer in der Nähe („Panne, brauche Hilfe“, „Wasser benötigt“).
+- [ ] Text-Raum nur für Beifahrer, damit der Fahrer nicht tippen muss.
+- [ ] Stau-Pinnwand: kurze Tipps oben in der Gruppe („Ausfahrt 12 ist frei“).
 
 ### Stau
 - [ ] **Wie lange dauert der Stau?** Geschätzte Zeit bis zum Stauende anzeigen (z. B. „ca. 12 Min.“),
