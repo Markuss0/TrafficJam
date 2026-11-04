@@ -33,6 +33,42 @@ import kotlinx.coroutines.launch
 
 private val BET_MINUTES = listOf(5, 10, 15, 20, 30, 45, 60, 90, 120)
 
+enum class JamGame { BET, SLF }
+
+/** The games of a jam group. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun JamGamePicker(onPick: (JamGame) -> Unit, onDismiss: () -> Unit) {
+    val colors = TrafficJamTheme.colors
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.panel) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 20.dp)
+        ) {
+            Text(stringResource(R.string.jam_games_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 12.dp))
+            listOf(
+                Triple(JamGame.BET, R.string.jam_bet_title, R.string.jam_bet_tagline),
+                Triple(JamGame.SLF, R.string.game_slf, R.string.game_slf_tagline)
+            ).forEach { (game, title, tagline) ->
+                Surface(
+                    color = colors.panel2,
+                    shape = RoundedCornerShape(16.dp),
+                    onClick = { onPick(game) },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                ) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(tagline), color = colors.muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** Stau-Tipp: one guess per jam by tapping a time, so it stays possible without typing. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

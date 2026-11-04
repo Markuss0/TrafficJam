@@ -29,7 +29,7 @@ import { InvalidWordError } from "./games/words.js";
 import { isValidBet } from "./jams/bets.js";
 import { GAME_TYPES, InvalidMoveError, isGameType } from "./games/logic.js";
 import { type Game, type GameOperations, GameStateError } from "./games/types.js";
-import { type JamOperations, JamBetClosedError, NotJamMemberError } from "./jams/types.js";
+import { type JamOperations, JamBetClosedError, JamSlfStateError, NotJamMemberError } from "./jams/types.js";
 import { MAX_VOICE_BYTES, MAX_VOICE_DURATION_MS } from "./voice/store.js";
 import {
   MessageBlockedError,
@@ -149,6 +149,8 @@ export function createApp(dependencies: AppDependencies = {}): Server {
         sendJson(response, 400, { error: error.message, code: "invalid_word" });
       } else if (error instanceof InvalidMoveError) {
         sendJson(response, 400, { error: "This move is not allowed" });
+      } else if (error instanceof JamSlfStateError) {
+        sendJson(response, 409, { error: error.message });
       } else if (error instanceof JamBetClosedError) {
         sendJson(response, 409, { error: error.message, code: "jam_over" });
       } else if (error instanceof NotJamMemberError) {
@@ -678,6 +680,22 @@ async function routeChatRequest(
     const minutes = requireObject(await readJsonBody(request)).minutes;
     if (!isValidBet(minutes)) throw new RequestError(400, "minutes must be a whole number from 1 to 600");
     sendJson(response, 200, await requireJamService(dependencies).placeBet(token, groupId, minutes), true);
+    return true;
+  }
+
+  const jamSlfMatch = path.match(/^\/jam-groups\/([^/]+)\/slf(\/answers)?$/);
+  if (jamSlfMatch && (request.method === "GET" || request.method === "POST")) {
+    const token = requireAccessToken(request);
+    const groupId = requireUuid(jamSlfMatch[1], "groupId");
+    const jams = requireJamService(dependencies);
+    let round;
+    if (jamSlfMatch[2]) {
+      if (request.method !== "POST") throw new RequestError(405, "Method not allowed");
+      round = await jams.answerSlfRound(token, groupId, requireObject(await readJsonBody(request)));
+    } else {
+      round = request.method === "POST" ? await jams.startSlfRound(token, groupId) : await jams.getSlfRound(token, groupId);
+    }
+    sendJson(response, 200, { round }, true);
     return true;
   }
 

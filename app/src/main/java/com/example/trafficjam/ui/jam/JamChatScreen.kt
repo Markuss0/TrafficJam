@@ -105,7 +105,8 @@ fun JamChatScreen(
     var draft by rememberSaveable(group.id) { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
-    var showBets by remember { mutableStateOf(false) }
+    var openGame by remember { mutableStateOf<JamGame?>(null) }
+    var showGamePicker by remember { mutableStateOf(false) }
     var safetyTarget by remember { mutableStateOf<ChatUser?>(null) }
     var blockTarget by remember { mutableStateOf<ChatUser?>(null) }
     var reportTarget by remember { mutableStateOf<ChatUser?>(null) }
@@ -243,7 +244,7 @@ fun JamChatScreen(
                         shape = CircleShape,
                         color = Color.Transparent,
                         onClick = {
-                            if (canType) showBets = true
+                            if (canType) showGamePicker = true
                             else scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.only_stopped_or_passenger)) }
                         }
                     ) {
@@ -405,13 +406,24 @@ fun JamChatScreen(
         )
     }
 
-    if (showBets && canType) {
-        JamBetSheet(
+    if (showGamePicker && canType) {
+        JamGamePicker(
+            onPick = { game ->
+                showGamePicker = false
+                openGame = game
+            },
+            onDismiss = { showGamePicker = false }
+        )
+    }
+    if (canType) when (openGame) {
+        JamGame.BET -> JamBetSheet(
             authRepository = authRepository,
             groupId = group.id,
             onFailed = { scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.jam_bet_failed)) } },
-            onDismiss = { showBets = false }
+            onDismiss = { openGame = null }
         )
+        JamGame.SLF -> JamSlfSheet(authRepository, group.id, onDismiss = { openGame = null })
+        null -> Unit
     }
 
     if (confirmLeave) {

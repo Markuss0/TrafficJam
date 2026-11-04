@@ -311,6 +311,9 @@ const jams: JamOperations = {
   async getJamVoice() { return null; },
   async placeBet() { return { open: true, ownMinutes: 10, bets: [] }; },
   async listBets() { return { open: true, ownMinutes: null, bets: [] }; },
+  async getSlfRound() { return null; },
+  async startSlfRound() { return null; },
+  async answerSlfRound() { return null; },
   async sendJamMessage(_token, id, body) {
     jamCalls.push({ method: "send", args: [id, body] });
     return { id: "16161616-1616-4616-8616-161616161616", groupId: id, senderUserId: ownUserId,

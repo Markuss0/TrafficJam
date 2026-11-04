@@ -67,3 +67,21 @@ data class JamBet(val username: String, val minutes: Int)
 data class JamBets(val open: Boolean, val ownMinutes: Int?, val bets: List<JamBet>)
 
 data class PlaceJamBetRequest(val minutes: Int)
+
+/** Stadt-Land-Fluss: `results` stays empty until the round is over. */
+data class SlfResult(val username: String, val city: String?, val country: String?, val river: String?, val points: Int)
+
+data class SlfRound(
+    val id: String,
+    val letter: String,
+    val open: Boolean,
+    val secondsLeft: Int,
+    val answered: Boolean,
+    val answeredCount: Int,
+    val memberCount: Int,
+    val results: List<SlfResult>
+)
+
+data class SlfRoundResponse(val round: SlfRound?)
+
+data class SlfAnswersRequest(val city: String, val country: String, val river: String)

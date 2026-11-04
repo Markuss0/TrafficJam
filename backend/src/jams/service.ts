@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import { resolveBets } from "./bets.js";
+import { normalizeSlfAnswers, pickSlfLetter, scoreSlf, SLF_ROUND_SECONDS, type SlfAnswers } from "./slf.js";
 import { estimateJam } from "./estimates.js";
 import type { AuthOperations } from "../auth/types.js";
 import { NotFoundError } from "../chat/types.js";
@@ -15,7 +16,9 @@ import {
   type JamOperations,
   NotJamMemberError,
   type JamBetsView,
-  JamBetClosedError
+  JamBetClosedError,
+  JamSlfStateError,
+  type SlfRoundView
 } from "./types.js";
 
 /** Drivers must be slow this long before they count for a jam. */
@@ -306,6 +309,7 @@ export class JamService implements JamOperations {
       );
       await this.resolveBets(group.id);
     }
+    await this.finishDueSlfRounds();
     await this.closeEndedGroups();
   }
 
@@ -504,6 +508,125 @@ export class JamService implements JamOperations {
     await this.insertMessage(this.pool, groupId, winner.userId, winner.username,
       `Stau-Tipp: ${winner.username} gewinnt (Tipp ${winner.minutes} Min., tatsächlich ${actualMinutes} Min.)`, "system", undefined,
       { code: "jam_bet_result", args: { name: winner.username, minutes: String(winner.minutes), actual: String(actualMinutes) } });
+  }
+
+  async getSlfRound(accessToken: string, groupId: string): Promise<SlfRoundView | null> {
+    const user = await this.auth.getProfile(accessToken);
+    await this.requireMember(user.id, groupId);
+    await this.finishDueSlfRounds(groupId);
+    return this.slfRoundView(user.id, groupId);
+  }
+
+  async startSlfRound(accessToken: string, groupId: string): Promise<SlfRoundView | null> {
+    const user = await this.auth.getProfile(accessToken);
+    await this.requireMember(user.id, groupId);
+    await this.finishDueSlfRounds(groupId);
+    const letter = pickSlfLetter();
+    const started = await this.pool.query(
+      `INSERT INTO jam_slf_rounds (group_id, letter, ends_at)
+       VALUES ($1, $2, now() + make_interval(secs => $3))
+       ON CONFLICT (group_id) WHERE finished_at IS NULL DO NOTHING`,
+      [groupId, letter, SLF_ROUND_SECONDS]
+    );
+    if (!started.rowCount) throw new JamSlfStateError("A round is already open");
+    await this.insertMessage(this.pool, groupId, user.id, user.displayName,
+      `${user.displayName} startet Stadt-Land-Fluss mit dem Buchstaben ${letter}.`, "system", undefined,
+      { code: "jam_slf_started", args: { name: user.displayName, letter } });
+    return this.slfRoundView(user.id, groupId);
+  }
+
+  async answerSlfRound(accessToken: string, groupId: string, input: Record<string, unknown>): Promise<SlfRoundView | null> {
+    const user = await this.auth.getProfile(accessToken);
+    await this.requireMember(user.id, groupId);
+    const open = await this.pool.query<{ id: string; letter: string }>(
+      "SELECT id, letter FROM jam_slf_rounds WHERE group_id = $1 AND finished_at IS NULL AND ends_at > now()",
+      [groupId]
+    );
+    const round = open.rows[0];
+    if (!round) throw new JamSlfStateError("No round is open");
+    await this.pool.query(
+      `INSERT INTO jam_slf_answers (round_id, user_id, answers) VALUES ($1, $2, $3)
+       ON CONFLICT (round_id, user_id) DO NOTHING`,
+      [round.id, user.id, JSON.stringify(normalizeSlfAnswers(input, round.letter))]
+    );
+    // Everybody has answered: no need to wait for the time.
+    const missing = await this.pool.query(
+      `SELECT 1 FROM jam_group_members m
+       WHERE m.group_id = $1 AND m.left_at IS NULL
+         AND NOT EXISTS (SELECT 1 FROM jam_slf_answers a WHERE a.round_id = $2 AND a.user_id = m.user_id)
+       LIMIT 1`,
+      [groupId, round.id]
+    );
+    if (missing.rowCount === 0) await this.finishSlfRound(round.id);
+    return this.slfRoundView(user.id, groupId);
+  }
+
+  private async slfRoundView(userId: string, groupId: string): Promise<SlfRoundView | null> {
+    const rounds = await this.pool.query<{ id: string; letter: string; finished_at: Date | null; seconds_left: number; members: number }>(
+      `SELECT r.id, r.letter, r.finished_at,
+              GREATEST(0, CEIL(EXTRACT(EPOCH FROM r.ends_at - now())))::int AS seconds_left,
+              (SELECT COUNT(*)::int FROM jam_group_members m WHERE m.group_id = r.group_id AND m.left_at IS NULL) AS members
+       FROM jam_slf_rounds r WHERE r.group_id = $1 ORDER BY r.created_at DESC LIMIT 1`,
+      [groupId]
+    );
+    const round = rounds.rows[0];
+    if (!round) return null;
+    const answers = await this.pool.query<{ user_id: string; username: string; answers: SlfAnswers; points: number | null }>(
+      `SELECT a.user_id, COALESCE(p.nickname, p.username) AS username, a.answers, a.points
+       FROM jam_slf_answers a JOIN profiles p ON p.user_id = a.user_id
+       WHERE a.round_id = $1 ORDER BY a.points DESC NULLS LAST, username`,
+      [round.id]
+    );
+    const open = round.finished_at === null;
+    return {
+      id: round.id,
+      letter: round.letter,
+      open,
+      secondsLeft: open ? round.seconds_left : 0,
+      answered: answers.rows.some((row) => row.user_id === userId),
+      answeredCount: answers.rows.length,
+      memberCount: round.members,
+      // Answers stay hidden while others can still copy them.
+      results: open ? [] : answers.rows.map((row) => ({ username: row.username, ...row.answers, points: row.points ?? 0 }))
+    };
+  }
+
+  private async finishDueSlfRounds(groupId?: string): Promise<void> {
+    const due = await this.pool.query<{ id: string }>(
+      `SELECT id FROM jam_slf_rounds
+       WHERE finished_at IS NULL AND ends_at <= now() AND ($1::uuid IS NULL OR group_id = $1)`,
+      [groupId ?? null]
+    );
+    for (const round of due.rows) await this.finishSlfRound(round.id);
+  }
+
+  /** Scores the round once and writes the result as a system message into the group. */
+  private async finishSlfRound(roundId: string): Promise<void> {
+    const claimed = await this.pool.query<{ group_id: string; letter: string }>(
+      "UPDATE jam_slf_rounds SET finished_at = now() WHERE id = $1 AND finished_at IS NULL RETURNING group_id, letter",
+      [roundId]
+    );
+    const round = claimed.rows[0];
+    if (!round) return;
+    const rows = await this.pool.query<{ user_id: string; username: string; answers: SlfAnswers }>(
+      `SELECT a.user_id, COALESCE(p.nickname, p.username) AS username, a.answers
+       FROM jam_slf_answers a JOIN profiles p ON p.user_id = a.user_id WHERE a.round_id = $1`,
+      [roundId]
+    );
+    const points = scoreSlf(rows.rows.map((row) => row.answers));
+    for (const [index, row] of rows.rows.entries()) {
+      await this.pool.query("UPDATE jam_slf_answers SET points = $3 WHERE round_id = $1 AND user_id = $2", [roundId, row.user_id, points[index]]);
+    }
+    const best = rows.rows
+      .map((row, index) => ({ row, points: points[index]! }))
+      .sort((a, b) => b.points - a.points);
+    const first = best[0];
+    // A message needs a sender: the best player, or nobody to announce when nobody answered.
+    if (!first) return;
+    const scores = best.map((entry) => `${entry.row.username} ${entry.points}`).join(", ");
+    await this.insertMessage(this.pool, round.group_id, first.row.user_id, first.row.username,
+      `Stadt-Land-Fluss (${round.letter}): ${scores}`, "system", undefined,
+      { code: "jam_slf_result", args: { letter: round.letter, scores } });
   }
 
   private async requireMember(userId: string, groupId: string): Promise<void> {

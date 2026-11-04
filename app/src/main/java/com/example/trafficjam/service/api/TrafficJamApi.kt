@@ -204,6 +204,25 @@ internal interface TrafficJamApi {
         @Body request: com.example.trafficjam.model.jam.PlaceJamBetRequest
     ): com.example.trafficjam.model.jam.JamBets
 
+    @GET("jam-groups/{id}/slf")
+    suspend fun getSlfRound(
+        @Header("Authorization") authorization: String,
+        @Path("id") groupId: String
+    ): com.example.trafficjam.model.jam.SlfRoundResponse
+
+    @POST("jam-groups/{id}/slf")
+    suspend fun startSlfRound(
+        @Header("Authorization") authorization: String,
+        @Path("id") groupId: String
+    ): com.example.trafficjam.model.jam.SlfRoundResponse
+
+    @POST("jam-groups/{id}/slf/answers")
+    suspend fun answerSlfRound(
+        @Header("Authorization") authorization: String,
+        @Path("id") groupId: String,
+        @Body request: com.example.trafficjam.model.jam.SlfAnswersRequest
+    ): com.example.trafficjam.model.jam.SlfRoundResponse
+
     @GET("jam-groups/{id}/messages")
     suspend fun getJamMessages(
         @Header("Authorization") authorization: String,

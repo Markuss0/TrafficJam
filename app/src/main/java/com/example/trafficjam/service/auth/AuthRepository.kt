@@ -110,6 +110,15 @@ class AuthRepository(
     suspend fun placeJamBet(groupId: String, minutes: Int) =
         withStoredToken { token -> remote.placeJamBet(token, groupId, minutes) }
 
+    suspend fun getSlfRound(groupId: String) =
+        withStoredToken { token -> remote.getSlfRound(token, groupId) }
+
+    suspend fun startSlfRound(groupId: String) =
+        withStoredToken { token -> remote.startSlfRound(token, groupId) }
+
+    suspend fun answerSlfRound(groupId: String, answers: com.example.trafficjam.model.jam.SlfAnswersRequest) =
+        withStoredToken { token -> remote.answerSlfRound(token, groupId, answers) }
+
     suspend fun getJamMessages(groupId: String, before: String? = null): JamMessagePage =
         withStoredToken { token -> remote.getJamMessages(token, groupId, before) }
 

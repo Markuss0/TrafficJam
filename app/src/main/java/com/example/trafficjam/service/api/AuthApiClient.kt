@@ -101,6 +101,9 @@ interface AuthRemoteDataSource {
     suspend fun getVoiceAudio(accessToken: String, messageId: String): ByteArray
     suspend fun getJamBets(accessToken: String, groupId: String): com.example.trafficjam.model.jam.JamBets
     suspend fun placeJamBet(accessToken: String, groupId: String, minutes: Int): com.example.trafficjam.model.jam.JamBets
+    suspend fun getSlfRound(accessToken: String, groupId: String): com.example.trafficjam.model.jam.SlfRound?
+    suspend fun startSlfRound(accessToken: String, groupId: String): com.example.trafficjam.model.jam.SlfRound?
+    suspend fun answerSlfRound(accessToken: String, groupId: String, answers: com.example.trafficjam.model.jam.SlfAnswersRequest): com.example.trafficjam.model.jam.SlfRound?
     suspend fun getJamMessages(accessToken: String, groupId: String, before: String?): JamMessagePage
     suspend fun sendJamMessage(accessToken: String, groupId: String, body: String): JamMessage
     suspend fun getCurrentGame(accessToken: String, conversationId: String): Game?
@@ -328,6 +331,15 @@ class AuthApiClient private constructor(
 
     override suspend fun placeJamBet(accessToken: String, groupId: String, minutes: Int) =
         api.placeJamBet(authorizationHeader(accessToken), groupId, com.example.trafficjam.model.jam.PlaceJamBetRequest(minutes))
+
+    override suspend fun getSlfRound(accessToken: String, groupId: String) =
+        api.getSlfRound(authorizationHeader(accessToken), groupId).round
+
+    override suspend fun startSlfRound(accessToken: String, groupId: String) =
+        api.startSlfRound(authorizationHeader(accessToken), groupId).round
+
+    override suspend fun answerSlfRound(accessToken: String, groupId: String, answers: com.example.trafficjam.model.jam.SlfAnswersRequest) =
+        api.answerSlfRound(authorizationHeader(accessToken), groupId, answers).round
 
     override suspend fun getJamMessages(accessToken: String, groupId: String, before: String?): JamMessagePage =
         api.getJamMessages(authorizationHeader(accessToken), groupId, before, MESSAGE_PAGE_SIZE)

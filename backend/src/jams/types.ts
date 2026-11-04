@@ -67,6 +67,10 @@ export interface JamOperations {
   getJamVoice(accessToken: string, messageId: string): Promise<Buffer | null>;
   placeBet(accessToken: string, groupId: string, minutes: number): Promise<JamBetsView>;
   listBets(accessToken: string, groupId: string): Promise<JamBetsView>;
+  /** Stadt-Land-Fluss: the latest round of the group, or null. */
+  getSlfRound(accessToken: string, groupId: string): Promise<SlfRoundView | null>;
+  startSlfRound(accessToken: string, groupId: string): Promise<SlfRoundView | null>;
+  answerSlfRound(accessToken: string, groupId: string, answers: Record<string, unknown>): Promise<SlfRoundView | null>;
 }
 
 /** The user is not (or no longer) a member of this jam group. */
@@ -81,3 +85,19 @@ export interface JamBetsView {
 
 /** Guessing is closed: the jam is over. */
 export class JamBetClosedError extends Error {}
+
+export interface SlfRoundView {
+  id: string;
+  letter: string;
+  open: boolean;
+  secondsLeft: number;
+  /** The asking member has already answered. */
+  answered: boolean;
+  answeredCount: number;
+  memberCount: number;
+  /** Empty until the round is over, then best first. */
+  results: Array<{ username: string; city: string | null; country: string | null; river: string | null; points: number }>;
+}
+
+/** A round is already open, or the round to answer is over. */
+export class JamSlfStateError extends Error {}
