@@ -80,7 +80,8 @@ export class PushNotificationService {
       rock_paper_scissors: "Schere, Stein, Papier",
       plate_duel: "Kennzeichen-Duell",
       jam_quiz: "Stau-Quiz",
-      battleship: "Schiffe versenken"
+      battleship: "Schiffe versenken",
+      hangman: "Galgenmännchen"
     }[game.type];
     await this.sendToUser(recipientUserId, {
       title: "Spieleinladung",

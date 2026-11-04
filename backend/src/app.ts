@@ -25,6 +25,7 @@ import {
   NotFoundError,
   RequestAlreadyHandledError
 } from "./chat/types.js";
+import { InvalidWordError } from "./games/hangman.js";
 import { GAME_TYPES, InvalidMoveError, isGameType } from "./games/logic.js";
 import { type Game, type GameOperations, GameStateError } from "./games/types.js";
 import { type JamOperations, NotJamMemberError } from "./jams/types.js";
@@ -143,6 +144,8 @@ export function createApp(dependencies: AppDependencies = {}): Server {
         sendJson(response, 409, { error: "Message request was already answered" });
       } else if (error instanceof InvalidTargetError) {
         sendJson(response, 400, { error: "You cannot do this to yourself" });
+      } else if (error instanceof InvalidWordError) {
+        sendJson(response, 400, { error: error.message, code: "invalid_word" });
       } else if (error instanceof InvalidMoveError) {
         sendJson(response, 400, { error: "This move is not allowed" });
       } else if (error instanceof NotJamMemberError) {
@@ -559,12 +562,13 @@ async function routeChatRequest(
   if (request.method === "POST" && inviteMatch) {
     const token = requireAccessToken(request);
     const conversationId = requireUuid(inviteMatch[1], "conversationId");
-    const type = requireObject(await readJsonBody(request)).type;
+    const body = requireObject(await readJsonBody(request));
+    const type = body.type;
     if (!isGameType(type)) throw new RequestError(400, `type must be one of ${GAME_TYPES.join(", ")}`);
     sendJson(
       response,
       201,
-      { game: await requireGameService(dependencies).inviteToGame(token, conversationId, type) },
+      { game: await requireGameService(dependencies).inviteToGame(token, conversationId, type, body.word) },
       true
     );
     return true;
@@ -575,6 +579,14 @@ async function routeChatRequest(
     const token = requireAccessToken(request);
     const gameId = requireUuid(shipsMatch[1], "gameId");
     sendJson(response, 200, { cells: await requireGameService(dependencies).getOwnShips(token, gameId) }, true);
+    return true;
+  }
+
+  const wordMatch = path.match(/^\/games\/([^/]+)\/word$/);
+  if (request.method === "GET" && wordMatch) {
+    const token = requireAccessToken(request);
+    const gameId = requireUuid(wordMatch[1], "gameId");
+    sendJson(response, 200, { word: await requireGameService(dependencies).getOwnWord(token, gameId) }, true);
     return true;
   }
 

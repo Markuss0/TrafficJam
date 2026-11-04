@@ -2,9 +2,9 @@
 export type TurnGameType = "tic_tac_toe" | "connect_four";
 /** Both players pick in secret each round; see rounds.ts. */
 export type RoundGameType = "rock_paper_scissors" | "plate_duel" | "jam_quiz";
-export type GameType = TurnGameType | RoundGameType | "battleship";
+export type GameType = TurnGameType | RoundGameType | "battleship" | "hangman";
 
-export const GAME_TYPES: readonly GameType[] = ["tic_tac_toe", "connect_four", "rock_paper_scissors", "plate_duel", "jam_quiz", "battleship"];
+export const GAME_TYPES: readonly GameType[] = ["tic_tac_toe", "connect_four", "rock_paper_scissors", "plate_duel", "jam_quiz", "battleship", "hangman"];
 
 /** Player 1 is the inviter and always starts; player 2 is the invitee. */
 export type Player = 1 | 2;

@@ -262,6 +262,15 @@
     <string name="game_battleship_tagline">Encontra e afunda a frota</string>
     <string name="battleship_enemy_water">Águas inimigas: toca para disparar. Um acerto dá outro tiro.</string>
     <string name="battleship_own_fleet">A tua frota</string>
+    <string name="game_hangman">Forca</string>
+    <string name="game_hangman_tagline">Adivinha a palavra letra a letra</string>
+    <string name="hangman_choose_word">Escolhe uma palavra</string>
+    <string name="hangman_word_hint">A outra pessoa tem de a adivinhar. De 3 a 20 letras, sem insultos.</string>
+    <string name="hangman_invite">Convidar</string>
+    <string name="hangman_word_rejected">Esta palavra não pode ser usada. Escolhe outra.</string>
+    <string name="hangman_wrong">Erros: %1$d de %2$d</string>
+    <string name="hangman_own_word">A tua palavra: %1$s</string>
+    <string name="hangman_word_was">A palavra era: %1$s</string>
     <string name="game_tic_tac_toe">Jogo do galo</string>
     <string name="game_tic_tac_toe_tagline">Três em linha</string>
     <string name="game_connect_four">Quatro em linha</string>

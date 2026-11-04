@@ -56,6 +56,7 @@ import com.example.trafficjam.model.NearbyDriver
 import com.example.trafficjam.model.chat.ChatMessage
 import com.example.trafficjam.model.chat.ChatUser
 import com.example.trafficjam.model.chat.Game
+import com.example.trafficjam.model.chat.GameType
 import com.example.trafficjam.service.auth.AuthRepository
 import com.example.trafficjam.service.location.ChatInputPolicy
 import com.example.trafficjam.service.location.DrivingModeController
@@ -132,7 +133,9 @@ fun ChatScreen(
         }
     }
 
-    fun runGameAction(action: suspend () -> Game) {
+    var askHangmanWord by remember { mutableStateOf(false) }
+
+    fun runGameAction(badRequestMessage: Int = R.string.chat_game_action_failed, action: suspend () -> Game) {
         if (gameBusy) return
         gameBusy = true
         scope.launch {
@@ -148,7 +151,11 @@ fun ChatScreen(
                 }
                 snackbarHostState.showSnackbar(
                     resources.getString(
-                        if (error is HttpException && error.code() == 409) R.string.chat_game_changed else R.string.chat_game_action_failed
+                        when ((error as? HttpException)?.code()) {
+                            409 -> R.string.chat_game_changed
+                            400 -> badRequestMessage
+                            else -> R.string.chat_game_action_failed
+                        }
                     )
                 )
                 runCatching { game = authRepository.getCurrentGame(conversationId) }
@@ -156,6 +163,11 @@ fun ChatScreen(
                 gameBusy = false
             }
         }
+    }
+
+    fun invite(type: GameType) {
+        if (type == GameType.HANGMAN) askHangmanWord = true
+        else runGameAction { authRepository.inviteToGame(conversationId, type) }
     }
 
     fun openGamePicker() {
@@ -403,10 +415,10 @@ fun ChatScreen(
             busy = gameBusy,
             onMove = { move -> runGameAction { authRepository.makeGameMove(currentGame.id, move) } },
             loadOwnShips = { gameId -> authRepository.getGameShips(gameId) },
+            loadOwnWord = { gameId -> authRepository.getGameWord(gameId) },
             onEnd = { runGameAction { authRepository.endGame(currentGame.id) } },
             onRematch = {
-                val type = currentGame.gameType ?: return@GameOverlay
-                runGameAction { authRepository.inviteToGame(conversationId, type) }
+                invite(currentGame.gameType ?: return@GameOverlay)
             },
             onClose = { overlayDismissedGameId = currentGame.id }
         )
@@ -417,9 +429,21 @@ fun ChatScreen(
             otherUsername = otherUser.username,
             onPick = { type ->
                 showGamePicker = false
-                runGameAction { authRepository.inviteToGame(conversationId, type) }
+                invite(type)
             },
             onDismiss = { showGamePicker = false }
+        )
+    }
+
+    if (askHangmanWord && canType) {
+        HangmanWordDialog(
+            onConfirm = { word ->
+                askHangmanWord = false
+                runGameAction(badRequestMessage = R.string.hangman_word_rejected) {
+                    authRepository.inviteToGame(conversationId, GameType.HANGMAN, word)
+                }
+            },
+            onDismiss = { askHangmanWord = false }
         )
     }
 

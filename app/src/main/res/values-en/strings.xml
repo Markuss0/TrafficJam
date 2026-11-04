@@ -262,6 +262,15 @@
     <string name="game_battleship_tagline">Find and sink the fleet</string>
     <string name="battleship_enemy_water">Enemy waters: tap to fire. A hit earns another shot.</string>
     <string name="battleship_own_fleet">Your fleet</string>
+    <string name="game_hangman">Hangman</string>
+    <string name="game_hangman_tagline">Guess the word letter by letter</string>
+    <string name="hangman_choose_word">Choose a word</string>
+    <string name="hangman_word_hint">The other player has to guess it. 3 to 20 letters, no insults.</string>
+    <string name="hangman_invite">Invite</string>
+    <string name="hangman_word_rejected">This word cannot be used. Please choose another one.</string>
+    <string name="hangman_wrong">Mistakes: %1$d of %2$d</string>
+    <string name="hangman_own_word">Your word: %1$s</string>
+    <string name="hangman_word_was">The word was: %1$s</string>
     <string name="game_tic_tac_toe">Tic-tac-toe</string>
     <string name="game_tic_tac_toe_tagline">Three in a row</string>
     <string name="game_connect_four">Connect four</string>

@@ -264,6 +264,15 @@
     <string name="game_battleship_tagline">Znajdź i zatop flotę</string>
     <string name="battleship_enemy_water">Wody przeciwnika: dotknij, aby strzelić. Trafienie daje kolejny strzał.</string>
     <string name="battleship_own_fleet">Twoja flota</string>
+    <string name="game_hangman">Wisielec</string>
+    <string name="game_hangman_tagline">Odgadnij słowo litera po literze</string>
+    <string name="hangman_choose_word">Wybierz słowo</string>
+    <string name="hangman_word_hint">Druga osoba musi je odgadnąć. Od 3 do 20 liter, bez obelg.</string>
+    <string name="hangman_invite">Zaproś</string>
+    <string name="hangman_word_rejected">Tego słowa nie można użyć. Wybierz inne.</string>
+    <string name="hangman_wrong">Błędy: %1$d z %2$d</string>
+    <string name="hangman_own_word">Twoje słowo: %1$s</string>
+    <string name="hangman_word_was">Słowo to: %1$s</string>
     <string name="game_tic_tac_toe">Kółko i krzyżyk</string>
     <string name="game_tic_tac_toe_tagline">Trzy w rzędzie</string>
     <string name="game_connect_four">Czwórki</string>

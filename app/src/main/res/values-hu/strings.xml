@@ -262,6 +262,15 @@
     <string name="game_battleship_tagline">Találd meg és süllyeszd el a flottát</string>
     <string name="battleship_enemy_water">Ellenséges vizek: koppints a lövéshez. Találat után újra lőhetsz.</string>
     <string name="battleship_own_fleet">A flottád</string>
+    <string name="game_hangman">Akasztófa</string>
+    <string name="game_hangman_tagline">Találd ki a szót betűnként</string>
+    <string name="hangman_choose_word">Válassz egy szót</string>
+    <string name="hangman_word_hint">A másik játékosnak kell kitalálnia. 3–20 betű, sértés nélkül.</string>
+    <string name="hangman_invite">Meghívás</string>
+    <string name="hangman_word_rejected">Ez a szó nem használható. Válassz másikat.</string>
+    <string name="hangman_wrong">Hibák: %1$d / %2$d</string>
+    <string name="hangman_own_word">A szavad: %1$s</string>
+    <string name="hangman_word_was">A szó ez volt: %1$s</string>
     <string name="game_tic_tac_toe">Amőba</string>
     <string name="game_tic_tac_toe_tagline">Három egy sorban</string>
     <string name="game_connect_four">Négy a nyerő</string>

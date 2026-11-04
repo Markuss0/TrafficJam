@@ -86,7 +86,8 @@ enum class GameType(val apiValue: String, @StringRes val labelRes: Int, @StringR
     ROCK_PAPER_SCISSORS("rock_paper_scissors", R.string.game_rps, R.string.game_rps_tagline),
     PLATE_DUEL("plate_duel", R.string.game_plate_duel, R.string.game_plate_duel_tagline),
     JAM_QUIZ("jam_quiz", R.string.game_jam_quiz, R.string.game_jam_quiz_tagline),
-    BATTLESHIP("battleship", R.string.game_battleship, R.string.game_battleship_tagline);
+    BATTLESHIP("battleship", R.string.game_battleship, R.string.game_battleship_tagline),
+    HANGMAN("hangman", R.string.game_hangman, R.string.game_hangman_tagline);
 
     /** Both players pick at the same time each round instead of taking turns. */
     val simultaneous: Boolean get() = this == ROCK_PAPER_SCISSORS || this == PLATE_DUEL || this == JAM_QUIZ
@@ -114,6 +115,9 @@ data class QuizQuestion(
     val asksForCountry: Boolean get() = country == "INT"
 }
 
+/** Galgenmännchen: uncovered word ("_" for open letters); `word` stays null until the game is finished. */
+data class HangmanState(val masked: String, val maxWrong: Int, val word: String? = null)
+
 /**
  * Mirrors the backend game. Turn games: `board` is row by row, "." empty, "1" inviter,
  * "2" invitee. Round games: two pick slots ("." open, "x" picked) followed by revealed rounds.
@@ -133,14 +137,18 @@ data class Game(
     val createdAt: String,
     val updatedAt: String,
     val scores: GameScores? = null,
-    val quiz: List<QuizQuestion>? = null
+    val quiz: List<QuizQuestion>? = null,
+    val hangman: HangmanState? = null
 ) {
     val gameType: GameType? get() = GameType.fromApiValue(type)
 }
 
 data class GameResponse(val game: Game?)
 
-data class GameInviteRequest(val type: String)
+/** `word` is only sent for Galgenmännchen. */
+data class GameInviteRequest(val type: String, val word: String? = null)
+
+data class GameWordResponse(val word: String?)
 
 /** Battleship: cells of the own ships (the other fleet stays on the server). */
 data class GameShipsResponse(val cells: List<Int>)

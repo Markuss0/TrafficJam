@@ -263,6 +263,15 @@
     <string name="game_battleship_tagline">Pronađi i potopi flotu</string>
     <string name="battleship_enemy_water">Neprijateljske vode: dodirni za pucanje. Pogodak donosi još jedan hitac.</string>
     <string name="battleship_own_fleet">Tvoja flota</string>
+    <string name="game_hangman">Vješala</string>
+    <string name="game_hangman_tagline">Pogodi riječ slovo po slovo</string>
+    <string name="hangman_choose_word">Odaberi riječ</string>
+    <string name="hangman_word_hint">Drugi igrač je mora pogoditi. Od 3 do 20 slova, bez uvreda.</string>
+    <string name="hangman_invite">Pozovi</string>
+    <string name="hangman_word_rejected">Ova se riječ ne može koristiti. Odaberi drugu.</string>
+    <string name="hangman_wrong">Pogreške: %1$d od %2$d</string>
+    <string name="hangman_own_word">Tvoja riječ: %1$s</string>
+    <string name="hangman_word_was">Riječ je bila: %1$s</string>
     <string name="game_tic_tac_toe">Križić-kružić</string>
     <string name="game_tic_tac_toe_tagline">Tri u nizu</string>
     <string name="game_connect_four">Četiri u nizu</string>

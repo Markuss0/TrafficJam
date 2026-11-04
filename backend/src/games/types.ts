@@ -28,6 +28,8 @@ export interface Game {
     options: string[];
     answer: number | null;
   }> | null;
+  /** Galgenmännchen: uncovered word; `word` stays null until the game is finished. */
+  hangman?: { masked: string; maxWrong: number; word: string | null } | null;
   currentTurnUserId: string | null;
   winnerUserId: string | null;
   result: "win" | "draw" | null;
@@ -38,12 +40,15 @@ export interface Game {
 
 export interface GameOperations {
   getCurrentGame(accessToken: string, conversationId: string): Promise<Game | null>;
-  inviteToGame(accessToken: string, conversationId: string, type: GameType): Promise<Game>;
+  /** `word` is only used by Galgenmännchen. */
+  inviteToGame(accessToken: string, conversationId: string, type: GameType, word?: unknown): Promise<Game>;
   respondToGameInvite(accessToken: string, gameId: string, accept: boolean): Promise<Game>;
   makeMove(accessToken: string, gameId: string, move: number): Promise<Game>;
   endGame(accessToken: string, gameId: string): Promise<Game>;
   /** Battleship: cells of the asking player's own ships. */
   getOwnShips(accessToken: string, gameId: string): Promise<number[]>;
+  /** Galgenmännchen: the word, only for the player who chose it. */
+  getOwnWord(accessToken: string, gameId: string): Promise<string | null>;
 }
 
 /** The game exists but does not allow this action right now (wrong turn, already over, ...). */

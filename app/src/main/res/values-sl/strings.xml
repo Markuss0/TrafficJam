@@ -264,6 +264,15 @@
     <string name="game_battleship_tagline">Poišči in potopi floto</string>
     <string name="battleship_enemy_water">Sovražne vode: tapni za strel. Zadetek prinese še en strel.</string>
     <string name="battleship_own_fleet">Tvoja flota</string>
+    <string name="game_hangman">Vislice</string>
+    <string name="game_hangman_tagline">Ugani besedo črko za črko</string>
+    <string name="hangman_choose_word">Izberi besedo</string>
+    <string name="hangman_word_hint">Soigralec jo mora uganiti. Od 3 do 20 črk, brez žalitev.</string>
+    <string name="hangman_invite">Povabi</string>
+    <string name="hangman_word_rejected">Te besede ni mogoče uporabiti. Izberi drugo.</string>
+    <string name="hangman_wrong">Napake: %1$d od %2$d</string>
+    <string name="hangman_own_word">Tvoja beseda: %1$s</string>
+    <string name="hangman_word_was">Beseda je bila: %1$s</string>
     <string name="game_tic_tac_toe">Križci in krožci</string>
     <string name="game_tic_tac_toe_tagline">Tri v vrsti</string>
     <string name="game_connect_four">Štiri v vrsto</string>

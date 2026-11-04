@@ -160,13 +160,15 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
     override suspend fun inviteToGame(
         accessToken: String,
         conversationId: String,
-        type: com.example.trafficjam.model.chat.GameType
+        type: com.example.trafficjam.model.chat.GameType,
+        word: String?
     ) = throw UnsupportedOperationException()
     override suspend fun answerGameInvite(accessToken: String, gameId: String, accept: Boolean) =
         throw UnsupportedOperationException()
     override suspend fun makeGameMove(accessToken: String, gameId: String, move: Int) =
         throw UnsupportedOperationException()
     override suspend fun getGameShips(accessToken: String, gameId: String): List<Int> = throw UnsupportedOperationException()
+    override suspend fun getGameWord(accessToken: String, gameId: String): String? = throw UnsupportedOperationException()
     override suspend fun endGame(accessToken: String, gameId: String) =
         throw UnsupportedOperationException()
     override suspend fun getPois(accessToken: String) = throw UnsupportedOperationException()

@@ -264,6 +264,15 @@
     <string name="game_battleship_tagline">Najdi a potop flotilu</string>
     <string name="battleship_enemy_water">Nepřátelské vody: klepnutím vystřel. Zásah znamená další výstřel.</string>
     <string name="battleship_own_fleet">Tvoje flotila</string>
+    <string name="game_hangman">Šibenice</string>
+    <string name="game_hangman_tagline">Uhodni slovo písmeno po písmenu</string>
+    <string name="hangman_choose_word">Vyber slovo</string>
+    <string name="hangman_word_hint">Druhý hráč ho musí uhodnout. 3 až 20 písmen, žádné urážky.</string>
+    <string name="hangman_invite">Pozvat</string>
+    <string name="hangman_word_rejected">Toto slovo nelze použít. Vyber jiné.</string>
+    <string name="hangman_wrong">Chyby: %1$d z %2$d</string>
+    <string name="hangman_own_word">Tvoje slovo: %1$s</string>
+    <string name="hangman_word_was">Slovo bylo: %1$s</string>
     <string name="game_tic_tac_toe">Piškvorky</string>
     <string name="game_tic_tac_toe_tagline">Tři v řadě</string>
     <string name="game_connect_four">Čtyři v řadě</string>

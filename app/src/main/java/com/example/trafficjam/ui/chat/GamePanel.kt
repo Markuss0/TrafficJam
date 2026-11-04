@@ -1,5 +1,13 @@
 package com.example.trafficjam.ui.chat
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -74,6 +82,7 @@ private fun GameType.color(): Color = when (this) {
     GameType.PLATE_DUEL -> GameGreen
     GameType.JAM_QUIZ -> GameOrange
     GameType.BATTLESHIP -> GameBlue
+    GameType.HANGMAN -> GamePurple
 }
 
 private fun GameType.symbol(): String = when (this) {
@@ -83,6 +92,7 @@ private fun GameType.symbol(): String = when (this) {
     GameType.PLATE_DUEL -> "B·"
     GameType.JAM_QUIZ -> "?"
     GameType.BATTLESHIP -> "⚓"
+    GameType.HANGMAN -> "A_"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -224,6 +234,7 @@ fun GameOverlay(
     busy: Boolean,
     onMove: (Int) -> Unit,
     loadOwnShips: suspend (String) -> List<Int>,
+    loadOwnWord: suspend (String) -> String?,
     onEnd: () -> Unit,
     onRematch: () -> Unit,
     onClose: () -> Unit
@@ -306,6 +317,11 @@ fun GameOverlay(
                 GameType.BATTLESHIP -> {
                     val myTurn = active && game.currentTurnUserId == ownUserId
                     Battleship(game, isInviter, if (myTurn && canPlay && !busy) onMove else null, loadOwnShips)
+                    if (myTurn && !canPlay) DrivingHint()
+                }
+                GameType.HANGMAN -> {
+                    val myTurn = active && game.currentTurnUserId == ownUserId
+                    Hangman(game, isInviter, if (myTurn && canPlay && !busy) onMove else null, loadOwnWord)
                     if (myTurn && !canPlay) DrivingHint()
                 }
             }
@@ -527,6 +543,135 @@ private fun BattleshipGrid(shots: String, ships: Set<Int>, onCell: ((Int) -> Uni
                     }
                 }
             }
+        }
+    }
+}
+
+private const val HANGMAN_MIN_LENGTH = 3
+private const val HANGMAN_MAX_LENGTH = 20
+
+/** Galgenmännchen: the inviter chooses the word before inviting. The server checks it again. */
+@Composable
+fun HangmanWordDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+    var word by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.hangman_choose_word)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.hangman_word_hint), style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = word,
+                    onValueChange = { input -> word = input.filter(Char::isLetter).take(HANGMAN_MAX_LENGTH) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(word) }, enabled = word.length >= HANGMAN_MIN_LENGTH) {
+                Text(stringResource(R.string.hangman_invite))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
+    )
+}
+
+/** Galgenmännchen: drawing, word and the letters; the player who chose the word only watches. */
+@Composable
+private fun Hangman(game: Game, isInviter: Boolean, onGuess: ((Int) -> Unit)?, loadOwnWord: suspend (String) -> String?) {
+    val colors = TrafficJamTheme.colors
+    val state = game.hangman ?: return
+    val wrong = game.board.count { it == 'm' }
+    var ownWord by remember(game.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(game.id, isInviter) {
+        if (isInviter) runCatching { loadOwnWord(game.id) }.onSuccess { ownWord = it }
+    }
+
+    HangmanDrawing(wrong, Modifier.size(140.dp))
+    Text(
+        stringResource(R.string.hangman_wrong, wrong, state.maxWrong),
+        color = colors.muted,
+        style = MaterialTheme.typography.labelMedium,
+        modifier = Modifier.padding(top = 4.dp)
+    )
+    Text(
+        state.masked.toList().joinToString(" "),
+        fontFamily = OverpassMono,
+        fontWeight = FontWeight.Bold,
+        fontSize = if (state.masked.length > 12) 20.sp else 28.sp,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(vertical = 10.dp)
+    )
+    val hint = when {
+        state.word != null -> stringResource(R.string.hangman_word_was, state.word)
+        ownWord != null -> stringResource(R.string.hangman_own_word, ownWord.orEmpty())
+        else -> null
+    }
+    if (hint != null) Text(hint, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 10.dp))
+
+    ('A'..'Z').toList().chunked(7).forEach { row ->
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+        ) {
+            row.forEach { letter ->
+                val cell = game.board.getOrNull(letter - 'A') ?: '.'
+                val clickable = onGuess != null && cell == '.'
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(42.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(
+                            when (cell) {
+                                'h' -> colors.online
+                                'm' -> colors.danger
+                                else -> colors.panel2
+                            }
+                        )
+                        .then(if (clickable) Modifier.clickable { onGuess?.invoke(letter.code) } else Modifier)
+                ) {
+                    Text(
+                        letter.toString(),
+                        color = if (cell == '.') colors.text else Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            repeat(7 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+/** Gets one line further with every wrong letter. */
+@Composable
+private fun HangmanDrawing(wrong: Int, modifier: Modifier = Modifier) {
+    val color = TrafficJamTheme.colors.text
+    Canvas(modifier) {
+        val stroke = size.width * 0.03f
+        fun line(fromX: Float, fromY: Float, toX: Float, toY: Float) = drawLine(
+            color,
+            Offset(size.width * fromX, size.height * fromY),
+            Offset(size.width * toX, size.height * toY),
+            stroke,
+            StrokeCap.Round
+        )
+        if (wrong >= 1) line(0.1f, 0.95f, 0.6f, 0.95f)
+        if (wrong >= 2) line(0.25f, 0.95f, 0.25f, 0.05f)
+        if (wrong >= 3) line(0.25f, 0.05f, 0.7f, 0.05f)
+        if (wrong >= 4) line(0.7f, 0.05f, 0.7f, 0.18f)
+        if (wrong >= 5) drawCircle(color, size.width * 0.09f, Offset(size.width * 0.7f, size.height * 0.27f), style = Stroke(stroke))
+        if (wrong >= 6) line(0.7f, 0.36f, 0.7f, 0.65f)
+        if (wrong >= 7) {
+            line(0.7f, 0.43f, 0.57f, 0.55f)
+            line(0.7f, 0.43f, 0.83f, 0.55f)
+        }
+        if (wrong >= 8) {
+            line(0.7f, 0.65f, 0.58f, 0.82f)
+            line(0.7f, 0.65f, 0.82f, 0.82f)
         }
     }
 }

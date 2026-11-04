@@ -262,6 +262,15 @@
     <string name="game_battleship_tagline">Vind en laat de vloot zinken</string>
     <string name="battleship_enemy_water">Vijandelijk water: tik om te schieten. Een treffer geeft nog een schot.</string>
     <string name="battleship_own_fleet">Jouw vloot</string>
+    <string name="game_hangman">Galgje</string>
+    <string name="game_hangman_tagline">Raad het woord letter voor letter</string>
+    <string name="hangman_choose_word">Kies een woord</string>
+    <string name="hangman_word_hint">De ander moet het raden. 3 tot 20 letters, geen beledigingen.</string>
+    <string name="hangman_invite">Uitnodigen</string>
+    <string name="hangman_word_rejected">Dit woord kan niet worden gebruikt. Kies een ander woord.</string>
+    <string name="hangman_wrong">Fouten: %1$d van %2$d</string>
+    <string name="hangman_own_word">Jouw woord: %1$s</string>
+    <string name="hangman_word_was">Het woord was: %1$s</string>
     <string name="game_tic_tac_toe">Boter-kaas-en-eieren</string>
     <string name="game_tic_tac_toe_tagline">Drie op een rij</string>
     <string name="game_connect_four">Vier op een rij</string>

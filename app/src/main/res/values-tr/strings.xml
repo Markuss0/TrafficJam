@@ -262,6 +262,15 @@
     <string name="game_battleship_tagline">Filoyu bul ve batır</string>
     <string name="battleship_enemy_water">Rakip suları: ateş etmek için dokun. İsabet bir atış daha kazandırır.</string>
     <string name="battleship_own_fleet">Filon</string>
+    <string name="game_hangman">Adam asmaca</string>
+    <string name="game_hangman_tagline">Kelimeyi harf harf bul</string>
+    <string name="hangman_choose_word">Bir kelime seç</string>
+    <string name="hangman_word_hint">Diğer oyuncu bunu bulmalı. 3 ila 20 harf, hakaret yok.</string>
+    <string name="hangman_invite">Davet et</string>
+    <string name="hangman_word_rejected">Bu kelime kullanılamaz. Lütfen başka bir kelime seç.</string>
+    <string name="hangman_wrong">Hata: %1$d / %2$d</string>
+    <string name="hangman_own_word">Kelimen: %1$s</string>
+    <string name="hangman_word_was">Kelime şuydu: %1$s</string>
     <string name="game_tic_tac_toe">XOX</string>
     <string name="game_tic_tac_toe_tagline">Üçü bir sırada</string>
     <string name="game_connect_four">Dört bağla</string>

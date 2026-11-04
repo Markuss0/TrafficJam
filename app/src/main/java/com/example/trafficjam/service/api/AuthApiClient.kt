@@ -102,11 +102,12 @@ interface AuthRemoteDataSource {
     suspend fun getJamMessages(accessToken: String, groupId: String, before: String?): JamMessagePage
     suspend fun sendJamMessage(accessToken: String, groupId: String, body: String): JamMessage
     suspend fun getCurrentGame(accessToken: String, conversationId: String): Game?
-    suspend fun inviteToGame(accessToken: String, conversationId: String, type: GameType): Game
+    suspend fun inviteToGame(accessToken: String, conversationId: String, type: GameType, word: String? = null): Game
     suspend fun answerGameInvite(accessToken: String, gameId: String, accept: Boolean): Game
     suspend fun makeGameMove(accessToken: String, gameId: String, move: Int): Game
     suspend fun endGame(accessToken: String, gameId: String): Game
     suspend fun getGameShips(accessToken: String, gameId: String): List<Int>
+    suspend fun getGameWord(accessToken: String, gameId: String): String?
     suspend fun getTrafficReports(accessToken: String): List<TrafficReport>
     suspend fun getPois(accessToken: String): List<com.example.trafficjam.model.poi.Poi>
     suspend fun getOwnRoad(accessToken: String): String?
@@ -335,8 +336,8 @@ class AuthApiClient private constructor(
     override suspend fun getCurrentGame(accessToken: String, conversationId: String): Game? =
         api.getCurrentGame(authorizationHeader(accessToken), conversationId).game
 
-    override suspend fun inviteToGame(accessToken: String, conversationId: String, type: GameType): Game =
-        api.inviteToGame(authorizationHeader(accessToken), conversationId, GameInviteRequest(type.apiValue))
+    override suspend fun inviteToGame(accessToken: String, conversationId: String, type: GameType, word: String?): Game =
+        api.inviteToGame(authorizationHeader(accessToken), conversationId, GameInviteRequest(type.apiValue, word))
             .requireGame()
 
     override suspend fun answerGameInvite(accessToken: String, gameId: String, accept: Boolean): Game =
@@ -345,6 +346,9 @@ class AuthApiClient private constructor(
 
     override suspend fun makeGameMove(accessToken: String, gameId: String, move: Int): Game =
         api.makeGameMove(authorizationHeader(accessToken), gameId, GameMoveRequest(move)).requireGame()
+
+    override suspend fun getGameWord(accessToken: String, gameId: String): String? =
+        api.getGameWord(authorizationHeader(accessToken), gameId).word
 
     override suspend fun getGameShips(accessToken: String, gameId: String): List<Int> =
         api.getGameShips(authorizationHeader(accessToken), gameId).cells

@@ -262,6 +262,15 @@
     <string name="game_battleship_tagline">Trova e affonda la flotta</string>
     <string name="battleship_enemy_water">Acque nemiche: tocca per sparare. Se colpisci, spari ancora.</string>
     <string name="battleship_own_fleet">La tua flotta</string>
+    <string name="game_hangman">L\'impiccato</string>
+    <string name="game_hangman_tagline">Indovina la parola lettera per lettera</string>
+    <string name="hangman_choose_word">Scegli una parola</string>
+    <string name="hangman_word_hint">L\'altra persona deve indovinarla. Da 3 a 20 lettere, niente insulti.</string>
+    <string name="hangman_invite">Invita</string>
+    <string name="hangman_word_rejected">Questa parola non si può usare. Scegline un’altra.</string>
+    <string name="hangman_wrong">Errori: %1$d di %2$d</string>
+    <string name="hangman_own_word">La tua parola: %1$s</string>
+    <string name="hangman_word_was">La parola era: %1$s</string>
     <string name="game_tic_tac_toe">Tris</string>
     <string name="game_tic_tac_toe_tagline">Tre in fila</string>
     <string name="game_connect_four">Forza quattro</string>
