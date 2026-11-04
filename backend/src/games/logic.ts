@@ -2,9 +2,9 @@
 export type TurnGameType = "tic_tac_toe" | "connect_four";
 /** Both players pick in secret each round; see rounds.ts. */
 export type RoundGameType = "rock_paper_scissors" | "plate_duel" | "jam_quiz";
-export type GameType = TurnGameType | RoundGameType;
+export type GameType = TurnGameType | RoundGameType | "battleship";
 
-export const GAME_TYPES: readonly GameType[] = ["tic_tac_toe", "connect_four", "rock_paper_scissors", "plate_duel", "jam_quiz"];
+export const GAME_TYPES: readonly GameType[] = ["tic_tac_toe", "connect_four", "rock_paper_scissors", "plate_duel", "jam_quiz", "battleship"];
 
 /** Player 1 is the inviter and always starts; player 2 is the invitee. */
 export type Player = 1 | 2;
@@ -35,6 +35,10 @@ export function isGameType(value: unknown): value is GameType {
 
 export function isTurnGame(type: GameType): type is TurnGameType {
   return type === "tic_tac_toe" || type === "connect_four";
+}
+
+export function isRoundGame(type: GameType): type is RoundGameType {
+  return type === "rock_paper_scissors" || type === "plate_duel" || type === "jam_quiz";
 }
 
 /** Boards are stored row by row (row 0 at the top) as a string of ".", "1" and "2". */

@@ -166,6 +166,7 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
         throw UnsupportedOperationException()
     override suspend fun makeGameMove(accessToken: String, gameId: String, move: Int) =
         throw UnsupportedOperationException()
+    override suspend fun getGameShips(accessToken: String, gameId: String): List<Int> = throw UnsupportedOperationException()
     override suspend fun endGame(accessToken: String, gameId: String) =
         throw UnsupportedOperationException()
     override suspend fun getPois(accessToken: String) = throw UnsupportedOperationException()

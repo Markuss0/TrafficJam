@@ -258,6 +258,10 @@
     <string name="sign_traffic_lights">Semaforo</string>
     <string name="sign_danger">Pericolo</string>
     <string name="sign_bus_stop">Fermata dell’autobus</string>
+    <string name="game_battleship">Battaglia navale</string>
+    <string name="game_battleship_tagline">Trova e affonda la flotta</string>
+    <string name="battleship_enemy_water">Acque nemiche: tocca per sparare. Se colpisci, spari ancora.</string>
+    <string name="battleship_own_fleet">La tua flotta</string>
     <string name="game_tic_tac_toe">Tris</string>
     <string name="game_tic_tac_toe_tagline">Tre in fila</string>
     <string name="game_connect_four">Forza quattro</string>

@@ -79,7 +79,8 @@ export class PushNotificationService {
       connect_four: "Vier gewinnt",
       rock_paper_scissors: "Schere, Stein, Papier",
       plate_duel: "Kennzeichen-Duell",
-      jam_quiz: "Stau-Quiz"
+      jam_quiz: "Stau-Quiz",
+      battleship: "Schiffe versenken"
     }[game.type];
     await this.sendToUser(recipientUserId, {
       title: "Spieleinladung",

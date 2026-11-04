@@ -260,6 +260,10 @@
     <string name="sign_traffic_lights">Semafor</string>
     <string name="sign_danger">Nebezpečí</string>
     <string name="sign_bus_stop">Autobusová zastávka</string>
+    <string name="game_battleship">Lodě</string>
+    <string name="game_battleship_tagline">Najdi a potop flotilu</string>
+    <string name="battleship_enemy_water">Nepřátelské vody: klepnutím vystřel. Zásah znamená další výstřel.</string>
+    <string name="battleship_own_fleet">Tvoje flotila</string>
     <string name="game_tic_tac_toe">Piškvorky</string>
     <string name="game_tic_tac_toe_tagline">Tři v řadě</string>
     <string name="game_connect_four">Čtyři v řadě</string>

@@ -258,6 +258,10 @@
     <string name="sign_traffic_lights">Semáforo</string>
     <string name="sign_danger">Perigo</string>
     <string name="sign_bus_stop">Paragem de autocarro</string>
+    <string name="game_battleship">Batalha naval</string>
+    <string name="game_battleship_tagline">Encontra e afunda a frota</string>
+    <string name="battleship_enemy_water">Águas inimigas: toca para disparar. Um acerto dá outro tiro.</string>
+    <string name="battleship_own_fleet">A tua frota</string>
     <string name="game_tic_tac_toe">Jogo do galo</string>
     <string name="game_tic_tac_toe_tagline">Três em linha</string>
     <string name="game_connect_four">Quatro em linha</string>

@@ -259,6 +259,10 @@
     <string name="sign_traffic_lights">Semafor</string>
     <string name="sign_danger">Pericol</string>
     <string name="sign_bus_stop">Stație de autobuz</string>
+    <string name="game_battleship">Vapoare</string>
+    <string name="game_battleship_tagline">Găsește și scufundă flota</string>
+    <string name="battleship_enemy_water">Ape inamice: atinge pentru a trage. O lovitură îți aduce încă un foc.</string>
+    <string name="battleship_own_fleet">Flota ta</string>
     <string name="game_tic_tac_toe">X și 0</string>
     <string name="game_tic_tac_toe_tagline">Trei în linie</string>
     <string name="game_connect_four">Patru în linie</string>

@@ -1,5 +1,6 @@
 package com.example.trafficjam.ui.chat
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import android.content.res.Resources
@@ -72,6 +73,7 @@ private fun GameType.color(): Color = when (this) {
     GameType.ROCK_PAPER_SCISSORS -> GameOrange
     GameType.PLATE_DUEL -> GameGreen
     GameType.JAM_QUIZ -> GameOrange
+    GameType.BATTLESHIP -> GameBlue
 }
 
 private fun GameType.symbol(): String = when (this) {
@@ -80,6 +82,7 @@ private fun GameType.symbol(): String = when (this) {
     GameType.ROCK_PAPER_SCISSORS -> "✌"
     GameType.PLATE_DUEL -> "B·"
     GameType.JAM_QUIZ -> "?"
+    GameType.BATTLESHIP -> "⚓"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -220,6 +223,7 @@ fun GameOverlay(
     canPlay: Boolean,
     busy: Boolean,
     onMove: (Int) -> Unit,
+    loadOwnShips: suspend (String) -> List<Int>,
     onEnd: () -> Unit,
     onRematch: () -> Unit,
     onClose: () -> Unit
@@ -299,6 +303,11 @@ fun GameOverlay(
                 GameType.ROCK_PAPER_SCISSORS -> RockPaperScissors(game, isInviter, otherUsername, canPlay && !busy, onMove)
                 GameType.PLATE_DUEL -> PlateDuel(game, isInviter, otherUsername, canPlay && !busy, onMove)
                 GameType.JAM_QUIZ -> JamQuiz(game, isInviter, otherUsername, canPlay && !busy, onMove)
+                GameType.BATTLESHIP -> {
+                    val myTurn = active && game.currentTurnUserId == ownUserId
+                    Battleship(game, isInviter, if (myTurn && canPlay && !busy) onMove else null, loadOwnShips)
+                    if (myTurn && !canPlay) DrivingHint()
+                }
             }
             if (active && !canPlay && type.simultaneous) DrivingHint()
 
@@ -463,6 +472,61 @@ private fun PlateDuel(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(50.dp)
             ) { Text(option, color = colors.text) }
+        }
+    }
+}
+
+private const val BATTLESHIP_SIZE = 8
+
+/** Schiffe versenken: the enemy water to shoot at, below it the own fleet with the enemy's shots. */
+@Composable
+private fun Battleship(game: Game, isInviter: Boolean, onShoot: ((Int) -> Unit)?, loadOwnShips: suspend (String) -> List<Int>) {
+    val cells = BATTLESHIP_SIZE * BATTLESHIP_SIZE
+    val firstShots = game.board.take(cells)
+    val secondShots = game.board.drop(cells)
+    val ownShots = if (isInviter) firstShots else secondShots
+    val enemyShots = if (isInviter) secondShots else firstShots
+    var ownShips by remember(game.id) { mutableStateOf<Set<Int>>(emptySet()) }
+    LaunchedEffect(game.id) { runCatching { loadOwnShips(game.id) }.onSuccess { ownShips = it.toSet() } }
+
+    Text(stringResource(R.string.battleship_enemy_water), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 6.dp))
+    BattleshipGrid(shots = ownShots, ships = emptySet(), onCell = onShoot)
+    Text(stringResource(R.string.battleship_own_fleet), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+    BattleshipGrid(shots = enemyShots, ships = ownShips, onCell = null, modifier = Modifier.fillMaxWidth(0.7f))
+}
+
+@Composable
+private fun BattleshipGrid(shots: String, ships: Set<Int>, onCell: ((Int) -> Unit)?, modifier: Modifier = Modifier.fillMaxWidth()) {
+    val colors = TrafficJamTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = modifier) {
+        for (row in 0 until BATTLESHIP_SIZE) {
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth()) {
+                for (column in 0 until BATTLESHIP_SIZE) {
+                    val cell = row * BATTLESHIP_SIZE + column
+                    val shot = shots.getOrNull(cell) ?: '.'
+                    val background = when {
+                        shot == 's' -> colors.danger
+                        shot == 'h' -> colors.warning
+                        cell in ships -> colors.accent
+                        else -> colors.panel2
+                    }
+                    val clickable = onCell != null && shot == '.'
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(background)
+                            .then(if (clickable) Modifier.clickable { onCell?.invoke(cell) } else Modifier)
+                    ) {
+                        when (shot) {
+                            'm' -> Text("•", color = colors.muted)
+                            'h', 's' -> Text("✕", color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
         }
     }
 }

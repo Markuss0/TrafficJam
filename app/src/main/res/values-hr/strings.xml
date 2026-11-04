@@ -259,6 +259,10 @@
     <string name="sign_traffic_lights">Semafor</string>
     <string name="sign_danger">Opasnost</string>
     <string name="sign_bus_stop">Autobusno stajalište</string>
+    <string name="game_battleship">Potapanje brodova</string>
+    <string name="game_battleship_tagline">Pronađi i potopi flotu</string>
+    <string name="battleship_enemy_water">Neprijateljske vode: dodirni za pucanje. Pogodak donosi još jedan hitac.</string>
+    <string name="battleship_own_fleet">Tvoja flota</string>
     <string name="game_tic_tac_toe">Križić-kružić</string>
     <string name="game_tic_tac_toe_tagline">Tri u nizu</string>
     <string name="game_connect_four">Četiri u nizu</string>

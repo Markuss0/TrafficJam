@@ -258,6 +258,10 @@
     <string name="sign_traffic_lights">Közlekedési lámpa</string>
     <string name="sign_danger">Veszély</string>
     <string name="sign_bus_stop">Buszmegálló</string>
+    <string name="game_battleship">Torpedó</string>
+    <string name="game_battleship_tagline">Találd meg és süllyeszd el a flottát</string>
+    <string name="battleship_enemy_water">Ellenséges vizek: koppints a lövéshez. Találat után újra lőhetsz.</string>
+    <string name="battleship_own_fleet">A flottád</string>
     <string name="game_tic_tac_toe">Amőba</string>
     <string name="game_tic_tac_toe_tagline">Három egy sorban</string>
     <string name="game_connect_four">Négy a nyerő</string>

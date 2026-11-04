@@ -5,7 +5,8 @@ import { requireConversationPartner } from "../chat/service.js";
 import { NotFoundError } from "../chat/types.js";
 import type { RealtimeEventBus } from "../realtime/events.js";
 import type { ChatMessage } from "../chat/types.js";
-import { applyMove, createBoard, evaluateBoard, type GameType, isTurnGame, type Player } from "./logic.js";
+import { applyMove, createBoard, evaluateBoard, type GameType, isRoundGame, type Player } from "./logic.js";
+import { applyShot, type BattleshipSecret, createBattleshipBoard, createBattleshipSecret, evaluateBattleship } from "./battleship.js";
 import {
   applyPick,
   completedRounds,
@@ -30,19 +31,22 @@ interface GameRow {
   winner_user_id: string | null;
   move_count: number;
   quiz: QuizQuestion[] | null;
+  /** Battleship fleets: never sent with the game. */
+  secret: BattleshipSecret | null;
   created_at: Date;
   updated_at: Date;
 }
 
 const GAME_COLUMNS = `id, conversation_id, game_type, status, inviter_user_id, invitee_user_id, board,
-  current_turn_user_id, winner_user_id, move_count, quiz, created_at, updated_at`;
+  current_turn_user_id, winner_user_id, move_count, quiz, secret, created_at, updated_at`;
 
 const GAME_NAMES: Record<GameType, string> = {
   tic_tac_toe: "Tic-Tac-Toe",
   connect_four: "Vier gewinnt",
   rock_paper_scissors: "Schere, Stein, Papier",
   plate_duel: "Kennzeichen-Duell",
-  jam_quiz: "Stau-Quiz"
+  jam_quiz: "Stau-Quiz",
+  battleship: "Schiffe versenken"
 };
 
 export class GameService implements GameOperations {
@@ -70,14 +74,15 @@ export class GameService implements GameOperations {
     const inviteeUserId = await requireConversationPartner(this.pool, user.id, conversationId);
     try {
       const result = await this.pool.query<GameRow>(
-        `INSERT INTO games (conversation_id, game_type, inviter_user_id, invitee_user_id, board, quiz)
-         VALUES ($1, $2, $3, $4, $5, $6)
+        `INSERT INTO games (conversation_id, game_type, inviter_user_id, invitee_user_id, board, quiz, secret)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
          RETURNING ${GAME_COLUMNS}`,
         [
           conversationId, type, user.id, inviteeUserId,
-          isTurnGame(type) ? createBoard(type) : createRoundBoard(),
+          type === "battleship" ? createBattleshipBoard() : isRoundGame(type) ? createRoundBoard() : createBoard(type),
           type === "plate_duel" ? JSON.stringify(createQuiz())
-            : type === "jam_quiz" ? JSON.stringify(createJamQuiz()) : null
+            : type === "jam_quiz" ? JSON.stringify(createJamQuiz()) : null,
+          type === "battleship" ? JSON.stringify(createBattleshipSecret()) : null
         ]
       );
       const game = toGame(result.rows[0]!);
@@ -98,7 +103,7 @@ export class GameService implements GameOperations {
       if (row.invitee_user_id !== user.id) throw new GameStateError("Only the invited player can answer");
       // Round games have no turns: both players pick at the same time.
       return accept
-        ? { status: "active", current_turn_user_id: isTurnGame(row.game_type) ? row.inviter_user_id : null }
+        ? { status: "active", current_turn_user_id: isRoundGame(row.game_type) ? null : row.inviter_user_id }
         : { status: "declined", current_turn_user_id: null };
     });
   }
@@ -109,7 +114,22 @@ export class GameService implements GameOperations {
       if (row.status !== "active") throw new GameStateError("Game is not active");
       const player: Player = row.inviter_user_id === user.id ? 1 : 2;
       const type = row.game_type;
-      if (!isTurnGame(type)) {
+      if (type === "battleship") {
+        if (row.current_turn_user_id !== user.id) throw new GameStateError("It is not your turn");
+        const shot = applyShot(row.board, row.secret!, player, move);
+        const outcome = evaluateBattleship(shot.board);
+        const finished = outcome.winner !== null;
+        const opponent = player === 1 ? row.invitee_user_id : row.inviter_user_id;
+        return {
+          board: shot.board,
+          move_count: row.move_count + 1,
+          status: finished ? "finished" : "active",
+          winner_user_id: finished ? user.id : null,
+          // A hit earns another shot.
+          current_turn_user_id: finished ? null : shot.hit ? user.id : opponent
+        };
+      }
+      if (isRoundGame(type)) {
         const board = applyPick(type, row.board, player, move);
         const outcome = evaluateRounds(type, board, row.quiz);
         const finished = outcome.winner !== null || outcome.draw;
@@ -139,6 +159,19 @@ export class GameService implements GameOperations {
           : player === 1 ? row.invitee_user_id : row.inviter_user_id
       };
     });
+  }
+
+  /** Battleship: only the asking player's own ships. */
+  async getOwnShips(accessToken: string, gameId: string): Promise<number[]> {
+    const user = await this.auth.getProfile(accessToken);
+    const result = await this.pool.query<GameRow>(
+      `SELECT ${GAME_COLUMNS} FROM games WHERE id = $1 AND $2 IN (inviter_user_id, invitee_user_id)`,
+      [gameId, user.id]
+    );
+    const row = result.rows[0];
+    if (!row) throw new NotFoundError("Game not found");
+    if (!row.secret) return [];
+    return row.secret.ships[row.inviter_user_id === user.id ? 0 : 1].flat();
   }
 
   async endGame(accessToken: string, gameId: string): Promise<Game> {
@@ -212,7 +245,7 @@ async function insertResultMessage(
   const nameOf = (id: string) => names.rows.find((entry) => entry.user_id === id)?.username ?? "?";
   const name = GAME_NAMES[row.game_type];
   let score = "";
-  if (!isTurnGame(row.game_type)) {
+  if (isRoundGame(row.game_type)) {
     const [inviter, invitee] = scoreRounds(row.game_type, row.board, row.quiz);
     const winnerIsInvitee = row.winner_user_id === row.invitee_user_id;
     score = winnerIsInvitee ? ` ${invitee}:${inviter}` : ` ${inviter}:${invitee}`;
@@ -277,8 +310,8 @@ function toGame(row: GameRow): Game {
     status: row.status,
     inviterUserId: row.inviter_user_id,
     inviteeUserId: row.invitee_user_id,
-    board: isTurnGame(row.game_type) ? row.board : maskPendingPicks(row.board),
-    scores: isTurnGame(row.game_type) ? null : toScores(row),
+    board: isRoundGame(row.game_type) ? maskPendingPicks(row.board) : row.board,
+    scores: toScores(row),
     quiz: row.quiz?.map((question, index) => ({
       ...("kind" in question
         ? { kind: question.kind, prompt: question.prompt }
@@ -296,7 +329,7 @@ function toGame(row: GameRow): Game {
 }
 
 function toScores(row: GameRow): Game["scores"] {
-  if (isTurnGame(row.game_type)) return null;
+  if (!isRoundGame(row.game_type)) return null;
   const [inviter, invitee] = scoreRounds(row.game_type, row.board, row.quiz);
   return { inviter, invitee };
 }

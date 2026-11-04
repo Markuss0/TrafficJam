@@ -260,6 +260,10 @@
     <string name="sign_traffic_lights">Sygnalizacja świetlna</string>
     <string name="sign_danger">Niebezpieczeństwo</string>
     <string name="sign_bus_stop">Przystanek autobusowy</string>
+    <string name="game_battleship">Statki</string>
+    <string name="game_battleship_tagline">Znajdź i zatop flotę</string>
+    <string name="battleship_enemy_water">Wody przeciwnika: dotknij, aby strzelić. Trafienie daje kolejny strzał.</string>
+    <string name="battleship_own_fleet">Twoja flota</string>
     <string name="game_tic_tac_toe">Kółko i krzyżyk</string>
     <string name="game_tic_tac_toe_tagline">Trzy w rzędzie</string>
     <string name="game_connect_four">Czwórki</string>

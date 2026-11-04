@@ -258,6 +258,10 @@
     <string name="sign_traffic_lights">Trafik ışığı</string>
     <string name="sign_danger">Tehlike</string>
     <string name="sign_bus_stop">Otobüs durağı</string>
+    <string name="game_battleship">Amiral battı</string>
+    <string name="game_battleship_tagline">Filoyu bul ve batır</string>
+    <string name="battleship_enemy_water">Rakip suları: ateş etmek için dokun. İsabet bir atış daha kazandırır.</string>
+    <string name="battleship_own_fleet">Filon</string>
     <string name="game_tic_tac_toe">XOX</string>
     <string name="game_tic_tac_toe_tagline">Üçü bir sırada</string>
     <string name="game_connect_four">Dört bağla</string>

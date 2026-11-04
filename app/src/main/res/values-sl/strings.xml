@@ -260,6 +260,10 @@
     <string name="sign_traffic_lights">Semafor</string>
     <string name="sign_danger">Nevarnost</string>
     <string name="sign_bus_stop">Avtobusna postaja</string>
+    <string name="game_battleship">Potapljanje ladjic</string>
+    <string name="game_battleship_tagline">Poišči in potopi floto</string>
+    <string name="battleship_enemy_water">Sovražne vode: tapni za strel. Zadetek prinese še en strel.</string>
+    <string name="battleship_own_fleet">Tvoja flota</string>
     <string name="game_tic_tac_toe">Križci in krožci</string>
     <string name="game_tic_tac_toe_tagline">Tri v vrsti</string>
     <string name="game_connect_four">Štiri v vrsto</string>

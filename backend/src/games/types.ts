@@ -42,6 +42,8 @@ export interface GameOperations {
   respondToGameInvite(accessToken: string, gameId: string, accept: boolean): Promise<Game>;
   makeMove(accessToken: string, gameId: string, move: number): Promise<Game>;
   endGame(accessToken: string, gameId: string): Promise<Game>;
+  /** Battleship: cells of the asking player's own ships. */
+  getOwnShips(accessToken: string, gameId: string): Promise<number[]>;
 }
 
 /** The game exists but does not allow this action right now (wrong turn, already over, ...). */

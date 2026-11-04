@@ -85,7 +85,8 @@ enum class GameType(val apiValue: String, @StringRes val labelRes: Int, @StringR
     CONNECT_FOUR("connect_four", R.string.game_connect_four, R.string.game_connect_four_tagline),
     ROCK_PAPER_SCISSORS("rock_paper_scissors", R.string.game_rps, R.string.game_rps_tagline),
     PLATE_DUEL("plate_duel", R.string.game_plate_duel, R.string.game_plate_duel_tagline),
-    JAM_QUIZ("jam_quiz", R.string.game_jam_quiz, R.string.game_jam_quiz_tagline);
+    JAM_QUIZ("jam_quiz", R.string.game_jam_quiz, R.string.game_jam_quiz_tagline),
+    BATTLESHIP("battleship", R.string.game_battleship, R.string.game_battleship_tagline);
 
     /** Both players pick at the same time each round instead of taking turns. */
     val simultaneous: Boolean get() = this == ROCK_PAPER_SCISSORS || this == PLATE_DUEL || this == JAM_QUIZ
@@ -140,5 +141,8 @@ data class Game(
 data class GameResponse(val game: Game?)
 
 data class GameInviteRequest(val type: String)
+
+/** Battleship: cells of the own ships (the other fleet stays on the server). */
+data class GameShipsResponse(val cells: List<Int>)
 
 data class GameMoveRequest(val move: Int)

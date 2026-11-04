@@ -257,6 +257,9 @@ const games: GameOperations = {
     gameCalls.push({ method: "respond", args: [id, accept] });
     return { ...sampleGame, status: accept ? "active" : "declined" };
   },
+  async getOwnShips() {
+    return [];
+  },
   async makeMove(_token, id, move) {
     gameCalls.push({ method: "move", args: [id, move] });
     if (move === 4) throw new GameStateError("It is not your turn");
@@ -933,7 +936,7 @@ test("POST /games/:id/moves forwards a valid move", async () => {
   assert.deepEqual(gameCalls.at(-1), { method: "move", args: [gameId, 0] });
 });
 
-for (const move of [-1, 42, 1.5, "3"]) {
+for (const move of [-1, 0x110000, 1.5, "3"]) {
   test(`POST /games/:id/moves rejects move=${JSON.stringify(move)}`, async () => {
     const response = await fetch(`${baseUrl}/games/${gameId}/moves`, {
       method: "POST",

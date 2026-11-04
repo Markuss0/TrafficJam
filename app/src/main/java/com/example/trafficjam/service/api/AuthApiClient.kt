@@ -106,6 +106,7 @@ interface AuthRemoteDataSource {
     suspend fun answerGameInvite(accessToken: String, gameId: String, accept: Boolean): Game
     suspend fun makeGameMove(accessToken: String, gameId: String, move: Int): Game
     suspend fun endGame(accessToken: String, gameId: String): Game
+    suspend fun getGameShips(accessToken: String, gameId: String): List<Int>
     suspend fun getTrafficReports(accessToken: String): List<TrafficReport>
     suspend fun getPois(accessToken: String): List<com.example.trafficjam.model.poi.Poi>
     suspend fun getOwnRoad(accessToken: String): String?
@@ -344,6 +345,9 @@ class AuthApiClient private constructor(
 
     override suspend fun makeGameMove(accessToken: String, gameId: String, move: Int): Game =
         api.makeGameMove(authorizationHeader(accessToken), gameId, GameMoveRequest(move)).requireGame()
+
+    override suspend fun getGameShips(accessToken: String, gameId: String): List<Int> =
+        api.getGameShips(authorizationHeader(accessToken), gameId).cells
 
     override suspend fun endGame(accessToken: String, gameId: String): Game =
         api.gameAction(authorizationHeader(accessToken), gameId, "end").requireGame()

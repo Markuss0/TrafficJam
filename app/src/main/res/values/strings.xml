@@ -259,6 +259,10 @@
     <string name="sign_traffic_lights">Ampel</string>
     <string name="sign_danger">Gefahr</string>
     <string name="sign_bus_stop">Bushaltestelle</string>
+    <string name="game_battleship">Schiffe versenken</string>
+    <string name="game_battleship_tagline">Finde und versenke die Flotte</string>
+    <string name="battleship_enemy_water">Gegnerisches Meer: tippe zum Schießen. Ein Treffer gibt einen weiteren Schuss.</string>
+    <string name="battleship_own_fleet">Deine Flotte</string>
     <string name="game_tic_tac_toe">Tic-Tac-Toe</string>
     <string name="game_tic_tac_toe_tagline">Drei in einer Reihe</string>
     <string name="game_connect_four">Vier gewinnt</string>

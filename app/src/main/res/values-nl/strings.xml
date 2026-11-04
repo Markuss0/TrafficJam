@@ -258,6 +258,10 @@
     <string name="sign_traffic_lights">Verkeerslichten</string>
     <string name="sign_danger">Gevaar</string>
     <string name="sign_bus_stop">Bushalte</string>
+    <string name="game_battleship">Zeeslag</string>
+    <string name="game_battleship_tagline">Vind en laat de vloot zinken</string>
+    <string name="battleship_enemy_water">Vijandelijk water: tik om te schieten. Een treffer geeft nog een schot.</string>
+    <string name="battleship_own_fleet">Jouw vloot</string>
     <string name="game_tic_tac_toe">Boter-kaas-en-eieren</string>
     <string name="game_tic_tac_toe_tagline">Drie op een rij</string>
     <string name="game_connect_four">Vier op een rij</string>

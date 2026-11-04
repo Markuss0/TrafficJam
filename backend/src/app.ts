@@ -570,6 +570,14 @@ async function routeChatRequest(
     return true;
   }
 
+  const shipsMatch = path.match(/^\/games\/([^/]+)\/ships$/);
+  if (request.method === "GET" && shipsMatch) {
+    const token = requireAccessToken(request);
+    const gameId = requireUuid(shipsMatch[1], "gameId");
+    sendJson(response, 200, { cells: await requireGameService(dependencies).getOwnShips(token, gameId) }, true);
+    return true;
+  }
+
   const gameActionMatch = path.match(/^\/games\/([^/]+)\/(accept|decline|moves|end)$/);
   if (request.method === "POST" && gameActionMatch) {
     const token = requireAccessToken(request);
@@ -583,7 +591,8 @@ async function routeChatRequest(
         break;
       case "moves": {
         const move = requireObject(await readJsonBody(request)).move;
-        if (typeof move !== "number" || !Number.isInteger(move) || move < 0 || move > 41) {
+        // The game checks the exact range: cell, column, answer, battleship cell or a letter (code point).
+        if (typeof move !== "number" || !Number.isInteger(move) || move < 0 || move > 0x10ffff) {
           throw new RequestError(400, "move must be a cell or column index");
         }
         game = await games.makeMove(token, gameId, move);

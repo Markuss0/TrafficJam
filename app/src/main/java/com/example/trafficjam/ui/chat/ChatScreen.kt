@@ -402,6 +402,7 @@ fun ChatScreen(
             canPlay = canType,
             busy = gameBusy,
             onMove = { move -> runGameAction { authRepository.makeGameMove(currentGame.id, move) } },
+            loadOwnShips = { gameId -> authRepository.getGameShips(gameId) },
             onEnd = { runGameAction { authRepository.endGame(currentGame.id) } },
             onRematch = {
                 val type = currentGame.gameType ?: return@GameOverlay

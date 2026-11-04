@@ -280,6 +280,12 @@ internal interface TrafficJamApi {
     @GET("me/road")
     suspend fun getOwnRoad(@Header("Authorization") authorization: String): com.example.trafficjam.model.poi.RoadResponse
 
+    @GET("games/{id}/ships")
+    suspend fun getGameShips(
+        @Header("Authorization") authorization: String,
+        @Path("id") gameId: String
+    ): com.example.trafficjam.model.chat.GameShipsResponse
+
     @GET("pois")
     suspend fun getPois(@Header("Authorization") authorization: String): com.example.trafficjam.model.poi.PoisResponse
 
