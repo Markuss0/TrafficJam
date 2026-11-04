@@ -104,6 +104,12 @@ class AuthRepository(
     suspend fun leaveJamGroup(groupId: String) =
         withStoredToken { token -> remote.leaveJamGroup(token, groupId) }
 
+    suspend fun getJamBets(groupId: String) =
+        withStoredToken { token -> remote.getJamBets(token, groupId) }
+
+    suspend fun placeJamBet(groupId: String, minutes: Int) =
+        withStoredToken { token -> remote.placeJamBet(token, groupId, minutes) }
+
     suspend fun getJamMessages(groupId: String, before: String? = null): JamMessagePage =
         withStoredToken { token -> remote.getJamMessages(token, groupId, before) }
 

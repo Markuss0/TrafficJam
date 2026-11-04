@@ -280,6 +280,16 @@
     <string name="word_chain_rules">%1$d sekund na slovo. Kdo se opozdí, prohrává.</string>
     <string name="word_chain_play">Zahrát slovo</string>
     <string name="word_chain_rejected">Toto slovo nesedí: špatné první písmeno, už bylo hráno nebo není povoleno.</string>
+    <string name="jam_bet_title">Tip na kolonu</string>
+    <string name="jam_bet_question">Za kolik minut se doprava zase rozjede?</string>
+    <string name="jam_bet_own">Tvůj tip: %1$d min</string>
+    <string name="jam_bet_rule">Jeden tip na kolonu. Nakonec vyhrává ten nejbližší.</string>
+    <string name="jam_bet_closed">Kolona skončila. Výsledek je v chatu.</string>
+    <string name="jam_bet_group">Tipy skupiny</string>
+    <string name="jam_bet_minutes">%1$d min</string>
+    <string name="jam_bet_failed">Tip se teď nepodařil.</string>
+    <string name="sys_jam_bet">%1$s tipuje: dál za %2$s min</string>
+    <string name="sys_jam_bet_result">Tip na kolonu: vyhrává %1$s (tip %2$s min, skutečně %3$s min)</string>
     <string name="game_tic_tac_toe">Piškvorky</string>
     <string name="game_tic_tac_toe_tagline">Tři v řadě</string>
     <string name="game_connect_four">Čtyři v řadě</string>

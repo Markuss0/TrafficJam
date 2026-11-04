@@ -147,6 +147,8 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
     override suspend fun getJamGroups(accessToken: String) = emptyList<com.example.trafficjam.model.jam.JamGroup>()
     override suspend fun joinJamGroup(accessToken: String, groupId: String) = error("unused")
     override suspend fun leaveJamGroup(accessToken: String, groupId: String) = Unit
+    override suspend fun getJamBets(accessToken: String, groupId: String) = error("unused")
+    override suspend fun placeJamBet(accessToken: String, groupId: String, minutes: Int) = error("unused")
     override suspend fun markJamGroupRead(accessToken: String, groupId: String) = Unit
     override suspend fun sendVoiceMessage(accessToken: String, conversationId: String, audio: ByteArray, durationMs: Int) =
         error("unused")

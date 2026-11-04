@@ -65,7 +65,19 @@ export interface JamOperations {
   sendJamVoiceMessage(accessToken: string, groupId: string, audio: Buffer, durationMs: number): Promise<JamMessage>;
   /** Audio of a voice message in a group the user belongs to, or null. */
   getJamVoice(accessToken: string, messageId: string): Promise<Buffer | null>;
+  placeBet(accessToken: string, groupId: string, minutes: number): Promise<JamBetsView>;
+  listBets(accessToken: string, groupId: string): Promise<JamBetsView>;
 }
 
 /** The user is not (or no longer) a member of this jam group. */
 export class NotJamMemberError extends Error {}
+
+export interface JamBetsView {
+  /** False once the jam is over (no more guesses). */
+  open: boolean;
+  ownMinutes: number | null;
+  bets: Array<{ username: string; minutes: number; createdAt: string }>;
+}
+
+/** Guessing is closed: the jam is over. */
+export class JamBetClosedError extends Error {}

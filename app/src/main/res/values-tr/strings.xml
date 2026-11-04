@@ -278,6 +278,16 @@
     <string name="word_chain_rules">Kelime başına %1$d saniye. Geç kalan kaybeder.</string>
     <string name="word_chain_play">Kelimeyi oyna</string>
     <string name="word_chain_rejected">Bu kelime uymuyor: yanlış ilk harf, daha önce oynandı veya izin verilmiyor.</string>
+    <string name="jam_bet_title">Trafik tahmini</string>
+    <string name="jam_bet_question">Trafik kaç dakika sonra açılır?</string>
+    <string name="jam_bet_own">Tahminin: %1$d dk</string>
+    <string name="jam_bet_rule">Trafik başına bir tahmin. Sonunda en yakın olan kazanır.</string>
+    <string name="jam_bet_closed">Trafik bitti. Sonuç sohbette.</string>
+    <string name="jam_bet_group">Grubun tahminleri</string>
+    <string name="jam_bet_minutes">%1$d dk</string>
+    <string name="jam_bet_failed">Tahmin şu anda yapılamadı.</string>
+    <string name="sys_jam_bet">%1$s tahmini: %2$s dk sonra açılır</string>
+    <string name="sys_jam_bet_result">Trafik tahmini: %1$s kazandı (tahmin %2$s dk, gerçek %3$s dk)</string>
     <string name="game_tic_tac_toe">XOX</string>
     <string name="game_tic_tac_toe_tagline">Üçü bir sırada</string>
     <string name="game_connect_four">Dört bağla</string>

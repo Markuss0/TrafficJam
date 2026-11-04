@@ -278,6 +278,16 @@
     <string name="word_chain_rules">%1$d segundos por palavra. Quem se atrasa perde.</string>
     <string name="word_chain_play">Jogar palavra</string>
     <string name="word_chain_rejected">Esta palavra não serve: primeira letra errada, já jogada ou não permitida.</string>
+    <string name="jam_bet_title">Aposta do trânsito</string>
+    <string name="jam_bet_question">Daqui a quantos minutos volta a andar?</string>
+    <string name="jam_bet_own">A tua aposta: %1$d min</string>
+    <string name="jam_bet_rule">Uma aposta por engarrafamento. No fim ganha a mais próxima.</string>
+    <string name="jam_bet_closed">O engarrafamento acabou. O resultado está no chat.</string>
+    <string name="jam_bet_group">Apostas do grupo</string>
+    <string name="jam_bet_minutes">%1$d min</string>
+    <string name="jam_bet_failed">A aposta não resultou agora.</string>
+    <string name="sys_jam_bet">%1$s aposta: volta a andar em %2$s min</string>
+    <string name="sys_jam_bet_result">Aposta do trânsito: ganha %1$s (aposta %2$s min, real %3$s min)</string>
     <string name="game_tic_tac_toe">Jogo do galo</string>
     <string name="game_tic_tac_toe_tagline">Três em linha</string>
     <string name="game_connect_four">Quatro em linha</string>

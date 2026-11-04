@@ -191,6 +191,19 @@ internal interface TrafficJamApi {
         @Path("id") groupId: String
     )
 
+    @GET("jam-groups/{id}/bets")
+    suspend fun getJamBets(
+        @Header("Authorization") authorization: String,
+        @Path("id") groupId: String
+    ): com.example.trafficjam.model.jam.JamBets
+
+    @POST("jam-groups/{id}/bets")
+    suspend fun placeJamBet(
+        @Header("Authorization") authorization: String,
+        @Path("id") groupId: String,
+        @Body request: com.example.trafficjam.model.jam.PlaceJamBetRequest
+    ): com.example.trafficjam.model.jam.JamBets
+
     @GET("jam-groups/{id}/messages")
     suspend fun getJamMessages(
         @Header("Authorization") authorization: String,

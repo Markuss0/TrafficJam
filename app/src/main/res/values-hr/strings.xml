@@ -279,6 +279,16 @@
     <string name="word_chain_rules">%1$d sekundi po riječi. Tko zakasni, gubi.</string>
     <string name="word_chain_play">Igraj riječ</string>
     <string name="word_chain_rejected">Ova riječ ne odgovara: krivo početno slovo, već igrana ili nije dopuštena.</string>
+    <string name="jam_bet_title">Prognoza gužve</string>
+    <string name="jam_bet_question">Za koliko minuta će se promet opet pokrenuti?</string>
+    <string name="jam_bet_own">Tvoja prognoza: %1$d min</string>
+    <string name="jam_bet_rule">Jedna prognoza po gužvi. Na kraju pobjeđuje najbliža.</string>
+    <string name="jam_bet_closed">Gužva je gotova. Rezultat je u chatu.</string>
+    <string name="jam_bet_group">Prognoze grupe</string>
+    <string name="jam_bet_minutes">%1$d min</string>
+    <string name="jam_bet_failed">Prognoza trenutačno nije uspjela.</string>
+    <string name="sys_jam_bet">%1$s predviđa: nastavak za %2$s min</string>
+    <string name="sys_jam_bet_result">Prognoza gužve: pobjeđuje %1$s (prognoza %2$s min, stvarno %3$s min)</string>
     <string name="game_tic_tac_toe">Križić-kružić</string>
     <string name="game_tic_tac_toe_tagline">Tri u nizu</string>
     <string name="game_connect_four">Četiri u nizu</string>

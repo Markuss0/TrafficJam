@@ -278,6 +278,16 @@
     <string name="word_chain_rules">%1$d secondi per parola. Chi è in ritardo perde.</string>
     <string name="word_chain_play">Gioca la parola</string>
     <string name="word_chain_rejected">Questa parola non va bene: iniziale sbagliata, già giocata o non consentita.</string>
+    <string name="jam_bet_title">Scommessa coda</string>
+    <string name="jam_bet_question">Tra quanti minuti si riparte?</string>
+    <string name="jam_bet_own">La tua previsione: %1$d min</string>
+    <string name="jam_bet_rule">Una previsione per coda. Alla fine vince chi si avvicina di più.</string>
+    <string name="jam_bet_closed">La coda è finita. Il risultato è nella chat.</string>
+    <string name="jam_bet_group">Previsioni del gruppo</string>
+    <string name="jam_bet_minutes">%1$d min</string>
+    <string name="jam_bet_failed">La previsione non è riuscita.</string>
+    <string name="sys_jam_bet">%1$s prevede: si riparte tra %2$s min</string>
+    <string name="sys_jam_bet_result">Scommessa coda: vince %1$s (previsione %2$s min, reale %3$s min)</string>
     <string name="game_tic_tac_toe">Tris</string>
     <string name="game_tic_tac_toe_tagline">Tre in fila</string>
     <string name="game_connect_four">Forza quattro</string>

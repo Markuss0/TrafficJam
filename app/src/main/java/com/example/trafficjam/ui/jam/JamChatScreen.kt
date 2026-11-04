@@ -105,6 +105,7 @@ fun JamChatScreen(
     var draft by rememberSaveable(group.id) { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
+    var showBets by remember { mutableStateOf(false) }
     var safetyTarget by remember { mutableStateOf<ChatUser?>(null) }
     var blockTarget by remember { mutableStateOf<ChatUser?>(null) }
     var reportTarget by remember { mutableStateOf<ChatUser?>(null) }
@@ -237,6 +238,16 @@ fun JamChatScreen(
                         }
                         Text(jamStats(group), color = colors.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                         jamEstimate(group)?.let { Text(it, color = colors.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.Transparent,
+                        onClick = {
+                            if (canType) showBets = true
+                            else scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.only_stopped_or_passenger)) }
+                        }
+                    ) {
+                        TjIcon(R.drawable.ic_game, colors.text, modifier = Modifier.padding(10.dp))
                     }
                     Surface(
                         shape = RoundedCornerShape(50),
@@ -391,6 +402,15 @@ fun JamChatScreen(
                 }
             },
             onDismiss = { reportTarget = null }
+        )
+    }
+
+    if (showBets && canType) {
+        JamBetSheet(
+            authRepository = authRepository,
+            groupId = group.id,
+            onFailed = { scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.jam_bet_failed)) } },
+            onDismiss = { showBets = false }
         )
     }
 

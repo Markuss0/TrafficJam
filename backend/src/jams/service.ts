@@ -1,4 +1,5 @@
 import type { Pool, PoolClient } from "pg";
+import { resolveBets } from "./bets.js";
 import { estimateJam } from "./estimates.js";
 import type { AuthOperations } from "../auth/types.js";
 import { NotFoundError } from "../chat/types.js";
@@ -12,7 +13,9 @@ import {
   type JamMessage,
   type JamMessagePage,
   type JamOperations,
-  NotJamMemberError
+  NotJamMemberError,
+  type JamBetsView,
+  JamBetClosedError
 } from "./types.js";
 
 /** Drivers must be slow this long before they count for a jam. */
@@ -301,6 +304,7 @@ export class JamService implements JamOperations {
         "UPDATE jam_groups SET below_threshold_since = COALESCE(below_threshold_since, now()) WHERE id = $1",
         [group.id]
       );
+      await this.resolveBets(group.id);
     }
     await this.closeEndedGroups();
   }
@@ -434,6 +438,72 @@ export class JamService implements JamOperations {
     const row = result.rows[0];
     if (!row) throw new NotFoundError("Jam group not found");
     return toSummary(row, this.closeAfterHours);
+  }
+
+  /** Stau-Tipp: one guess per member while the jam is going on; announced in the group. */
+  async placeBet(accessToken: string, groupId: string, minutes: number): Promise<JamBetsView> {
+    const user = await this.auth.getProfile(accessToken);
+    await this.requireMember(user.id, groupId);
+    const open = await this.pool.query(
+      `SELECT 1 FROM jam_groups g WHERE g.id = $1 AND g.dissolved_at IS NULL AND ${JAM_ACTIVE_SQL}`,
+      [groupId]
+    );
+    if (open.rowCount === 0) throw new JamBetClosedError("The jam is over");
+    const inserted = await this.pool.query(
+      `INSERT INTO jam_bets (group_id, user_id, minutes) VALUES ($1, $2, $3)
+       ON CONFLICT (group_id, user_id) DO NOTHING`,
+      [groupId, user.id, minutes]
+    );
+    if (inserted.rowCount) {
+      await this.insertMessage(this.pool, groupId, user.id, user.displayName, `${user.displayName} tippt: weiter in ${minutes} Min.`, "system", undefined,
+        { code: "jam_bet", args: { name: user.displayName, minutes: String(minutes) } });
+    }
+    return this.listBets(accessToken, groupId);
+  }
+
+  async listBets(accessToken: string, groupId: string): Promise<JamBetsView> {
+    const user = await this.auth.getProfile(accessToken);
+    await this.requireMember(user.id, groupId);
+    const rows = await this.pool.query<{ user_id: string; username: string; minutes: number; created_at: Date }>(
+      `SELECT b.user_id, COALESCE(p.nickname, p.username) AS username, b.minutes, b.created_at
+       FROM jam_bets b JOIN profiles p ON p.user_id = b.user_id
+       WHERE b.group_id = $1 ORDER BY b.created_at`,
+      [groupId]
+    );
+    const state = await this.pool.query<{ open: boolean }>(
+      `SELECT ${JAM_ACTIVE_SQL} AS open FROM jam_groups g WHERE g.id = $1`,
+      [groupId]
+    );
+    return {
+      open: state.rows[0]?.open ?? false,
+      ownMinutes: rows.rows.find((row) => row.user_id === user.id)?.minutes ?? null,
+      bets: rows.rows.map((row) => ({ username: row.username, minutes: row.minutes, createdAt: row.created_at.toISOString() }))
+    };
+  }
+
+  /**
+   * Once the jam counts as over: the closest guess wins, announced as a system message. Taking the
+   * guesses out of the table makes sure this happens only once, however often the detection runs.
+   */
+  private async resolveBets(groupId: string): Promise<void> {
+    const taken = await this.pool.query<{ user_id: string; username: string; minutes: number; created_at: Date; ended_at: Date }>(
+      `DELETE FROM jam_bets b USING jam_groups g, profiles p
+       WHERE b.group_id = $1 AND g.id = b.group_id AND p.user_id = b.user_id AND NOT ${JAM_ACTIVE_SQL}
+       RETURNING b.user_id, COALESCE(p.nickname, p.username) AS username, b.minutes, b.created_at,
+                 g.below_threshold_since AS ended_at`,
+      [groupId]
+    );
+    const endedAt = taken.rows[0]?.ended_at;
+    if (!endedAt) return;
+    const result = resolveBets(
+      taken.rows.map((row) => ({ userId: row.user_id, username: row.username, minutes: row.minutes, createdAt: row.created_at })),
+      endedAt
+    );
+    if (!result) return;
+    const { winner, actualMinutes } = result;
+    await this.insertMessage(this.pool, groupId, winner.userId, winner.username,
+      `Stau-Tipp: ${winner.username} gewinnt (Tipp ${winner.minutes} Min., tatsächlich ${actualMinutes} Min.)`, "system", undefined,
+      { code: "jam_bet_result", args: { name: winner.username, minutes: String(winner.minutes), actual: String(actualMinutes) } });
   }
 
   private async requireMember(userId: string, groupId: string): Promise<void> {

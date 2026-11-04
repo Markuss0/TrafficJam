@@ -60,3 +60,10 @@ data class JamGroupResponse(val group: JamGroup)
 data class JamMessagePage(val messages: List<JamMessage>, val nextBefore: String?)
 
 data class JamMessageResponse(val message: JamMessage)
+
+/** Stau-Tipp: one guess per member, `open` is false once the jam is over. */
+data class JamBet(val username: String, val minutes: Int)
+
+data class JamBets(val open: Boolean, val ownMinutes: Int?, val bets: List<JamBet>)
+
+data class PlaceJamBetRequest(val minutes: Int)

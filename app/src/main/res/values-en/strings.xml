@@ -278,6 +278,16 @@
     <string name="word_chain_rules">%1$d seconds per word. Too late means you lose.</string>
     <string name="word_chain_play">Play word</string>
     <string name="word_chain_rejected">This word does not fit: wrong first letter, already played or not allowed.</string>
+    <string name="jam_bet_title">Jam bet</string>
+    <string name="jam_bet_question">In how many minutes will traffic move again?</string>
+    <string name="jam_bet_own">Your guess: %1$d min</string>
+    <string name="jam_bet_rule">One guess per jam. The closest guess wins at the end.</string>
+    <string name="jam_bet_closed">The jam is over. The result is in the chat.</string>
+    <string name="jam_bet_group">Guesses in this group</string>
+    <string name="jam_bet_minutes">%1$d min</string>
+    <string name="jam_bet_failed">The guess did not work just now.</string>
+    <string name="sys_jam_bet">%1$s guesses: moving again in %2$s min</string>
+    <string name="sys_jam_bet_result">Jam bet: %1$s wins (guess %2$s min, actual %3$s min)</string>
     <string name="game_tic_tac_toe">Tic-tac-toe</string>
     <string name="game_tic_tac_toe_tagline">Three in a row</string>
     <string name="game_connect_four">Connect four</string>

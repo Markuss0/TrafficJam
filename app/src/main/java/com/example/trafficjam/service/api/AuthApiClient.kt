@@ -99,6 +99,8 @@ interface AuthRemoteDataSource {
         durationMs: Int
     ): com.example.trafficjam.model.radio.RadioSendResult
     suspend fun getVoiceAudio(accessToken: String, messageId: String): ByteArray
+    suspend fun getJamBets(accessToken: String, groupId: String): com.example.trafficjam.model.jam.JamBets
+    suspend fun placeJamBet(accessToken: String, groupId: String, minutes: Int): com.example.trafficjam.model.jam.JamBets
     suspend fun getJamMessages(accessToken: String, groupId: String, before: String?): JamMessagePage
     suspend fun sendJamMessage(accessToken: String, groupId: String, body: String): JamMessage
     suspend fun getCurrentGame(accessToken: String, conversationId: String): Game?
@@ -320,6 +322,12 @@ class AuthApiClient private constructor(
     override suspend fun leaveJamGroup(accessToken: String, groupId: String) {
         api.leaveJamGroup(authorizationHeader(accessToken), groupId)
     }
+
+    override suspend fun getJamBets(accessToken: String, groupId: String) =
+        api.getJamBets(authorizationHeader(accessToken), groupId)
+
+    override suspend fun placeJamBet(accessToken: String, groupId: String, minutes: Int) =
+        api.placeJamBet(authorizationHeader(accessToken), groupId, com.example.trafficjam.model.jam.PlaceJamBetRequest(minutes))
 
     override suspend fun getJamMessages(accessToken: String, groupId: String, before: String?): JamMessagePage =
         api.getJamMessages(authorizationHeader(accessToken), groupId, before, MESSAGE_PAGE_SIZE)

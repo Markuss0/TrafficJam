@@ -280,6 +280,16 @@
     <string name="word_chain_rules">%1$d sekund na besedo. Kdor zamudi, izgubi.</string>
     <string name="word_chain_play">Igraj besedo</string>
     <string name="word_chain_rejected">Ta beseda ne ustreza: napačna začetnica, že igrana ali ni dovoljena.</string>
+    <string name="jam_bet_title">Napoved zastoja</string>
+    <string name="jam_bet_question">Čez koliko minut bo promet spet stekel?</string>
+    <string name="jam_bet_own">Tvoja napoved: %1$d min</string>
+    <string name="jam_bet_rule">En poskus na zastoj. Na koncu zmaga najbližja napoved.</string>
+    <string name="jam_bet_closed">Zastoja je konec. Rezultat je v klepetu.</string>
+    <string name="jam_bet_group">Napovedi skupine</string>
+    <string name="jam_bet_minutes">%1$d min</string>
+    <string name="jam_bet_failed">Napoved trenutno ni uspela.</string>
+    <string name="sys_jam_bet">%1$s napoveduje: naprej čez %2$s min</string>
+    <string name="sys_jam_bet_result">Napoved zastoja: zmaga %1$s (napoved %2$s min, dejansko %3$s min)</string>
     <string name="game_tic_tac_toe">Križci in krožci</string>
     <string name="game_tic_tac_toe_tagline">Tri v vrsti</string>
     <string name="game_connect_four">Štiri v vrsto</string>

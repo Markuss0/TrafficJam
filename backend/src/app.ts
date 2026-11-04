@@ -26,9 +26,10 @@ import {
   RequestAlreadyHandledError
 } from "./chat/types.js";
 import { InvalidWordError } from "./games/words.js";
+import { isValidBet } from "./jams/bets.js";
 import { GAME_TYPES, InvalidMoveError, isGameType } from "./games/logic.js";
 import { type Game, type GameOperations, GameStateError } from "./games/types.js";
-import { type JamOperations, NotJamMemberError } from "./jams/types.js";
+import { type JamOperations, JamBetClosedError, NotJamMemberError } from "./jams/types.js";
 import { MAX_VOICE_BYTES, MAX_VOICE_DURATION_MS } from "./voice/store.js";
 import {
   MessageBlockedError,
@@ -148,6 +149,8 @@ export function createApp(dependencies: AppDependencies = {}): Server {
         sendJson(response, 400, { error: error.message, code: "invalid_word" });
       } else if (error instanceof InvalidMoveError) {
         sendJson(response, 400, { error: "This move is not allowed" });
+      } else if (error instanceof JamBetClosedError) {
+        sendJson(response, 409, { error: error.message, code: "jam_over" });
       } else if (error instanceof NotJamMemberError) {
         sendJson(response, 403, { error: "You are not a member of this jam group" });
       } else if (error instanceof LocationRequiredError) {
@@ -658,6 +661,23 @@ async function routeChatRequest(
       response.writeHead(204, { "cache-control": "no-store" });
       response.end();
     }
+    return true;
+  }
+
+  const jamBetsMatch = path.match(/^\/jam-groups\/([^/]+)\/bets$/);
+  if (jamBetsMatch && request.method === "GET") {
+    const token = requireAccessToken(request);
+    const groupId = requireUuid(jamBetsMatch[1], "groupId");
+    sendJson(response, 200, await requireJamService(dependencies).listBets(token, groupId), true);
+    return true;
+  }
+
+  if (jamBetsMatch && request.method === "POST") {
+    const token = requireAccessToken(request);
+    const groupId = requireUuid(jamBetsMatch[1], "groupId");
+    const minutes = requireObject(await readJsonBody(request)).minutes;
+    if (!isValidBet(minutes)) throw new RequestError(400, "minutes must be a whole number from 1 to 600");
+    sendJson(response, 200, await requireJamService(dependencies).placeBet(token, groupId, minutes), true);
     return true;
   }
 

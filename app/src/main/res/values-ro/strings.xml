@@ -279,6 +279,16 @@
     <string name="word_chain_rules">%1$d secunde pentru fiecare cuvânt. Cine întârzie pierde.</string>
     <string name="word_chain_play">Joacă acest cuvânt</string>
     <string name="word_chain_rejected">Acest cuvânt nu se potrivește: prima literă greșită, deja jucat sau nepermis.</string>
+    <string name="jam_bet_title">Pariu pe ambuteiaj</string>
+    <string name="jam_bet_question">Peste câte minute se circulă din nou?</string>
+    <string name="jam_bet_own">Pariul tău: %1$d min</string>
+    <string name="jam_bet_rule">Un pariu pe ambuteiaj. La final câștigă cel mai apropiat.</string>
+    <string name="jam_bet_closed">Ambuteiajul s-a terminat. Rezultatul este în chat.</string>
+    <string name="jam_bet_group">Pariurile grupului</string>
+    <string name="jam_bet_minutes">%1$d min</string>
+    <string name="jam_bet_failed">Pariul nu a reușit acum.</string>
+    <string name="sys_jam_bet">%1$s pariază: se circulă peste %2$s min</string>
+    <string name="sys_jam_bet_result">Pariu pe ambuteiaj: câștigă %1$s (pariu %2$s min, real %3$s min)</string>
     <string name="game_tic_tac_toe">X și 0</string>
     <string name="game_tic_tac_toe_tagline">Trei în linie</string>
     <string name="game_connect_four">Patru în linie</string>

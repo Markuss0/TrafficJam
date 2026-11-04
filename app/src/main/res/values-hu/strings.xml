@@ -278,6 +278,16 @@
     <string name="word_chain_rules">%1$d másodperc szavanként. Aki elkésik, veszít.</string>
     <string name="word_chain_play">Szó lerakása</string>
     <string name="word_chain_rejected">Ez a szó nem jó: rossz kezdőbetű, már volt, vagy nem megengedett.</string>
+    <string name="jam_bet_title">Dugótipp</string>
+    <string name="jam_bet_question">Hány perc múlva indul újra a forgalom?</string>
+    <string name="jam_bet_own">A tipped: %1$d perc</string>
+    <string name="jam_bet_rule">Dugónként egy tipp. Aki a végén a legközelebb jár, nyer.</string>
+    <string name="jam_bet_closed">A dugónak vége. Az eredmény a csevegésben látható.</string>
+    <string name="jam_bet_group">A csoport tippjei</string>
+    <string name="jam_bet_minutes">%1$d perc</string>
+    <string name="jam_bet_failed">A tippelés most nem sikerült.</string>
+    <string name="sys_jam_bet">%1$s tippje: %2$s perc múlva indul</string>
+    <string name="sys_jam_bet_result">Dugótipp: %1$s nyert (tipp %2$s perc, valójában %3$s perc)</string>
     <string name="game_tic_tac_toe">Amőba</string>
     <string name="game_tic_tac_toe_tagline">Három egy sorban</string>
     <string name="game_connect_four">Négy a nyerő</string>

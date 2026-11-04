@@ -279,6 +279,16 @@
     <string name="word_chain_rules">%1$d Sekunden pro Wort. Wer zu spät ist, verliert.</string>
     <string name="word_chain_play">Wort spielen</string>
     <string name="word_chain_rejected">Dieses Wort passt nicht: falscher Anfangsbuchstabe, schon gespielt oder nicht erlaubt.</string>
+    <string name="jam_bet_title">Stau-Tipp</string>
+    <string name="jam_bet_question">In wie vielen Minuten geht es weiter?</string>
+    <string name="jam_bet_own">Dein Tipp: %1$d Min.</string>
+    <string name="jam_bet_rule">Ein Tipp pro Stau. Wer am Ende am nächsten dran ist, gewinnt.</string>
+    <string name="jam_bet_closed">Der Stau ist vorbei. Das Ergebnis steht im Chat.</string>
+    <string name="jam_bet_group">Tipps der Gruppe</string>
+    <string name="jam_bet_minutes">%1$d Min.</string>
+    <string name="jam_bet_failed">Der Tipp hat gerade nicht geklappt.</string>
+    <string name="sys_jam_bet">%1$s tippt: weiter in %2$s Min.</string>
+    <string name="sys_jam_bet_result">Stau-Tipp: %1$s gewinnt (Tipp %2$s Min., tatsächlich %3$s Min.)</string>
     <string name="game_tic_tac_toe">Tic-Tac-Toe</string>
     <string name="game_tic_tac_toe_tagline">Drei in einer Reihe</string>
     <string name="game_connect_four">Vier gewinnt</string>

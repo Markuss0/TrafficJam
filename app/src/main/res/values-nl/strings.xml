@@ -278,6 +278,16 @@
     <string name="word_chain_rules">%1$d seconden per woord. Te laat betekent verliezen.</string>
     <string name="word_chain_play">Woord spelen</string>
     <string name="word_chain_rejected">Dit woord past niet: verkeerde eerste letter, al gespeeld of niet toegestaan.</string>
+    <string name="jam_bet_title">Filegok</string>
+    <string name="jam_bet_question">Over hoeveel minuten rijdt het verkeer weer?</string>
+    <string name="jam_bet_own">Jouw gok: %1$d min</string>
+    <string name="jam_bet_rule">Eén gok per file. Aan het eind wint wie er het dichtst bij zit.</string>
+    <string name="jam_bet_closed">De file is voorbij. De uitslag staat in de chat.</string>
+    <string name="jam_bet_group">Gokken van de groep</string>
+    <string name="jam_bet_minutes">%1$d min</string>
+    <string name="jam_bet_failed">De gok is nu niet gelukt.</string>
+    <string name="sys_jam_bet">%1$s gokt: over %2$s min rijdt het weer</string>
+    <string name="sys_jam_bet_result">Filegok: %1$s wint (gok %2$s min, echt %3$s min)</string>
     <string name="game_tic_tac_toe">Boter-kaas-en-eieren</string>
     <string name="game_tic_tac_toe_tagline">Drie op een rij</string>
     <string name="game_connect_four">Vier op een rij</string>

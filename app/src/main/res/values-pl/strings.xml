@@ -280,6 +280,16 @@
     <string name="word_chain_rules">%1$d sekund na słowo. Kto się spóźni, przegrywa.</string>
     <string name="word_chain_play">Zagraj słowo</string>
     <string name="word_chain_rejected">To słowo nie pasuje: zła pierwsza litera, już było lub jest niedozwolone.</string>
+    <string name="jam_bet_title">Typ korkowy</string>
+    <string name="jam_bet_question">Za ile minut ruszymy dalej?</string>
+    <string name="jam_bet_own">Twój typ: %1$d min</string>
+    <string name="jam_bet_rule">Jeden typ na korek. Na końcu wygrywa najbliższy.</string>
+    <string name="jam_bet_closed">Korek się skończył. Wynik jest na czacie.</string>
+    <string name="jam_bet_group">Typy grupy</string>
+    <string name="jam_bet_minutes">%1$d min</string>
+    <string name="jam_bet_failed">Typ teraz się nie udał.</string>
+    <string name="sys_jam_bet">%1$s typuje: ruszamy za %2$s min</string>
+    <string name="sys_jam_bet_result">Typ korkowy: wygrywa %1$s (typ %2$s min, faktycznie %3$s min)</string>
     <string name="game_tic_tac_toe">Kółko i krzyżyk</string>
     <string name="game_tic_tac_toe_tagline">Trzy w rzędzie</string>
     <string name="game_connect_four">Czwórki</string>
