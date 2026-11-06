@@ -207,7 +207,7 @@
     <string name="voice_unavailable">Bu telefonda konuşma tanıma kullanılamıyor.</string>
     <string name="chats_title">Sohbetler</string>
     <string name="chats_load_failed">Sohbetler yüklenemedi.</string>
-    <string name="chats_jam_groups">Trafik grupları · otomatik</string>
+    <string name="chats_jam_groups">Trafik grupları</string>
     <string name="chats_requests_in">Sana gelen istekler</string>
     <string name="chats_wants_to_chat">seninle sohbet etmek istiyor</string>
     <string name="common_accept">Kabul et</string>
@@ -380,8 +380,13 @@
     <string name="jam_open">Grubu aç</string>
     <string name="jam_rejoin">Tekrar katıl</string>
     <string name="jam_join">Gruba katıl</string>
+    <string name="jam_invite_title">Trafik algılandı</string>
+    <string name="jam_invite_question">Trafik %1$s – gruba katılmak ister misin?</string>
+    <string name="jam_invite_question_generic">Trafik algılandı – gruba katılmak ister misin?</string>
+    <string name="jam_invite_join">Katıl</string>
+    <string name="jam_invite_decline">Hayır, teşekkürler</string>
     <string name="jam_leave">Ayrıl</string>
-    <string name="jam_intro">Otomatik trafik grubu: burada seninle trafikte bekleyen herkes.</string>
+    <string name="jam_intro">Trafik grubu: burada seninle bekleyen ve gruba katılan sürücüler.</string>
     <string name="jam_auto_added_you">Bu trafikte olduğun için otomatik olarak eklendin.</string>
     <string name="jam_message_placeholder">Gruba mesaj</string>
     <string name="jam_safety_text">Sorun olursa bu kişiyi engelleyebilir veya bildirebilirsin.</string>
@@ -389,9 +394,8 @@
     <string name="report_received">Teşekkürler, bildirim alındı.</string>
     <string name="report_failed">Bildirim başarısız oldu.</string>
     <string name="jam_leave_title">Gruptan ayrılsın mı?</string>
-    <string name="jam_leave_text">Bu trafiğe artık otomatik eklenmeyeceksin. Haritadan tekrar katılabilirsin.</string>
+    <string name="jam_leave_text">Bu trafik için bir daha davet almayacaksın. Haritadan yeniden katılabilirsin.</string>
     <string name="jam_leave_failed">Ayrılma başarısız oldu.</string>
-    <string name="jam_auto_added_notice">Trafikte bekliyorsun – otomatik olarak trafik grubuna eklendin.</string>
     <string name="jam_join_failed">Katılma başarısız oldu.</string>
     <string name="distance_suffix"> · %1$s</string>
     <string name="radio_title">Telsiz</string>

@@ -208,7 +208,7 @@
     <string name="voice_unavailable">Prepoznavanje govora nije dostupno na ovom mobitelu.</string>
     <string name="chats_title">Chatovi</string>
     <string name="chats_load_failed">Chatove nije bilo moguće učitati.</string>
-    <string name="chats_jam_groups">Grupe gužve · automatski</string>
+    <string name="chats_jam_groups">Grupe gužve</string>
     <string name="chats_requests_in">Zahtjevi tebi</string>
     <string name="chats_wants_to_chat">želi chatati s tobom</string>
     <string name="common_accept">Prihvati</string>
@@ -381,8 +381,13 @@
     <string name="jam_open">Otvori grupu</string>
     <string name="jam_rejoin">Ponovno se pridruži</string>
     <string name="jam_join">Pridruži se grupi</string>
+    <string name="jam_invite_title">Otkrivena gužva</string>
+    <string name="jam_invite_question">Gužva %1$s – pridružiti se grupi?</string>
+    <string name="jam_invite_question_generic">Otkrivena gužva – pridružiti se grupi?</string>
+    <string name="jam_invite_join">Pridruži se</string>
+    <string name="jam_invite_decline">Ne, hvala</string>
     <string name="jam_leave">Napusti</string>
-    <string name="jam_intro">Automatska grupa gužve: svi koji ovdje s tobom stoje u gužvi.</string>
+    <string name="jam_intro">Grupa gužve: vozači koji ovdje stoje s tobom i pridružili su se.</string>
     <string name="jam_auto_added_you">Automatski si dodan jer stojiš u ovoj gužvi.</string>
     <string name="jam_message_placeholder">Poruka grupi</string>
     <string name="jam_safety_text">Ako ima problema, možeš blokirati ili prijaviti ovu osobu.</string>
@@ -390,9 +395,8 @@
     <string name="report_received">Hvala, prijava je zaprimljena.</string>
     <string name="report_failed">Prijava nije uspjela.</string>
     <string name="jam_leave_title">Napustiti grupu?</string>
-    <string name="jam_leave_text">Više nećeš biti automatski dodan u ovu gužvu. Preko karte se možeš ponovno pridružiti.</string>
+    <string name="jam_leave_text">Za ovu gužvu više nećeš dobiti pozivnicu. Možeš se ponovno pridružiti preko karte.</string>
     <string name="jam_leave_failed">Napuštanje nije uspjelo.</string>
-    <string name="jam_auto_added_notice">Stojiš u gužvi – automatski si dodan u grupu gužve.</string>
     <string name="jam_join_failed">Pridruživanje nije uspjelo.</string>
     <string name="distance_suffix"> · %1$s</string>
     <string name="radio_title">Radio</string>

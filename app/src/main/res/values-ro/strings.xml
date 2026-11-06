@@ -208,7 +208,7 @@
     <string name="voice_unavailable">Recunoașterea vocală nu este disponibilă pe acest telefon.</string>
     <string name="chats_title">Chaturi</string>
     <string name="chats_load_failed">Chaturile nu au putut fi încărcate.</string>
-    <string name="chats_jam_groups">Grupuri de ambuteiaj · automate</string>
+    <string name="chats_jam_groups">Grupuri de ambuteiaj</string>
     <string name="chats_requests_in">Cereri pentru tine</string>
     <string name="chats_wants_to_chat">vrea să vorbească cu tine</string>
     <string name="common_accept">Acceptă</string>
@@ -381,8 +381,13 @@
     <string name="jam_open">Deschide grupul</string>
     <string name="jam_rejoin">Intră din nou</string>
     <string name="jam_join">Intră în grup</string>
+    <string name="jam_invite_title">Ambuteiaj detectat</string>
+    <string name="jam_invite_question">Ambuteiaj %1$s – te alături grupului?</string>
+    <string name="jam_invite_question_generic">Ambuteiaj detectat – te alături grupului?</string>
+    <string name="jam_invite_join">Alătură-te</string>
+    <string name="jam_invite_decline">Nu, mulțumesc</string>
     <string name="jam_leave">Ieși</string>
-    <string name="jam_intro">Grup automat de ambuteiaj: toți cei blocați aici împreună cu tine.</string>
+    <string name="jam_intro">Grup de ambuteiaj: șoferii blocați aici cu tine care s-au alăturat.</string>
     <string name="jam_auto_added_you">Ai fost adăugat automat pentru că ești în acest ambuteiaj.</string>
     <string name="jam_message_placeholder">Mesaj către grup</string>
     <string name="jam_safety_text">Dacă apar probleme, poți bloca sau raporta această persoană.</string>
@@ -390,9 +395,8 @@
     <string name="report_received">Mulțumim, raportul a fost primit.</string>
     <string name="report_failed">Raportarea nu a funcționat.</string>
     <string name="jam_leave_title">Ieși din grup?</string>
-    <string name="jam_leave_text">Nu vei mai fi adăugat automat în acest ambuteiaj. Poți intra din nou de pe hartă.</string>
+    <string name="jam_leave_text">Nu vei mai fi invitat la acest ambuteiaj. Te poți alătura din nou de pe hartă.</string>
     <string name="jam_leave_failed">Ieșirea nu a funcționat.</string>
-    <string name="jam_auto_added_notice">Ești în ambuteiaj – ai fost adăugat automat în grupul ambuteiajului.</string>
     <string name="jam_join_failed">Intrarea nu a funcționat.</string>
     <string name="distance_suffix"> · %1$s</string>
     <string name="radio_title">Stație radio</string>

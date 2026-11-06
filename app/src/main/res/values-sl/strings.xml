@@ -209,7 +209,7 @@
     <string name="voice_unavailable">Prepoznavanje govora na tem telefonu ni na voljo.</string>
     <string name="chats_title">Klepeti</string>
     <string name="chats_load_failed">Klepetov ni bilo mogoče naložiti.</string>
-    <string name="chats_jam_groups">Skupine zastojev · samodejno</string>
+    <string name="chats_jam_groups">Skupine zastojev</string>
     <string name="chats_requests_in">Prošnje zate</string>
     <string name="chats_wants_to_chat">želi klepetati s tabo</string>
     <string name="common_accept">Sprejmi</string>
@@ -382,8 +382,13 @@
     <string name="jam_open">Odpri skupino</string>
     <string name="jam_rejoin">Znova se pridruži</string>
     <string name="jam_join">Pridruži se skupini</string>
+    <string name="jam_invite_title">Zaznan zastoj</string>
+    <string name="jam_invite_question">Zastoj %1$s – se pridružiš skupini?</string>
+    <string name="jam_invite_question_generic">Zaznan zastoj – se pridružiš skupini?</string>
+    <string name="jam_invite_join">Pridruži se</string>
+    <string name="jam_invite_decline">Ne, hvala</string>
     <string name="jam_leave">Zapusti</string>
-    <string name="jam_intro">Samodejna skupina zastoja: vsi, ki tukaj z tabo stojijo v zastoju.</string>
+    <string name="jam_intro">Skupina zastoja: vozniki, ki tukaj stojijo s tabo in so se pridružili.</string>
     <string name="jam_auto_added_you">Samodejno si bil dodan, ker stojiš v tem zastoju.</string>
     <string name="jam_message_placeholder">Sporočilo skupini</string>
     <string name="jam_safety_text">Če so težave, lahko to osebo blokiraš ali prijaviš.</string>
@@ -391,9 +396,8 @@
     <string name="report_received">Hvala, prijava je prejeta.</string>
     <string name="report_failed">Prijava ni uspela.</string>
     <string name="jam_leave_title">Zapustiš skupino?</string>
-    <string name="jam_leave_text">V ta zastoj ne boš več samodejno dodan. Z zemljevida se lahko znova pridružiš.</string>
+    <string name="jam_leave_text">V ta zastoj ne boš več povabljen. Znova se lahko pridružiš na zemljevidu.</string>
     <string name="jam_leave_failed">Zapustitev ni uspela.</string>
-    <string name="jam_auto_added_notice">Stojiš v zastoju – samodejno si bil dodan v skupino zastoja.</string>
     <string name="jam_join_failed">Pridružitev ni uspela.</string>
     <string name="distance_suffix"> · %1$s</string>
     <string name="radio_title">Radio</string>

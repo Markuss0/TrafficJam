@@ -1,5 +1,7 @@
 package com.example.trafficjam.ui.jam
 
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import com.example.trafficjam.R
 import androidx.compose.ui.res.stringResource
 import android.content.res.Resources
@@ -44,6 +46,39 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+
+/** Invitation to the group of the jam the driver is in. While driving it only informs, answering can wait. */
+@Composable
+fun JamInviteBanner(group: JamGroup, canAnswer: Boolean, onJoin: () -> Unit, onDecline: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = TrafficJamTheme.colors
+    val where = rememberJamPlace(group)
+    Surface(
+        color = colors.panel,
+        shape = RoundedCornerShape(16.dp),
+        shadowElevation = 6.dp,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Text(
+                if (where.isEmpty()) stringResource(R.string.jam_invite_question_generic)
+                else stringResource(R.string.jam_invite_question, where),
+                style = MaterialTheme.typography.titleSmall
+            )
+            if (canAnswer) {
+                Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    TextButton(onClick = onDecline) { Text(stringResource(R.string.jam_invite_decline), color = colors.muted) }
+                    TextButton(onClick = onJoin) { Text(stringResource(R.string.jam_invite_join)) }
+                }
+            } else {
+                Text(
+                    stringResource(R.string.only_stopped_or_passenger),
+                    color = colors.muted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
 
 /** Road (may be null) and place of a jam; the server looks them up in OpenStreetMap. */
 private data class JamPlace(val road: String?, val place: String)

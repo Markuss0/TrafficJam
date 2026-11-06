@@ -207,7 +207,7 @@
     <string name="voice_unavailable">Speech recognition is not available on this phone.</string>
     <string name="chats_title">Chats</string>
     <string name="chats_load_failed">Chats could not be loaded.</string>
-    <string name="chats_jam_groups">Jam groups · automatic</string>
+    <string name="chats_jam_groups">Jam groups</string>
     <string name="chats_requests_in">Requests to you</string>
     <string name="chats_wants_to_chat">wants to chat with you</string>
     <string name="common_accept">Accept</string>
@@ -380,8 +380,13 @@
     <string name="jam_open">Open group</string>
     <string name="jam_rejoin">Join again</string>
     <string name="jam_join">Join group</string>
+    <string name="jam_invite_title">Traffic jam detected</string>
+    <string name="jam_invite_question">Jam %1$s – join the jam group?</string>
+    <string name="jam_invite_question_generic">Traffic jam detected – join the jam group?</string>
+    <string name="jam_invite_join">Join</string>
+    <string name="jam_invite_decline">No thanks</string>
     <string name="jam_leave">Leave</string>
-    <string name="jam_intro">Automatic jam group: everyone stuck here in the jam with you.</string>
+    <string name="jam_intro">Jam group: drivers stuck here with you who have joined.</string>
     <string name="jam_auto_added_you">You were added automatically because you are in this jam.</string>
     <string name="jam_message_placeholder">Message to the group</string>
     <string name="jam_safety_text">If there are problems you can block or report this person.</string>
@@ -389,9 +394,8 @@
     <string name="report_received">Thanks, the report has been received.</string>
     <string name="report_failed">Reporting did not work.</string>
     <string name="jam_leave_title">Leave the group?</string>
-    <string name="jam_leave_text">You will no longer be added to this jam automatically. You can join again from the map.</string>
+    <string name="jam_leave_text">You will not be invited to this jam again. You can rejoin from the map.</string>
     <string name="jam_leave_failed">Leaving did not work.</string>
-    <string name="jam_auto_added_notice">You are in a traffic jam – you were added to the jam group automatically.</string>
     <string name="jam_join_failed">Joining did not work.</string>
     <string name="distance_suffix"> · %1$s</string>
     <string name="radio_title">Radio</string>

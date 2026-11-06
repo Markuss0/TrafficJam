@@ -207,7 +207,7 @@
     <string name="voice_unavailable">Spraakherkenning is niet beschikbaar op deze telefoon.</string>
     <string name="chats_title">Chats</string>
     <string name="chats_load_failed">Chats konden niet worden geladen.</string>
-    <string name="chats_jam_groups">Filegroepen · automatisch</string>
+    <string name="chats_jam_groups">Filegroepen</string>
     <string name="chats_requests_in">Verzoeken aan jou</string>
     <string name="chats_wants_to_chat">wil met je chatten</string>
     <string name="common_accept">Accepteren</string>
@@ -380,8 +380,13 @@
     <string name="jam_open">Groep openen</string>
     <string name="jam_rejoin">Opnieuw meedoen</string>
     <string name="jam_join">Groep joinen</string>
+    <string name="jam_invite_title">File gedetecteerd</string>
+    <string name="jam_invite_question">File %1$s – lid worden van de groep?</string>
+    <string name="jam_invite_question_generic">File gedetecteerd – lid worden van de groep?</string>
+    <string name="jam_invite_join">Deelnemen</string>
+    <string name="jam_invite_decline">Nee, bedankt</string>
     <string name="jam_leave">Verlaten</string>
-    <string name="jam_intro">Automatische filegroep: iedereen die hier samen met jou in de file staat.</string>
+    <string name="jam_intro">Filegroep: bestuurders die hier met jou vaststaan en lid zijn geworden.</string>
     <string name="jam_auto_added_you">Je bent automatisch toegevoegd omdat je in deze file staat.</string>
     <string name="jam_message_placeholder">Bericht aan de groep</string>
     <string name="jam_safety_text">Bij problemen kun je deze persoon blokkeren of melden.</string>
@@ -389,9 +394,8 @@
     <string name="report_received">Bedankt, de melding is ontvangen.</string>
     <string name="report_failed">Melden is mislukt.</string>
     <string name="jam_leave_title">Groep verlaten?</string>
-    <string name="jam_leave_text">Je wordt niet meer automatisch aan deze file toegevoegd. Je kunt via de kaart opnieuw meedoen.</string>
+    <string name="jam_leave_text">Je wordt niet meer uitgenodigd voor deze file. Via de kaart kun je weer deelnemen.</string>
     <string name="jam_leave_failed">Verlaten is mislukt.</string>
-    <string name="jam_auto_added_notice">Je staat in de file – je bent automatisch aan de filegroep toegevoegd.</string>
     <string name="jam_join_failed">Meedoen is mislukt.</string>
     <string name="distance_suffix"> · %1$s</string>
     <string name="radio_title">Radio</string>

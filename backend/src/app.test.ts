@@ -287,6 +287,7 @@ const authHeaders = {
 const jamGroupId = "14141414-1414-4414-8414-141414141414";
 const jamCalls: Array<{ method: string; args: unknown[] }> = [];
 const sampleJam = {
+  invited: false,
   id: jamGroupId, name: "Stau bei Oberwart", centerLatitude: 47.29, centerLongitude: 16.2,
   path: [[47.29, 16.199], [47.29, 16.201]] as Array<[number, number]>, memberCount: 4, lengthMeters: 800,
   averageSpeedKmh: 6, lanes: 2, road: "A2", placeName: "Oberwart", estimatedCars: 213, minutesToEnd: 8, trend: "steady" as const,
@@ -309,6 +310,7 @@ const jams: JamOperations = {
       senderDistanceMeters: null };
   },
   async getJamVoice() { return null; },
+  async declineJamInvite() {},
   async placeBet() { return { open: true, ownMinutes: 10, bets: [] }; },
   async listBets() { return { open: true, ownMinutes: null, bets: [] }; },
   async getSlfRound() { return null; },

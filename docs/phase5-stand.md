@@ -30,8 +30,9 @@ Backend
   (Default 10, Kommazahl für Tests möglich, z. B. 0.1).
 - Tabellen `jam_groups`, `jam_group_members`, `jam_group_messages`; nach außen nur grobe
   Positionen (ca. 100 m).
-- Automatischer Beitritt mit Systemnachricht und Push („Du stehst im Stau“), Verlassen ohne
-  automatischen Wiederbeitritt, manueller Beitritt über die Karte.
+- Einladung statt automatischem Beitritt (`jam_group_invites`): Banner und Push „Stau-Gruppe beitreten?“,
+  offen solange der Stau läuft und der Fahrer darin erkannt wird. „Nein danke“ und Verlassen laden zu diesem
+  Stau nicht erneut ein, manueller Beitritt über die Karte bleibt möglich.
 - REST `/jam-groups`, `/jam-groups/:id`, `/join`, `/leave`, `/messages`; Socket.IO
   `jam-message:created`, `jam:joined`. Blockierte Nutzer sehen sich gegenseitig nicht.
 

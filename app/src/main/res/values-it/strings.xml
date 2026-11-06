@@ -207,7 +207,7 @@
     <string name="voice_unavailable">Il riconoscimento vocale non è disponibile su questo telefono.</string>
     <string name="chats_title">Chat</string>
     <string name="chats_load_failed">Impossibile caricare le chat.</string>
-    <string name="chats_jam_groups">Gruppi coda · automatici</string>
+    <string name="chats_jam_groups">Gruppi coda</string>
     <string name="chats_requests_in">Richieste per te</string>
     <string name="chats_wants_to_chat">vuole chattare con te</string>
     <string name="common_accept">Accetta</string>
@@ -380,8 +380,13 @@
     <string name="jam_open">Apri gruppo</string>
     <string name="jam_rejoin">Unisciti di nuovo</string>
     <string name="jam_join">Unisciti al gruppo</string>
+    <string name="jam_invite_title">Coda rilevata</string>
+    <string name="jam_invite_question">Coda %1$s – unirti al gruppo?</string>
+    <string name="jam_invite_question_generic">Coda rilevata – unirti al gruppo?</string>
+    <string name="jam_invite_join">Unisciti</string>
+    <string name="jam_invite_decline">No, grazie</string>
     <string name="jam_leave">Esci</string>
-    <string name="jam_intro">Gruppo coda automatico: tutti quelli in coda qui con te.</string>
+    <string name="jam_intro">Gruppo coda: chi è in coda qui con te e si è unito.</string>
     <string name="jam_auto_added_you">Sei stato aggiunto automaticamente perché sei in questa coda.</string>
     <string name="jam_message_placeholder">Messaggio al gruppo</string>
     <string name="jam_safety_text">In caso di problemi puoi bloccare o segnalare questa persona.</string>
@@ -389,9 +394,8 @@
     <string name="report_received">Grazie, la segnalazione è arrivata.</string>
     <string name="report_failed">La segnalazione non è riuscita.</string>
     <string name="jam_leave_title">Uscire dal gruppo?</string>
-    <string name="jam_leave_text">Non verrai più aggiunto automaticamente a questa coda. Puoi unirti di nuovo dalla mappa.</string>
+    <string name="jam_leave_text">Non sarai più invitato a questa coda. Puoi rientrare dalla mappa.</string>
     <string name="jam_leave_failed">Uscita non riuscita.</string>
-    <string name="jam_auto_added_notice">Sei in coda – sei stato aggiunto automaticamente al gruppo.</string>
     <string name="jam_join_failed">Accesso al gruppo non riuscito.</string>
     <string name="distance_suffix"> · %1$s</string>
     <string name="radio_title">Radio</string>

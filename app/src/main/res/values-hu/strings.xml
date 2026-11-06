@@ -207,7 +207,7 @@
     <string name="voice_unavailable">A beszédfelismerés nem érhető el ezen a telefonon.</string>
     <string name="chats_title">Csevegések</string>
     <string name="chats_load_failed">A csevegéseket nem sikerült betölteni.</string>
-    <string name="chats_jam_groups">Dugócsoportok · automatikus</string>
+    <string name="chats_jam_groups">Dugócsoportok</string>
     <string name="chats_requests_in">Neked szóló kérések</string>
     <string name="chats_wants_to_chat">csevegni szeretne veled</string>
     <string name="common_accept">Elfogadás</string>
@@ -380,8 +380,13 @@
     <string name="jam_open">Csoport megnyitása</string>
     <string name="jam_rejoin">Újra csatlakozás</string>
     <string name="jam_join">Csatlakozás a csoporthoz</string>
+    <string name="jam_invite_title">Dugót észleltünk</string>
+    <string name="jam_invite_question">Dugó %1$s – csatlakozol a csoporthoz?</string>
+    <string name="jam_invite_question_generic">Dugót észleltünk – csatlakozol a csoporthoz?</string>
+    <string name="jam_invite_join">Csatlakozás</string>
+    <string name="jam_invite_decline">Köszönöm, nem</string>
     <string name="jam_leave">Kilépés</string>
-    <string name="jam_intro">Automatikus dugócsoport: mindenki, aki itt veled áll a dugóban.</string>
+    <string name="jam_intro">Dugócsoport: a veled itt álló sofőrök, akik csatlakoztak.</string>
     <string name="jam_auto_added_you">Automatikusan hozzáadtunk, mert ebben a dugóban állsz.</string>
     <string name="jam_message_placeholder">Üzenet a csoportnak</string>
     <string name="jam_safety_text">Probléma esetén letilthatod vagy jelentheted ezt a személyt.</string>
@@ -389,9 +394,8 @@
     <string name="report_received">Köszönjük, a bejelentés megérkezett.</string>
     <string name="report_failed">A jelentés nem sikerült.</string>
     <string name="jam_leave_title">Kilépsz a csoportból?</string>
-    <string name="jam_leave_text">Többé nem adunk hozzá automatikusan ehhez a dugóhoz. A térképről újra csatlakozhatsz.</string>
+    <string name="jam_leave_text">Ebbe a dugóba többé nem kapsz meghívást. A térképről újra csatlakozhatsz.</string>
     <string name="jam_leave_failed">A kilépés nem sikerült.</string>
-    <string name="jam_auto_added_notice">Dugóban állsz – automatikusan hozzáadtunk a dugócsoporthoz.</string>
     <string name="jam_join_failed">A csatlakozás nem sikerült.</string>
     <string name="distance_suffix"> · %1$s</string>
     <string name="radio_title">Rádió</string>

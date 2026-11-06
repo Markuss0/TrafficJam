@@ -80,8 +80,8 @@ realtimeEvents.onJamMessageCreated((event) => {
   void pushNotifications.sendJamMessage(event.recipientUserIds, event.message)
     .catch((error) => console.error("Could not send push notification", error));
 });
-realtimeEvents.onJamJoined((event) => {
-  void pushNotifications.sendJamJoined(event.userId, event.groupId, event.groupName)
+realtimeEvents.onJamInvited((event) => {
+  void pushNotifications.sendJamInvited(event)
     .catch((error) => console.error("Could not send push notification", error));
 });
 realtimeEvents.onTrafficReportChanged((event) => {

@@ -91,11 +91,12 @@ export class PushNotificationService {
     });
   }
 
-  async sendJamJoined(userId: string, groupId: string, groupName: string): Promise<void> {
-    await this.sendToUser(userId, {
-      title: "Du stehst im Stau",
-      body: `Du wurdest automatisch zur Stau-Gruppe „${groupName}“ hinzugefügt.`,
-      data: { type: "jam_joined", groupId }
+  /** The app shows it in its own language from road and place; title and body are only a fallback. */
+  async sendJamInvited(invite: { userId: string; groupId: string; groupName: string; road: string | null; placeName: string | null }): Promise<void> {
+    await this.sendToUser(invite.userId, {
+      title: "Stau erkannt",
+      body: `${invite.groupName} – Stau-Gruppe beitreten?`,
+      data: { type: "jam_invited", groupId: invite.groupId, road: invite.road ?? "", placeName: invite.placeName ?? "" }
     });
   }
 

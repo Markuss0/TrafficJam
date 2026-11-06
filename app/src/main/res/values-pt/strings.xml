@@ -207,7 +207,7 @@
     <string name="voice_unavailable">O reconhecimento de voz não está disponível neste telemóvel.</string>
     <string name="chats_title">Chats</string>
     <string name="chats_load_failed">Não foi possível carregar os chats.</string>
-    <string name="chats_jam_groups">Grupos de fila · automáticos</string>
+    <string name="chats_jam_groups">Grupos de engarrafamento</string>
     <string name="chats_requests_in">Pedidos para ti</string>
     <string name="chats_wants_to_chat">quer conversar contigo</string>
     <string name="common_accept">Aceitar</string>
@@ -380,8 +380,13 @@
     <string name="jam_open">Abrir grupo</string>
     <string name="jam_rejoin">Voltar a entrar</string>
     <string name="jam_join">Entrar no grupo</string>
+    <string name="jam_invite_title">Engarrafamento detetado</string>
+    <string name="jam_invite_question">Engarrafamento %1$s – juntar-te ao grupo?</string>
+    <string name="jam_invite_question_generic">Engarrafamento detetado – juntar-te ao grupo?</string>
+    <string name="jam_invite_join">Juntar-me</string>
+    <string name="jam_invite_decline">Não, obrigado</string>
     <string name="jam_leave">Sair</string>
-    <string name="jam_intro">Grupo de fila automático: todos os que estão parados aqui contigo.</string>
+    <string name="jam_intro">Grupo do engarrafamento: condutores parados aqui contigo que se juntaram.</string>
     <string name="jam_auto_added_you">Foste adicionado automaticamente porque estás nesta fila.</string>
     <string name="jam_message_placeholder">Mensagem para o grupo</string>
     <string name="jam_safety_text">Se houver problemas, podes bloquear ou denunciar esta pessoa.</string>
@@ -389,9 +394,8 @@
     <string name="report_received">Obrigado, a denúncia foi recebida.</string>
     <string name="report_failed">A denúncia não funcionou.</string>
     <string name="jam_leave_title">Sair do grupo?</string>
-    <string name="jam_leave_text">Deixas de ser adicionado automaticamente a esta fila. Podes voltar a entrar a partir do mapa.</string>
+    <string name="jam_leave_text">Não voltarás a ser convidado para este engarrafamento. Podes voltar a juntar-te a partir do mapa.</string>
     <string name="jam_leave_failed">Não foi possível sair.</string>
-    <string name="jam_auto_added_notice">Estás numa fila – foste adicionado automaticamente ao grupo da fila.</string>
     <string name="jam_join_failed">Não foi possível entrar.</string>
     <string name="distance_suffix"> · %1$s</string>
     <string name="radio_title">Rádio</string>

@@ -27,6 +27,8 @@ data class JamGroup(
     val distanceMeters: Int?,
     /** "member", "left" or "none". */
     val membership: String?,
+    /** The driver is in this jam and has an open invitation to the group. */
+    val invited: Boolean = false,
     val unreadCount: Int = 0,
     val members: List<ChatUser>? = emptyList()
 ) {

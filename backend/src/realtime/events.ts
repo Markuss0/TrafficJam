@@ -49,10 +49,12 @@ export interface JamMessageCreatedEvent {
   message: JamMessage;
 }
 
-export interface JamJoinedEvent {
+export interface JamInvitedEvent {
   userId: string;
   groupId: string;
   groupName: string;
+  road: string | null;
+  placeName: string | null;
 }
 
 export interface TrafficReportChangedEvent {
@@ -130,14 +132,14 @@ export class RealtimeEventBus {
     return () => this.emitter.off("jam-message-created", listener);
   }
 
-  /** A driver was added to a jam group automatically. */
-  publishJamJoined(event: JamJoinedEvent): void {
-    this.emitter.emit("jam-joined", event);
+  /** A driver found in a jam is invited to its group. */
+  publishJamInvited(event: JamInvitedEvent): void {
+    this.emitter.emit("jam-invited", event);
   }
 
-  onJamJoined(listener: (event: JamJoinedEvent) => void): () => void {
-    this.emitter.on("jam-joined", listener);
-    return () => this.emitter.off("jam-joined", listener);
+  onJamInvited(listener: (event: JamInvitedEvent) => void): () => void {
+    this.emitter.on("jam-invited", listener);
+    return () => this.emitter.off("jam-invited", listener);
   }
 
   /** Live only: the audio goes straight to the listeners and is not stored anywhere. */

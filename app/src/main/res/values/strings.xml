@@ -208,7 +208,7 @@
     <string name="voice_unavailable">Spracherkennung ist auf diesem Handy nicht verfügbar.</string>
     <string name="chats_title">Chats</string>
     <string name="chats_load_failed">Chats konnten nicht geladen werden.</string>
-    <string name="chats_jam_groups">Stau-Gruppen · automatisch</string>
+    <string name="chats_jam_groups">Stau-Gruppen</string>
     <string name="chats_requests_in">Anfragen an dich</string>
     <string name="chats_wants_to_chat">möchte mit dir chatten</string>
     <string name="common_accept">Annehmen</string>
@@ -381,8 +381,13 @@
     <string name="jam_open">Gruppe öffnen</string>
     <string name="jam_rejoin">Wieder beitreten</string>
     <string name="jam_join">Gruppe beitreten</string>
+    <string name="jam_invite_title">Stau erkannt</string>
+    <string name="jam_invite_question">Stau %1$s – Stau-Gruppe beitreten?</string>
+    <string name="jam_invite_question_generic">Stau erkannt – Stau-Gruppe beitreten?</string>
+    <string name="jam_invite_join">Beitreten</string>
+    <string name="jam_invite_decline">Nein danke</string>
     <string name="jam_leave">Verlassen</string>
-    <string name="jam_intro">Automatische Stau-Gruppe: alle, die hier mit dir im Stau stehen.</string>
+    <string name="jam_intro">Stau-Gruppe: Fahrer, die hier mit dir im Stau stehen und beigetreten sind.</string>
     <string name="jam_auto_added_you">Du wurdest automatisch hinzugefügt, weil du hier im Stau stehst.</string>
     <string name="jam_message_placeholder">Nachricht an die Gruppe</string>
     <string name="jam_safety_text">Bei Problemen kannst du diese Person blockieren oder melden.</string>
@@ -390,9 +395,8 @@
     <string name="report_received">Danke, die Meldung ist eingegangen.</string>
     <string name="report_failed">Melden hat nicht funktioniert.</string>
     <string name="jam_leave_title">Gruppe verlassen?</string>
-    <string name="jam_leave_text">Du wirst zu diesem Stau nicht mehr automatisch hinzugefügt. Über die Karte kannst du wieder beitreten.</string>
+    <string name="jam_leave_text">Du wirst zu diesem Stau nicht mehr eingeladen. Über die Karte kannst du wieder beitreten.</string>
     <string name="jam_leave_failed">Verlassen hat nicht funktioniert.</string>
-    <string name="jam_auto_added_notice">Du stehst im Stau – du wurdest automatisch zur Stau-Gruppe hinzugefügt.</string>
     <string name="jam_join_failed">Beitreten hat nicht funktioniert.</string>
     <string name="distance_suffix"> · %1$s</string>
     <string name="radio_title">Funk</string>

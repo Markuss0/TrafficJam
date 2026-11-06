@@ -209,7 +209,7 @@
     <string name="voice_unavailable">Rozpoznávání řeči není na tomto telefonu k dispozici.</string>
     <string name="chats_title">Chaty</string>
     <string name="chats_load_failed">Chaty se nepodařilo načíst.</string>
-    <string name="chats_jam_groups">Skupiny kolon · automaticky</string>
+    <string name="chats_jam_groups">Skupiny kolon</string>
     <string name="chats_requests_in">Žádosti pro tebe</string>
     <string name="chats_wants_to_chat">chce si s tebou psát</string>
     <string name="common_accept">Přijmout</string>
@@ -382,8 +382,13 @@
     <string name="jam_open">Otevřít skupinu</string>
     <string name="jam_rejoin">Znovu se připojit</string>
     <string name="jam_join">Připojit se ke skupině</string>
+    <string name="jam_invite_title">Zjištěna kolona</string>
+    <string name="jam_invite_question">Kolona %1$s – připojit se ke skupině?</string>
+    <string name="jam_invite_question_generic">Zjištěna kolona – připojit se ke skupině?</string>
+    <string name="jam_invite_join">Připojit se</string>
+    <string name="jam_invite_decline">Ne, děkuji</string>
     <string name="jam_leave">Opustit</string>
-    <string name="jam_intro">Automatická skupina kolony: všichni, kdo tu s tebou stojí v koloně.</string>
+    <string name="jam_intro">Skupina kolony: řidiči, kteří tu s tebou stojí a připojili se.</string>
     <string name="jam_auto_added_you">Byl jsi přidán automaticky, protože stojíš v této koloně.</string>
     <string name="jam_message_placeholder">Zpráva skupině</string>
     <string name="jam_safety_text">Při problémech můžeš tuto osobu zablokovat nebo nahlásit.</string>
@@ -391,9 +396,8 @@
     <string name="report_received">Díky, hlášení dorazilo.</string>
     <string name="report_failed">Nahlášení se nepovedlo.</string>
     <string name="jam_leave_title">Opustit skupinu?</string>
-    <string name="jam_leave_text">Do této kolony už nebudeš přidáván automaticky. Z mapy se můžeš znovu připojit.</string>
+    <string name="jam_leave_text">Do této kolony už nedostaneš pozvánku. Z mapy se můžeš znovu připojit.</string>
     <string name="jam_leave_failed">Opuštění se nepovedlo.</string>
-    <string name="jam_auto_added_notice">Stojíš v koloně – byl jsi automaticky přidán do skupiny kolony.</string>
     <string name="jam_join_failed">Připojení se nepovedlo.</string>
     <string name="distance_suffix"> · %1$s</string>
     <string name="radio_title">Vysílačka</string>

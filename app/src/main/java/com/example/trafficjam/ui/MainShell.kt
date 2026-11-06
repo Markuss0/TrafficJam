@@ -1,5 +1,9 @@
 package com.example.trafficjam.ui
 
+import androidx.compose.runtime.mutableLongStateOf
+import com.example.trafficjam.ui.jam.JamInviteBanner
+import com.example.trafficjam.service.push.MessageNotifications
+import com.example.trafficjam.service.location.ChatInputPolicy
 import com.example.trafficjam.service.radio.RadioModeration
 import androidx.compose.ui.res.stringResource
 import android.Manifest
@@ -124,6 +128,17 @@ internal fun MainShell(
     var answeringRequestId by remember { mutableStateOf<String?>(null) }
     var jamGroups by remember { mutableStateOf<List<JamGroup>>(emptyList()) }
     var jamReloadKey by remember { mutableIntStateOf(0) }
+    // Hidden right away; the server answer only arrives with the next reload.
+    var declinedJamIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val lastDrivingAtMillis by DrivingModeController.lastDrivingAtMillis.collectAsState()
+    val passengerMode by DrivingModeController.passengerMode.collectAsState()
+    var inviteClockMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            inviteClockMillis = System.currentTimeMillis()
+            delay(2_000L)
+        }
+    }
     var openJamGroupId by rememberSaveable { mutableStateOf<String?>(null) }
     var trafficReports by remember { mutableStateOf<List<TrafficReport>>(emptyList()) }
     var pois by remember { mutableStateOf<List<com.example.trafficjam.model.poi.Poi>>(emptyList()) }
@@ -273,10 +288,7 @@ internal fun MainShell(
         }
     }
     LaunchedEffect(realtimeClient, loggedInProfile.id) {
-        realtimeClient.jamJoined.collect {
-            jamReloadKey++
-            snackbarHostState.showSnackbar(resources.getString(R.string.jam_auto_added_notice))
-        }
+        realtimeClient.jamInvited.collect { jamReloadKey++ }
     }
 
     LaunchedEffect(loggedInProfile.id, reportReloadKey) {
@@ -301,10 +313,20 @@ internal fun MainShell(
         }
     }
 
+    fun declineJam(group: JamGroup) {
+        declinedJamIds = declinedJamIds + group.id
+        MessageNotifications.cancelJamInvite(context, group.id)
+        scope.launch {
+            runCatching { authRepository.declineJamInvite(group.id) }
+            jamReloadKey++
+        }
+    }
+
     fun joinJam(group: JamGroup) {
         scope.launch {
             try {
                 authRepository.joinJamGroup(group.id)
+                MessageNotifications.cancelJamInvite(context, group.id)
                 jamReloadKey++
                 openJamGroupId = group.id
             } catch (error: CancellationException) {
@@ -523,6 +545,23 @@ internal fun MainShell(
                     .align(Alignment.TopCenter)
                     .padding(top = 160.dp, start = 8.dp, end = 8.dp)
             )
+        }
+
+        // Not over an open chat: it would hide the header there.
+        if (openJamGroupId == null && chatConversationId == null) {
+            jamGroups.firstOrNull { it.invited && !it.isMember && it.id !in declinedJamIds }?.let { group ->
+                JamInviteBanner(
+                    group = group,
+                    canAnswer = ChatInputPolicy.canType(passengerMode, lastDrivingAtMillis, inviteClockMillis),
+                    onJoin = { joinJam(group) },
+                    onDecline = { declineJam(group) },
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(top = 52.dp, start = 12.dp, end = 12.dp)
+                        .zIndex(2f)
+                )
+            }
         }
 
         RadioNowPlayingBanner(

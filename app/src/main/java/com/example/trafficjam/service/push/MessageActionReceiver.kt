@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Handles "Antworten" and "Als gelesen markieren" from message notifications (phone and Android
- * Auto) without opening the app. Runs even when the app process was not started.
+ * Auto) and the answer to a jam group invitation without opening the app. Runs even when the app process was not started.
  */
 class MessageActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -59,6 +59,14 @@ class MessageActionReceiver : BroadcastReceiver() {
                         markRead(repository, key)
                         MessageNotifications.cancel(appContext, key)
                     }
+                    ACTION_JAM_JOIN -> {
+                        repository.joinJamGroup(key.id)
+                        MessageNotifications.cancelJamInvite(appContext, key.id)
+                    }
+                    ACTION_JAM_DECLINE -> {
+                        repository.declineJamInvite(key.id)
+                        MessageNotifications.cancelJamInvite(appContext, key.id)
+                    }
                 }
             } catch (error: Exception) {
                 Log.w(TAG, "Notification action failed", error)
@@ -78,6 +86,8 @@ class MessageActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_REPLY = "com.example.trafficjam.action.REPLY"
         const val ACTION_MARK_READ = "com.example.trafficjam.action.MARK_READ"
+        const val ACTION_JAM_JOIN = "com.example.trafficjam.action.JAM_JOIN"
+        const val ACTION_JAM_DECLINE = "com.example.trafficjam.action.JAM_DECLINE"
         const val EXTRA_REPLY_TEXT = "reply_text"
         private const val EXTRA_KIND = "conversation_kind"
         private const val EXTRA_ID = "conversation_id"

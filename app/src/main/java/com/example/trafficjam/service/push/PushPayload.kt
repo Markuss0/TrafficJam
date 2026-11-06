@@ -16,7 +16,7 @@ sealed interface PushPayload {
         val sentAtMillis: Long
     ) : PushPayload
 
-    /** Requests, accepted requests, game invites, jam joined, traffic reports: plain notification. */
+    /** Requests, accepted requests, game invites, jam invitations, traffic reports: plain notification. */
     data class Notice(
         val type: String,
         val title: String,
@@ -63,7 +63,7 @@ sealed interface PushPayload {
         private fun defaultTitle(type: String) = when (type) {
             "message_request_accepted" -> "Anfrage angenommen"
             "game_invite" -> "Spieleinladung"
-            "jam_joined" -> "Du stehst im Stau"
+            "jam_invited" -> "Stau erkannt"
             "traffic_report" -> "⚠️ Verkehrsmeldung in deiner Nähe"
             else -> "Neue Nachrichtenanfrage"
         }

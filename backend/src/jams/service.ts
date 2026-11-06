@@ -4,7 +4,7 @@ import { normalizeSlfAnswers, pickSlfLetter, scoreSlf, SLF_ROUND_SECONDS, type S
 import { estimateJam } from "./estimates.js";
 import type { AuthOperations } from "../auth/types.js";
 import { NotFoundError } from "../chat/types.js";
-import type { RealtimeEventBus } from "../realtime/events.js";
+import type { JamInvitedEvent, RealtimeEventBus } from "../realtime/events.js";
 import { VOICE_MESSAGE_LABEL, VoiceStore } from "../voice/store.js";
 import { JAM_ACTIVE_SQL, jamGroupClosesAt, loadJamGroupCloseHours } from "./closing.js";
 import { coarse, distanceMeters, findJamClusters, type JamCluster, type SlowDriver } from "./cluster.js";
@@ -23,6 +23,8 @@ import {
 
 /** Drivers must be slow this long before they count for a jam. */
 const SLOW_FOR = "3 minutes";
+/** An invitation shows while the detection (every 30 seconds) still finds the driver in the jam. */
+const INVITE_SEEN_WITHIN = "2 minutes";
 /** Jams within this distance are listed (also used for "Nächster Stau in X km"). */
 const LIST_RADIUS_METERS = 50_000;
 const MATCH_DISTANCE_METERS = 1_500;
@@ -36,6 +38,13 @@ function noBlockBetween(other: string): string {
     WHERE (b.blocker_user_id = $1 AND b.blocked_user_id = ${other})
        OR (b.blocker_user_id = ${other} AND b.blocked_user_id = $1)
   )`;
+}
+
+interface StoredGroup {
+  id: string;
+  name: string;
+  road: string | null;
+  place_name: string | null;
 }
 
 interface GroupRow {
@@ -56,6 +65,8 @@ interface GroupRow {
   distance_meters: number | null;
   membership: JamMembership;
   unread_count: number;
+  active_members: number;
+  invited: boolean;
   members: Array<{ id: string; username: string }> | null;
 }
 
@@ -80,6 +91,12 @@ const GROUP_SELECT = `
          g.path, g.member_count, g.length_meters, g.average_speed_kmh::float8 AS average_speed_kmh, g.lanes, g.road, g.place_name, g.trend_length_meters, g.started_at, g.below_threshold_since,
          (round(ST_Distance(g.center, own.position) / 100) * 100)::int AS distance_meters,
          CASE WHEN me.user_id IS NULL THEN 'none' WHEN me.left_at IS NULL THEN 'member' ELSE 'left' END AS membership,
+         (SELECT count(*)::int FROM jam_group_members active WHERE active.group_id = g.id AND active.left_at IS NULL) AS active_members,
+         (me.user_id IS NULL AND ${JAM_ACTIVE_SQL} AND EXISTS (
+           SELECT 1 FROM jam_group_invites invite
+           WHERE invite.group_id = g.id AND invite.user_id = $1 AND invite.declined_at IS NULL
+             AND invite.last_seen_at > now() - interval '${INVITE_SEEN_WITHIN}'
+         )) AS invited,
          CASE WHEN me.user_id IS NULL OR me.left_at IS NOT NULL THEN 0 ELSE (
            SELECT count(*)::int FROM jam_group_messages unread
            WHERE unread.group_id = g.id AND unread.kind <> 'system' AND unread.sender_user_id <> $1
@@ -144,6 +161,15 @@ export class JamService implements JamOperations {
     );
     if (result.rowCount === 0) throw new NotJamMemberError("Not a member");
     await this.insertSystemMessage(this.pool, groupId, user.id, `${user.displayName} hat die Gruppe verlassen.`, "jam_left");
+  }
+
+  async declineJamInvite(accessToken: string, groupId: string): Promise<void> {
+    const user = await this.auth.getProfile(accessToken);
+    await this.pool.query(
+      `INSERT INTO jam_group_invites (group_id, user_id, declined_at) VALUES ($1, $2, now())
+       ON CONFLICT (group_id, user_id) DO UPDATE SET declined_at = now()`,
+      [groupId, user.id]
+    );
   }
 
   async getJamMessages(
@@ -247,7 +273,7 @@ export class JamService implements JamOperations {
 
   /**
    * Detects jams from slow drivers, keeps group ids stable by matching members and positions,
-   * adds new slow drivers automatically, marks groups whose jam is over and closes them later.
+   * invites new slow drivers, marks groups whose jam is over and closes them later.
    */
   async runDetection(): Promise<void> {
     const candidates = await this.pool.query<{
@@ -275,7 +301,10 @@ export class JamService implements JamOperations {
       id: string; name: string; latitude: number; longitude: number; member_ids: string[] | null;
     }>(
       `SELECT g.id, g.name, ST_Y(g.center::geometry)::float8 AS latitude, ST_X(g.center::geometry)::float8 AS longitude,
-              (SELECT array_agg(m.user_id) FROM jam_group_members m WHERE m.group_id = g.id) AS member_ids
+              (SELECT array_agg(known.user_id) FROM (
+                 SELECT m.user_id FROM jam_group_members m WHERE m.group_id = g.id
+                 UNION SELECT i.user_id FROM jam_group_invites i WHERE i.group_id = g.id
+               ) known) AS member_ids
        FROM jam_groups g WHERE g.dissolved_at IS NULL`
     );
     const unmatched = new Map(groups.rows.map((group) => [group.id, group]));
@@ -334,7 +363,7 @@ export class JamService implements JamOperations {
 
   private async storeCluster(existing: { id: string; name: string } | null, cluster: JamCluster): Promise<void> {
     const client = await this.pool.connect();
-    const joined: Array<{ userId: string; groupId: string; groupName: string }> = [];
+    const invited: JamInvitedEvent[] = [];
     try {
       await client.query("BEGIN");
       const values = [
@@ -342,7 +371,7 @@ export class JamService implements JamOperations {
         cluster.members.length, cluster.lengthMeters, cluster.averageSpeedKmh
       ];
       const stored = existing
-        ? await client.query<{ id: string; name: string }>(
+        ? await client.query<StoredGroup>(
           `UPDATE jam_groups SET center = ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, path = $3,
              member_count = $4, length_meters = $5, average_speed_kmh = $6, updated_at = now(),
              -- Every 5 minutes the previous length is kept for the trend (SET reads the old values).
@@ -350,29 +379,28 @@ export class JamService implements JamOperations {
                THEN length_meters ELSE trend_length_meters END,
              trend_at = CASE WHEN trend_at IS NULL OR trend_at <= now() - interval '5 minutes' THEN now() ELSE trend_at END,
              below_threshold_since = NULL
-           WHERE id = $7 RETURNING id, name`,
+           WHERE id = $7 RETURNING id, name, road, place_name`,
           [...values, existing.id]
         )
-        : await client.query<{ id: string; name: string }>(
+        : await client.query<StoredGroup>(
           `INSERT INTO jam_groups (center, path, member_count, length_meters, average_speed_kmh, name)
            VALUES (ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, $3, $4, $5, $6, $7)
-           RETURNING id, name`,
+           RETURNING id, name, road, place_name`,
           [...values, jamName(cluster)]
         );
       const group = stored.rows[0]!;
-      const added = await client.query<{ user_id: string; username: string }>(
-        `WITH added AS (
-           INSERT INTO jam_group_members (group_id, user_id, automatic)
-           SELECT $1, unnest($2::uuid[]), true
-           ON CONFLICT (group_id, user_id) DO NOTHING
-           RETURNING user_id
-         )
-         SELECT a.user_id, COALESCE(p.nickname, p.username) AS username FROM added a JOIN profiles p ON p.user_id = a.user_id`,
+      // Whoever is or was a member decided already; everybody else gets an invitation once.
+      const invites = await client.query<{ user_id: string; created: boolean }>(
+        `INSERT INTO jam_group_invites (group_id, user_id)
+         SELECT $1, candidate FROM unnest($2::uuid[]) AS candidate
+         WHERE NOT EXISTS (SELECT 1 FROM jam_group_members m WHERE m.group_id = $1 AND m.user_id = candidate)
+         ON CONFLICT (group_id, user_id) DO UPDATE SET last_seen_at = now()
+         RETURNING user_id, (xmax = 0) AS created`,
         [group.id, cluster.members.map((member) => member.userId)]
       );
-      for (const member of added.rows) {
-        await this.insertSystemMessage(client, group.id, member.user_id, `${member.username} wurde automatisch hinzugefügt.`, "jam_auto_added");
-        joined.push({ userId: member.user_id, groupId: group.id, groupName: group.name });
+      for (const invite of invites.rows) {
+        if (!invite.created) continue;
+        invited.push({ userId: invite.user_id, groupId: group.id, groupName: group.name, road: group.road, placeName: group.place_name });
       }
       await client.query("COMMIT");
     } catch (error) {
@@ -381,7 +409,7 @@ export class JamService implements JamOperations {
     } finally {
       client.release();
     }
-    for (const event of joined) this.realtimeEvents?.publishJamJoined(event);
+    for (const event of invited) this.realtimeEvents?.publishJamInvited(event);
   }
 
   private async insertSystemMessage(
@@ -658,7 +686,7 @@ function toSummary(row: GroupRow, closeAfterHours: number): JamGroupSummary {
     centerLatitude: row.center_latitude,
     centerLongitude: row.center_longitude,
     path: row.path,
-    memberCount: row.member_count,
+    memberCount: row.active_members,
     lengthMeters: row.length_meters,
     averageSpeedKmh: Math.round(row.average_speed_kmh),
     ...estimate,
@@ -668,6 +696,7 @@ function toSummary(row: GroupRow, closeAfterHours: number): JamGroupSummary {
     closesAt: jamGroupClosesAt(row.below_threshold_since, closeAfterHours)?.toISOString() ?? null,
     distanceMeters: row.distance_meters,
     membership: row.membership,
+    invited: row.invited,
     unreadCount: row.unread_count,
     members: row.members ?? []
   };

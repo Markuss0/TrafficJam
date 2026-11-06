@@ -207,7 +207,7 @@
     <string name="voice_unavailable">El reconocimiento de voz no está disponible en este teléfono.</string>
     <string name="chats_title">Chats</string>
     <string name="chats_load_failed">No se pudieron cargar los chats.</string>
-    <string name="chats_jam_groups">Grupos de atasco · automáticos</string>
+    <string name="chats_jam_groups">Grupos de atasco</string>
     <string name="chats_requests_in">Solicitudes para ti</string>
     <string name="chats_wants_to_chat">quiere chatear contigo</string>
     <string name="common_accept">Aceptar</string>
@@ -380,8 +380,13 @@
     <string name="jam_open">Abrir grupo</string>
     <string name="jam_rejoin">Volver a unirse</string>
     <string name="jam_join">Unirse al grupo</string>
+    <string name="jam_invite_title">Atasco detectado</string>
+    <string name="jam_invite_question">Atasco %1$s: ¿unirte al grupo?</string>
+    <string name="jam_invite_question_generic">Atasco detectado: ¿unirte al grupo?</string>
+    <string name="jam_invite_join">Unirse</string>
+    <string name="jam_invite_decline">No, gracias</string>
     <string name="jam_leave">Salir</string>
-    <string name="jam_intro">Grupo de atasco automático: todos los que están atascados aquí contigo.</string>
+    <string name="jam_intro">Grupo del atasco: conductores atascados aquí contigo que se han unido.</string>
     <string name="jam_auto_added_you">Se te ha añadido automáticamente porque estás en este atasco.</string>
     <string name="jam_message_placeholder">Mensaje al grupo</string>
     <string name="jam_safety_text">Si hay problemas, puedes bloquear o denunciar a esta persona.</string>
@@ -389,9 +394,8 @@
     <string name="report_received">Gracias, se ha recibido la denuncia.</string>
     <string name="report_failed">No se pudo denunciar.</string>
     <string name="jam_leave_title">¿Salir del grupo?</string>
-    <string name="jam_leave_text">Ya no se te añadirá automáticamente a este atasco. Puedes volver a unirte desde el mapa.</string>
+    <string name="jam_leave_text">No se te volverá a invitar a este atasco. Puedes volver a unirte desde el mapa.</string>
     <string name="jam_leave_failed">No se pudo salir.</string>
-    <string name="jam_auto_added_notice">Estás en un atasco: se te ha añadido automáticamente al grupo.</string>
     <string name="jam_join_failed">No se pudo unir.</string>
     <string name="distance_suffix"> · %1$s</string>
     <string name="radio_title">Radio</string>

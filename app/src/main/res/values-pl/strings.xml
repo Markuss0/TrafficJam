@@ -209,7 +209,7 @@
     <string name="voice_unavailable">Rozpoznawanie mowy nie jest dostępne na tym telefonie.</string>
     <string name="chats_title">Czaty</string>
     <string name="chats_load_failed">Nie udało się wczytać czatów.</string>
-    <string name="chats_jam_groups">Grupy korkowe · automatycznie</string>
+    <string name="chats_jam_groups">Grupy korkowe</string>
     <string name="chats_requests_in">Prośby do ciebie</string>
     <string name="chats_wants_to_chat">chce z tobą czatować</string>
     <string name="common_accept">Przyjmij</string>
@@ -382,8 +382,13 @@
     <string name="jam_open">Otwórz grupę</string>
     <string name="jam_rejoin">Dołącz ponownie</string>
     <string name="jam_join">Dołącz do grupy</string>
+    <string name="jam_invite_title">Wykryto korek</string>
+    <string name="jam_invite_question">Korek %1$s – dołączyć do grupy?</string>
+    <string name="jam_invite_question_generic">Wykryto korek – dołączyć do grupy?</string>
+    <string name="jam_invite_join">Dołącz</string>
+    <string name="jam_invite_decline">Nie, dziękuję</string>
     <string name="jam_leave">Opuść</string>
-    <string name="jam_intro">Automatyczna grupa korka: wszyscy, którzy stoją tu z tobą w korku.</string>
+    <string name="jam_intro">Grupa korka: kierowcy, którzy stoją tu z tobą i dołączyli.</string>
     <string name="jam_auto_added_you">Zostałeś dodany automatycznie, bo stoisz w tym korku.</string>
     <string name="jam_message_placeholder">Wiadomość do grupy</string>
     <string name="jam_safety_text">W razie problemów możesz zablokować lub zgłosić tę osobę.</string>
@@ -391,9 +396,8 @@
     <string name="report_received">Dziękujemy, zgłoszenie dotarło.</string>
     <string name="report_failed">Zgłoszenie nie powiodło się.</string>
     <string name="jam_leave_title">Opuścić grupę?</string>
-    <string name="jam_leave_text">Nie będziesz już automatycznie dodawany do tego korka. Możesz dołączyć ponownie z mapy.</string>
+    <string name="jam_leave_text">Nie dostaniesz już zaproszenia do tego korka. Możesz dołączyć ponownie z mapy.</string>
     <string name="jam_leave_failed">Opuszczenie nie powiodło się.</string>
-    <string name="jam_auto_added_notice">Stoisz w korku – zostałeś automatycznie dodany do grupy korka.</string>
     <string name="jam_join_failed">Dołączenie nie powiodło się.</string>
     <string name="distance_suffix"> · %1$s</string>
     <string name="radio_title">Radio</string>

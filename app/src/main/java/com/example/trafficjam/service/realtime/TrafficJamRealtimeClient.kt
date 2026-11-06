@@ -25,7 +25,7 @@ data class AnsweredMessageRequest(
     val conversationId: String?
 )
 
-data class JamJoined(val groupId: String, val groupName: String)
+data class JamInvited(val groupId: String, val groupName: String)
 
 class TrafficJamRealtimeClient(private val serverUrl: String) {
     private val mutableIncomingMessageRequests = MutableSharedFlow<IncomingMessageRequest>(
@@ -42,9 +42,9 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
     val gameUpdates: SharedFlow<Game> = mutableGameUpdates
     private val mutableJamMessages = MutableSharedFlow<JamMessage>(extraBufferCapacity = 64)
     val jamMessages: SharedFlow<JamMessage> = mutableJamMessages
-    private val mutableJamJoined = MutableSharedFlow<JamJoined>(extraBufferCapacity = 8)
-    /** The server added this user automatically to a jam group. */
-    val jamJoined: SharedFlow<JamJoined> = mutableJamJoined
+    private val mutableJamInvited = MutableSharedFlow<JamInvited>(extraBufferCapacity = 8)
+    /** The server found this user in a jam and invites them to its group. */
+    val jamInvited: SharedFlow<JamInvited> = mutableJamInvited
     private val mutableRadioTransmissions =
         MutableSharedFlow<com.example.trafficjam.model.radio.RadioTransmission>(extraBufferCapacity = 16)
     val radioTransmissions: SharedFlow<com.example.trafficjam.model.radio.RadioTransmission> = mutableRadioTransmissions
@@ -133,10 +133,10 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
                 )
                 if (message.id.isNotBlank() && message.groupId.isNotBlank()) mutableJamMessages.tryEmit(message)
             }
-            newSocket.on("jam:joined") { arguments ->
+            newSocket.on("jam:invited") { arguments ->
                 val payload = arguments.firstOrNull() as? JSONObject ?: return@on
                 val groupId = payload.optString("groupId")
-                if (groupId.isNotBlank()) mutableJamJoined.tryEmit(JamJoined(groupId, payload.optString("groupName")))
+                if (groupId.isNotBlank()) mutableJamInvited.tryEmit(JamInvited(groupId, payload.optString("groupName")))
             }
             newSocket.on("radio:transmission") { arguments ->
                 val payload = arguments.firstOrNull() as? JSONObject ?: return@on

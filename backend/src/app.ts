@@ -651,7 +651,7 @@ async function routeChatRequest(
     return true;
   }
 
-  const jamActionMatch = path.match(/^\/jam-groups\/([^/]+)\/(join|leave)$/);
+  const jamActionMatch = path.match(/^\/jam-groups\/([^/]+)\/(join|leave|decline)$/);
   if (request.method === "POST" && jamActionMatch) {
     const token = requireAccessToken(request);
     const groupId = requireUuid(jamActionMatch[1], "groupId");
@@ -659,7 +659,8 @@ async function routeChatRequest(
     if (jamActionMatch[2] === "join") {
       sendJson(response, 200, { group: await jams.joinJamGroup(token, groupId) }, true);
     } else {
-      await jams.leaveJamGroup(token, groupId);
+      if (jamActionMatch[2] === "leave") await jams.leaveJamGroup(token, groupId);
+      else await jams.declineJamInvite(token, groupId);
       response.writeHead(204, { "cache-control": "no-store" });
       response.end();
     }

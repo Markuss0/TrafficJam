@@ -207,7 +207,7 @@
     <string name="voice_unavailable">La reconnaissance vocale n\'est pas disponible sur ce téléphone.</string>
     <string name="chats_title">Chats</string>
     <string name="chats_load_failed">Les chats n\'ont pas pu être chargés.</string>
-    <string name="chats_jam_groups">Groupes de bouchon · automatiques</string>
+    <string name="chats_jam_groups">Groupes de bouchon</string>
     <string name="chats_requests_in">Demandes reçues</string>
     <string name="chats_wants_to_chat">veut discuter avec toi</string>
     <string name="common_accept">Accepter</string>
@@ -380,8 +380,13 @@
     <string name="jam_open">Ouvrir le groupe</string>
     <string name="jam_rejoin">Rejoindre à nouveau</string>
     <string name="jam_join">Rejoindre le groupe</string>
+    <string name="jam_invite_title">Bouchon détecté</string>
+    <string name="jam_invite_question">Bouchon %1$s – rejoindre le groupe ?</string>
+    <string name="jam_invite_question_generic">Bouchon détecté – rejoindre le groupe ?</string>
+    <string name="jam_invite_join">Rejoindre</string>
+    <string name="jam_invite_decline">Non merci</string>
     <string name="jam_leave">Quitter</string>
-    <string name="jam_intro">Groupe de bouchon automatique : tous ceux qui sont coincés ici avec toi.</string>
+    <string name="jam_intro">Groupe de bouchon : les conducteurs coincés ici avec toi qui ont rejoint le groupe.</string>
     <string name="jam_auto_added_you">Tu as été ajouté automatiquement parce que tu es dans ce bouchon.</string>
     <string name="jam_message_placeholder">Message au groupe</string>
     <string name="jam_safety_text">En cas de problème, tu peux bloquer ou signaler cette personne.</string>
@@ -389,9 +394,8 @@
     <string name="report_received">Merci, le signalement a été reçu.</string>
     <string name="report_failed">Le signalement n\'a pas fonctionné.</string>
     <string name="jam_leave_title">Quitter le groupe ?</string>
-    <string name="jam_leave_text">Tu ne seras plus ajouté automatiquement à ce bouchon. Tu peux le rejoindre à nouveau depuis la carte.</string>
+    <string name="jam_leave_text">Tu ne seras plus invité à ce bouchon. Tu peux le rejoindre à nouveau depuis la carte.</string>
     <string name="jam_leave_failed">Quitter n\'a pas fonctionné.</string>
-    <string name="jam_auto_added_notice">Tu es dans un bouchon – tu as été ajouté automatiquement au groupe.</string>
     <string name="jam_join_failed">Rejoindre n\'a pas fonctionné.</string>
     <string name="distance_suffix"> · %1$s</string>
     <string name="radio_title">Radio</string>

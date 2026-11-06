@@ -58,8 +58,8 @@ export class TrafficJamSocketServer {
         if (event.recipientUserIds.length === 0) return;
         this.io.to(event.recipientUserIds.map(userRoom)).emit("jam-message:created", event.message);
       }),
-      events.onJamJoined((event) => {
-        this.io.to(userRoom(event.userId)).emit("jam:joined", { groupId: event.groupId, groupName: event.groupName });
+      events.onJamInvited((event) => {
+        this.io.to(userRoom(event.userId)).emit("jam:invited", { groupId: event.groupId, groupName: event.groupName });
       }),
       events.onRadioTransmission(({ recipientUserIds, transmission }) => {
         const { audio, ...meta } = transmission;

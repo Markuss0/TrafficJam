@@ -31,7 +31,8 @@ object MessageNotifications {
         createChannels(context)
         when (payload) {
             is PushPayload.Message -> showMessage(context, payload)
-            is PushPayload.Notice -> showNotice(context, payload)
+            is PushPayload.Notice ->
+                if (payload.type == "jam_invited") showJamInvite(context, payload) else showNotice(context, payload)
         }
     }
 
@@ -118,6 +119,56 @@ object MessageNotifications {
             .setShowsUserInterface(false)
             .build()
     }
+
+    /** Stau-Gruppe invitation in the app language, with "Beitreten" and "Nein danke". */
+    private fun showJamInvite(context: Context, notice: PushPayload.Notice) {
+        val groupId = notice.data["groupId"]?.takeIf { it.isNotBlank() } ?: return
+        val road = notice.data["road"]?.takeIf { it.isNotBlank() }
+        val place = notice.data["placeName"]?.takeIf { it.isNotBlank() }
+        val where = when {
+            road != null && place != null -> context.getString(R.string.jam_place_road_place, road, place)
+            road != null -> context.getString(R.string.jam_place_road, road)
+            place != null -> context.getString(R.string.jam_place_place, place)
+            else -> null
+        }
+        val key = ConversationKey(ConversationKind.JAM, groupId)
+        val open = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val id = jamInviteId(groupId)
+        fun action(label: Int, action: String, requestOffset: Int) = NotificationCompat.Action.Builder(
+            R.drawable.ic_notification,
+            context.getString(label),
+            PendingIntent.getBroadcast(
+                context, id + requestOffset,
+                MessageActionReceiver.intent(context, action, key),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        ).setShowsUserInterface(false).build()
+        val notification = NotificationCompat.Builder(context, NOTICES_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.jam_invite_title))
+            .setContentText(
+                if (where != null) context.getString(R.string.jam_invite_question, where)
+                else context.getString(R.string.jam_invite_question_generic)
+            )
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .setContentIntent(
+                PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            )
+            .addAction(action(R.string.jam_invite_join, MessageActionReceiver.ACTION_JAM_JOIN, 1))
+            .addAction(action(R.string.jam_invite_decline, MessageActionReceiver.ACTION_JAM_DECLINE, 2))
+            .build()
+        @Suppress("MissingPermission")
+        NotificationManagerCompat.from(context).notify(id, notification)
+    }
+
+    fun cancelJamInvite(context: Context, groupId: String) {
+        NotificationManagerCompat.from(context).cancel(jamInviteId(groupId))
+    }
+
+    private fun jamInviteId(groupId: String): Int = "jam_invited:$groupId".hashCode()
 
     private fun showNotice(context: Context, notice: PushPayload.Notice) {
         val intent = Intent(context, MainActivity::class.java).apply {
