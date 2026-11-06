@@ -33,6 +33,10 @@ Backend
 - Einladung statt automatischem Beitritt (`jam_group_invites`): Banner und Push „Stau-Gruppe beitreten?“,
   offen solange der Stau läuft und der Fahrer darin erkannt wird. „Nein danke“ und Verlassen laden zu diesem
   Stau nicht erneut ein, manueller Beitritt über die Karte bleibt möglich.
+- Eine Stau-Meldung öffnet sofort eine Gruppe (Melder ist Mitglied, höchstens eine neue Gruppe pro Fahrer in
+  15 Minuten). Eingeladen werden Fahrer bis 2 km, die in dieselbe Richtung langsam sind oder darauf zufahren.
+  Gibt es dort schon eine Gruppe, übernimmt sie die Meldung. Läuft die Meldung ab und erkennt der Server
+  keinen Stau, gilt der Stau als vorbei.
 - REST `/jam-groups`, `/jam-groups/:id`, `/join`, `/leave`, `/messages`; Socket.IO
   `jam-message:created`, `jam:joined`. Blockierte Nutzer sehen sich gegenseitig nicht.
 

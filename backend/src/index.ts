@@ -88,7 +88,10 @@ realtimeEvents.onTrafficReportChanged((event) => {
   if (!event.created) return;
   void pushNotifications.sendTrafficReport(event.recipientUserIds, event.reportId, event.created)
     .catch((error) => console.error("Could not send push notification", error));
-  void jamService.announceTrafficReport({ ...event.created, label: REPORT_LABELS[event.created.type] })
+  const created = event.created;
+  // A jam report opens a group first, so the report also shows up in it.
+  void (created.type === "jam" ? jamService.openGroupForReport({ ...created, reportId: event.reportId }) : Promise.resolve())
+    .then(() => jamService.announceTrafficReport({ ...created, label: REPORT_LABELS[created.type] }))
     .catch((error) => console.error("Could not post traffic report in jam group", error));
 });
 const locationCleanup = new LocationCleanupJob(pool);

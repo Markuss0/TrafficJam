@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import { resolveBets } from "./bets.js";
+import { isReportInviteCandidate, REPORT_GROUP_INTERVAL, REPORT_INVITE_RADIUS_METERS } from "./report-groups.js";
 import { normalizeSlfAnswers, pickSlfLetter, scoreSlf, SLF_ROUND_SECONDS, type SlfAnswers } from "./slf.js";
 import { estimateJam } from "./estimates.js";
 import type { AuthOperations } from "../auth/types.js";
@@ -29,7 +30,7 @@ const INVITE_SEEN_WITHIN = "2 minutes";
 const LIST_RADIUS_METERS = 50_000;
 const MATCH_DISTANCE_METERS = 1_500;
 /** Reports this close to a jam (plus half its length) are posted in the jam group. */
-const REPORT_NOTICE_DISTANCE_METERS = 1_000;
+const REPORT_NOTICE_DISTANCE_METERS = MATCH_DISTANCE_METERS;
 
 // $1 is the reading user; `other` is the SQL expression of the other user.
 function noBlockBetween(other: string): string {
@@ -272,6 +273,103 @@ export class JamService implements JamOperations {
   }
 
   /**
+   * A driver reported a jam, often earlier than the detection can see it: opens a group there with
+   * the reporter as member. A group already at that place only takes over the report.
+   */
+  async openGroupForReport(report: { reportId: string; latitude: number; longitude: number; reporterUserId: string }): Promise<void> {
+    const source = await this.pool.query<{ bearing_degrees: number | null }>(
+      "SELECT bearing_degrees FROM traffic_reports WHERE id = $1",
+      [report.reportId]
+    );
+    const bearing = source.rows[0]?.bearing_degrees ?? null;
+    const existing = await this.pool.query<StoredGroup>(
+      `SELECT g.id, g.name, g.road, g.place_name FROM jam_groups g -- nearest active group
+       WHERE g.dissolved_at IS NULL AND ${JAM_ACTIVE_SQL}
+         AND ST_DWithin(g.center, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, $3 + g.length_meters / 2)
+         AND (g.bearing_degrees IS NULL OR $4::real IS NULL
+              OR LEAST(ABS(g.bearing_degrees - $4::real), 360 - ABS(g.bearing_degrees - $4::real)) <= 60)
+       ORDER BY ST_Distance(g.center, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography)
+       LIMIT 1`,
+      [report.longitude, report.latitude, MATCH_DISTANCE_METERS, bearing]
+    );
+    const found = existing.rows[0];
+    if (found) {
+      await this.pool.query("UPDATE jam_groups SET source_report_id = $2 WHERE id = $1", [found.id, report.reportId]);
+      await this.publishInvites(await this.storeInvites(this.pool, found, [report.reporterUserId]));
+      return;
+    }
+    const recent = await this.pool.query(
+      `SELECT 1 FROM jam_groups WHERE created_by = $1 AND started_at > now() - interval '${REPORT_GROUP_INTERVAL}' LIMIT 1`,
+      [report.reporterUserId]
+    );
+    if (recent.rowCount) return;
+    const name = await this.pool.query<{ username: string }>(
+      "SELECT COALESCE(nickname, username) AS username FROM profiles WHERE user_id = $1", [report.reporterUserId]
+    );
+    const username = name.rows[0]?.username ?? "Jemand";
+    const created = await this.pool.query<StoredGroup>(
+      `INSERT INTO jam_groups (center, member_count, name, source_report_id, bearing_degrees, created_by)
+       VALUES (ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, 1, $3, $4, $5, $6)
+       RETURNING id, name, road, place_name`,
+      [
+        report.longitude, report.latitude,
+        jamName({ centerLatitude: report.latitude, centerLongitude: report.longitude }),
+        report.reportId, bearing, report.reporterUserId
+      ]
+    );
+    const group = created.rows[0]!;
+    await this.pool.query(
+      "INSERT INTO jam_group_members (group_id, user_id, automatic) VALUES ($1, $2, false)",
+      [group.id, report.reporterUserId]
+    );
+    await this.insertSystemMessage(this.pool, group.id, report.reporterUserId, `${username} ist der Gruppe beigetreten.`, "jam_joined");
+    await this.inviteAroundReport({ ...group, latitude: report.latitude, longitude: report.longitude, bearing_degrees: bearing });
+  }
+
+  /** Runs with every detection, so drivers coming up behind the report get the invitation too. */
+  private async inviteAroundReport(
+    group: StoredGroup & { latitude: number; longitude: number; bearing_degrees: number | null }
+  ): Promise<void> {
+    const drivers = await this.pool.query<{
+      user_id: string; latitude: number; longitude: number; bearing_degrees: number | null; slow: boolean;
+    }>(
+      `SELECT l.user_id, ST_Y(l.position::geometry)::float8 AS latitude, ST_X(l.position::geometry)::float8 AS longitude,
+              l.bearing_degrees::float8 AS bearing_degrees, l.slow_since IS NOT NULL AS slow
+       FROM current_driver_locations l
+       JOIN profiles p ON p.user_id = l.user_id
+       WHERE p.visibility_enabled
+         AND l.updated_at >= now() - interval '90 seconds'
+         AND ST_DWithin(l.position, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, $3)`,
+      [group.longitude, group.latitude, REPORT_INVITE_RADIUS_METERS]
+    );
+    const candidates = drivers.rows.filter((driver) => isReportInviteCandidate(
+      { latitude: group.latitude, longitude: group.longitude, bearingDegrees: group.bearing_degrees },
+      { latitude: driver.latitude, longitude: driver.longitude, bearingDegrees: driver.bearing_degrees, slow: driver.slow }
+    ));
+    if (candidates.length === 0) return;
+    await this.publishInvites(await this.storeInvites(this.pool, group, candidates.map((driver) => driver.user_id)));
+  }
+
+  /** Whoever is or was a member decided already; everybody else gets an invitation once. */
+  private async storeInvites(client: Pick<PoolClient, "query">, group: StoredGroup, userIds: string[]): Promise<JamInvitedEvent[]> {
+    const invites = await client.query<{ user_id: string; created: boolean }>(
+      `INSERT INTO jam_group_invites (group_id, user_id)
+       SELECT $1, candidate FROM unnest($2::uuid[]) AS candidate
+       WHERE NOT EXISTS (SELECT 1 FROM jam_group_members m WHERE m.group_id = $1 AND m.user_id = candidate)
+       ON CONFLICT (group_id, user_id) DO UPDATE SET last_seen_at = now()
+       RETURNING user_id, (xmax = 0) AS created`,
+      [group.id, userIds]
+    );
+    return invites.rows.filter((invite) => invite.created).map((invite) => ({
+      userId: invite.user_id, groupId: group.id, groupName: group.name, road: group.road, placeName: group.place_name
+    }));
+  }
+
+  private async publishInvites(events: JamInvitedEvent[]): Promise<void> {
+    for (const event of events) this.realtimeEvents?.publishJamInvited(event);
+  }
+
+  /**
    * Detects jams from slow drivers, keeps group ids stable by matching members and positions,
    * invites new slow drivers, marks groups whose jam is over and closes them later.
    */
@@ -298,9 +396,12 @@ export class JamService implements JamOperations {
     const clusters = findJamClusters(drivers);
 
     const groups = await this.pool.query<{
-      id: string; name: string; latitude: number; longitude: number; member_ids: string[] | null;
+      id: string; name: string; road: string | null; place_name: string | null; latitude: number; longitude: number;
+      member_ids: string[] | null; bearing_degrees: number | null; report_active: boolean;
     }>(
-      `SELECT g.id, g.name, ST_Y(g.center::geometry)::float8 AS latitude, ST_X(g.center::geometry)::float8 AS longitude,
+      `SELECT g.id, g.name, g.road, g.place_name, g.bearing_degrees::float8 AS bearing_degrees,
+              EXISTS (SELECT 1 FROM traffic_reports r WHERE r.id = g.source_report_id AND r.expires_at > now()) AS report_active,
+              ST_Y(g.center::geometry)::float8 AS latitude, ST_X(g.center::geometry)::float8 AS longitude,
               (SELECT array_agg(known.user_id) FROM (
                  SELECT m.user_id FROM jam_group_members m WHERE m.group_id = g.id
                  UNION SELECT i.user_id FROM jam_group_invites i WHERE i.group_id = g.id
@@ -330,7 +431,11 @@ export class JamService implements JamOperations {
       await this.storeCluster(best, cluster);
     }
 
+    for (const group of groups.rows) if (group.report_active) await this.inviteAroundReport(group);
+
     for (const group of unmatched.values()) {
+      // While its report runs, a reported jam counts as going on even without slow drivers.
+      if (group.report_active) continue;
       // The group stays open; a new jam at the same place reuses it and clears this mark again.
       await this.pool.query(
         "UPDATE jam_groups SET below_threshold_since = COALESCE(below_threshold_since, now()) WHERE id = $1",
@@ -389,19 +494,7 @@ export class JamService implements JamOperations {
           [...values, jamName(cluster)]
         );
       const group = stored.rows[0]!;
-      // Whoever is or was a member decided already; everybody else gets an invitation once.
-      const invites = await client.query<{ user_id: string; created: boolean }>(
-        `INSERT INTO jam_group_invites (group_id, user_id)
-         SELECT $1, candidate FROM unnest($2::uuid[]) AS candidate
-         WHERE NOT EXISTS (SELECT 1 FROM jam_group_members m WHERE m.group_id = $1 AND m.user_id = candidate)
-         ON CONFLICT (group_id, user_id) DO UPDATE SET last_seen_at = now()
-         RETURNING user_id, (xmax = 0) AS created`,
-        [group.id, cluster.members.map((member) => member.userId)]
-      );
-      for (const invite of invites.rows) {
-        if (!invite.created) continue;
-        invited.push({ userId: invite.user_id, groupId: group.id, groupName: group.name, road: group.road, placeName: group.place_name });
-      }
+      invited.push(...await this.storeInvites(client, group, cluster.members.map((member) => member.userId)));
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
@@ -409,7 +502,7 @@ export class JamService implements JamOperations {
     } finally {
       client.release();
     }
-    for (const event of invited) this.realtimeEvents?.publishJamInvited(event);
+    await this.publishInvites(invited);
   }
 
   private async insertSystemMessage(
@@ -667,7 +760,7 @@ export class JamService implements JamOperations {
 }
 
 /** Fallback name; the app replaces it with the place name from the phone's geocoder. */
-function jamName(cluster: JamCluster): string {
+function jamName(cluster: Pick<JamCluster, "centerLatitude" | "centerLongitude">): string {
   const format = (value: number) => value.toFixed(2).replace(".", ",");
   return `Stau bei ${format(cluster.centerLatitude)}° N, ${format(cluster.centerLongitude)}° O`;
 }
