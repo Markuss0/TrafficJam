@@ -1,7 +1,7 @@
 package com.example.trafficjam.ui.jam
 
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
 import com.example.trafficjam.R
 import androidx.compose.ui.res.stringResource
 import android.content.res.Resources
@@ -64,9 +64,18 @@ fun JamInviteBanner(group: JamGroup, onJoin: () -> Unit, onDecline: () -> Unit, 
                 else stringResource(R.string.jam_invite_question, where),
                 style = MaterialTheme.typography.titleSmall
             )
-            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                TextButton(onClick = onDecline) { Text(stringResource(R.string.jam_invite_decline), color = colors.muted) }
-                TextButton(onClick = onJoin) { Text(stringResource(R.string.jam_invite_join)) }
+            // Large on purpose: one tap has to be enough, also on the road.
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                OutlinedButton(
+                    onClick = onDecline,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f).height(56.dp)
+                ) { Text(stringResource(R.string.jam_invite_decline), color = colors.text) }
+                Button(
+                    onClick = onJoin,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f).height(56.dp)
+                ) { Text(stringResource(R.string.jam_invite_join)) }
             }
         }
     }
