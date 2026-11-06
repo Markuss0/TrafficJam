@@ -264,7 +264,7 @@
     <string name="battleship_enemy_water">Gegnerisches Meer: tippe zum Schießen. Ein Treffer gibt einen weiteren Schuss.</string>
     <string name="battleship_own_fleet">Deine Flotte</string>
     <string name="game_hangman">Galgenmännchen</string>
-    <string name="game_hangman_tagline">Errate das Wort Buchstabe für Buchstabe</string>
+    <string name="game_hangman_tagline">Errate das Wort</string>
     <string name="hangman_choose_word">Wort auswählen</string>
     <string name="hangman_word_hint">Dein Gegenüber muss es erraten. 3 bis 20 Buchstaben, keine Beleidigungen.</string>
     <string name="hangman_invite">Einladen</string>

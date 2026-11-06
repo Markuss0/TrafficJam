@@ -262,7 +262,7 @@ module.exports = {
   battleship_enemy_water: "Vijandelijk water: tik om te schieten. Een treffer geeft nog een schot.",
   battleship_own_fleet: "Jouw vloot",
   game_hangman: "Galgje",
-  game_hangman_tagline: "Raad het woord letter voor letter",
+  game_hangman_tagline: "Raad het woord",
   hangman_choose_word: "Kies een woord",
   hangman_word_hint: "De ander moet het raden. 3 tot 20 letters, geen beledigingen.",
   hangman_invite: "Uitnodigen",

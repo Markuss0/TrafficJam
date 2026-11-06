@@ -263,7 +263,7 @@
     <string name="battleship_enemy_water">Águas inimigas: toca para disparar. Um acerto dá outro tiro.</string>
     <string name="battleship_own_fleet">A tua frota</string>
     <string name="game_hangman">Forca</string>
-    <string name="game_hangman_tagline">Adivinha a palavra letra a letra</string>
+    <string name="game_hangman_tagline">Adivinha a palavra</string>
     <string name="hangman_choose_word">Escolhe uma palavra</string>
     <string name="hangman_word_hint">A outra pessoa tem de a adivinhar. De 3 a 20 letras, sem insultos.</string>
     <string name="hangman_invite">Convidar</string>

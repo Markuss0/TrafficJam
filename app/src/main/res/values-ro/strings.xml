@@ -264,7 +264,7 @@
     <string name="battleship_enemy_water">Ape inamice: atinge pentru a trage. O lovitură îți aduce încă un foc.</string>
     <string name="battleship_own_fleet">Flota ta</string>
     <string name="game_hangman">Spânzurătoarea</string>
-    <string name="game_hangman_tagline">Ghicește cuvântul literă cu literă</string>
+    <string name="game_hangman_tagline">Ghicește cuvântul</string>
     <string name="hangman_choose_word">Alege un cuvânt</string>
     <string name="hangman_word_hint">Celălalt jucător trebuie să îl ghicească. Între 3 și 20 de litere, fără insulte.</string>
     <string name="hangman_invite">Invită</string>

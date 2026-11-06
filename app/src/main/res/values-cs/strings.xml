@@ -265,7 +265,7 @@
     <string name="battleship_enemy_water">Nepřátelské vody: klepnutím vystřel. Zásah znamená další výstřel.</string>
     <string name="battleship_own_fleet">Tvoje flotila</string>
     <string name="game_hangman">Šibenice</string>
-    <string name="game_hangman_tagline">Uhodni slovo písmeno po písmenu</string>
+    <string name="game_hangman_tagline">Uhodni slovo</string>
     <string name="hangman_choose_word">Vyber slovo</string>
     <string name="hangman_word_hint">Druhý hráč ho musí uhodnout. 3 až 20 písmen, žádné urážky.</string>
     <string name="hangman_invite">Pozvat</string>

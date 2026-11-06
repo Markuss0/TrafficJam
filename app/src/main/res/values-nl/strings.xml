@@ -263,7 +263,7 @@
     <string name="battleship_enemy_water">Vijandelijk water: tik om te schieten. Een treffer geeft nog een schot.</string>
     <string name="battleship_own_fleet">Jouw vloot</string>
     <string name="game_hangman">Galgje</string>
-    <string name="game_hangman_tagline">Raad het woord letter voor letter</string>
+    <string name="game_hangman_tagline">Raad het woord</string>
     <string name="hangman_choose_word">Kies een woord</string>
     <string name="hangman_word_hint">De ander moet het raden. 3 tot 20 letters, geen beledigingen.</string>
     <string name="hangman_invite">Uitnodigen</string>

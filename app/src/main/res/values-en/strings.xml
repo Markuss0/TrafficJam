@@ -263,7 +263,7 @@
     <string name="battleship_enemy_water">Enemy waters: tap to fire. A hit earns another shot.</string>
     <string name="battleship_own_fleet">Your fleet</string>
     <string name="game_hangman">Hangman</string>
-    <string name="game_hangman_tagline">Guess the word letter by letter</string>
+    <string name="game_hangman_tagline">Guess the word</string>
     <string name="hangman_choose_word">Choose a word</string>
     <string name="hangman_word_hint">The other player has to guess it. 3 to 20 letters, no insults.</string>
     <string name="hangman_invite">Invite</string>

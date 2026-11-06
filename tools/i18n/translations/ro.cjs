@@ -263,7 +263,7 @@ module.exports = {
   battleship_enemy_water: "Ape inamice: atinge pentru a trage. O lovitură îți aduce încă un foc.",
   battleship_own_fleet: "Flota ta",
   game_hangman: "Spânzurătoarea",
-  game_hangman_tagline: "Ghicește cuvântul literă cu literă",
+  game_hangman_tagline: "Ghicește cuvântul",
   hangman_choose_word: "Alege un cuvânt",
   hangman_word_hint: "Celălalt jucător trebuie să îl ghicească. Între 3 și 20 de litere, fără insulte.",
   hangman_invite: "Invită",

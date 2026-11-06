@@ -3,7 +3,9 @@ package com.example.trafficjam.service.realtime
 import com.example.trafficjam.model.chat.ChatMessage
 import com.example.trafficjam.model.chat.Game
 import com.example.trafficjam.model.chat.GameScores
+import com.example.trafficjam.model.chat.HangmanState
 import com.example.trafficjam.model.chat.QuizQuestion
+import com.example.trafficjam.model.chat.WordChainState
 import com.example.trafficjam.model.jam.JamMessage
 import io.socket.client.IO
 import io.socket.client.Socket
@@ -210,9 +212,23 @@ private fun JSONObject.toGame(): Game? {
                     code = question.optString("code"),
                     options = (0 until options.length()).map(options::optString),
                     answer = if (question.isNull("answer")) null else question.optInt("answer"),
-                    country = question.optString("country", "A")
+                    country = question.optString("country", "A"),
+                    kind = question.optNullableString("kind"),
+                    prompt = question.optNullableString("prompt")
                 )
             }
+        },
+        hangman = optJSONObject("hangman")?.let {
+            HangmanState(it.optString("masked"), it.optInt("maxWrong"), it.optNullableString("word"))
+        },
+        wordChain = optJSONObject("wordChain")?.let { state ->
+            val words = state.optJSONArray("words")
+            WordChainState(
+                words = if (words == null) emptyList() else (0 until words.length()).map(words::optString),
+                requiredLetter = state.optNullableString("requiredLetter"),
+                secondsPerMove = state.optInt("secondsPerMove"),
+                secondsLeft = if (state.isNull("secondsLeft")) null else state.optInt("secondsLeft")
+            )
         }
     )
     return game.takeIf { it.id.isNotBlank() && it.conversationId.isNotBlank() && it.board.isNotBlank() }

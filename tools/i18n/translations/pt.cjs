@@ -262,7 +262,7 @@ module.exports = {
   battleship_enemy_water: "Águas inimigas: toca para disparar. Um acerto dá outro tiro.",
   battleship_own_fleet: "A tua frota",
   game_hangman: "Forca",
-  game_hangman_tagline: "Adivinha a palavra letra a letra",
+  game_hangman_tagline: "Adivinha a palavra",
   hangman_choose_word: "Escolhe uma palavra",
   hangman_word_hint: "A outra pessoa tem de a adivinhar. De 3 a 20 letras, sem insultos.",
   hangman_invite: "Convidar",

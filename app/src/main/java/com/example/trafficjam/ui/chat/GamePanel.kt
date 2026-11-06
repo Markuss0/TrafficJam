@@ -43,6 +43,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -102,10 +103,16 @@ private fun GameType.symbol(): String = when (this) {
 @Composable
 fun GamePickerSheet(otherUsername: String, onPick: (GameType) -> Unit, onDismiss: () -> Unit) {
     val colors = TrafficJamTheme.colors
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.panel) {
+    // All games have to be reachable: open fully and scroll on small screens.
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.panel
+    ) {
         Column(
             Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 20.dp)

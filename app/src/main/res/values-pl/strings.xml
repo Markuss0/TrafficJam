@@ -265,7 +265,7 @@
     <string name="battleship_enemy_water">Wody przeciwnika: dotknij, aby strzelić. Trafienie daje kolejny strzał.</string>
     <string name="battleship_own_fleet">Twoja flota</string>
     <string name="game_hangman">Wisielec</string>
-    <string name="game_hangman_tagline">Odgadnij słowo litera po literze</string>
+    <string name="game_hangman_tagline">Odgadnij słowo</string>
     <string name="hangman_choose_word">Wybierz słowo</string>
     <string name="hangman_word_hint">Druga osoba musi je odgadnąć. Od 3 do 20 liter, bez obelg.</string>
     <string name="hangman_invite">Zaproś</string>

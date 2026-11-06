@@ -263,7 +263,7 @@
     <string name="battleship_enemy_water">Eaux ennemies : touche pour tirer. Un tir réussi donne un autre tir.</string>
     <string name="battleship_own_fleet">Ta flotte</string>
     <string name="game_hangman">Le pendu</string>
-    <string name="game_hangman_tagline">Devine le mot lettre par lettre</string>
+    <string name="game_hangman_tagline">Devine le mot</string>
     <string name="hangman_choose_word">Choisis un mot</string>
     <string name="hangman_word_hint">L\'autre joueur doit le deviner. De 3 à 20 lettres, sans insultes.</string>
     <string name="hangman_invite">Inviter</string>

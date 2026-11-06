@@ -558,7 +558,7 @@ internal fun MainShell(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .statusBarsPadding()
-                        .padding(top = 52.dp, start = 12.dp, end = 12.dp)
+                        .padding(top = 62.dp, start = 12.dp, end = 12.dp)
                         .zIndex(2f)
                 )
             }

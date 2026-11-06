@@ -263,7 +263,7 @@
     <string name="battleship_enemy_water">Rakip suları: ateş etmek için dokun. İsabet bir atış daha kazandırır.</string>
     <string name="battleship_own_fleet">Filon</string>
     <string name="game_hangman">Adam asmaca</string>
-    <string name="game_hangman_tagline">Kelimeyi harf harf bul</string>
+    <string name="game_hangman_tagline">Kelimeyi bul</string>
     <string name="hangman_choose_word">Bir kelime seç</string>
     <string name="hangman_word_hint">Diğer oyuncu bunu bulmalı. 3 ila 20 harf, hakaret yok.</string>
     <string name="hangman_invite">Davet et</string>

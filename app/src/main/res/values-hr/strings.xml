@@ -264,7 +264,7 @@
     <string name="battleship_enemy_water">Neprijateljske vode: dodirni za pucanje. Pogodak donosi još jedan hitac.</string>
     <string name="battleship_own_fleet">Tvoja flota</string>
     <string name="game_hangman">Vješala</string>
-    <string name="game_hangman_tagline">Pogodi riječ slovo po slovo</string>
+    <string name="game_hangman_tagline">Pogodi riječ</string>
     <string name="hangman_choose_word">Odaberi riječ</string>
     <string name="hangman_word_hint">Drugi igrač je mora pogoditi. Od 3 do 20 slova, bez uvreda.</string>
     <string name="hangman_invite">Pozovi</string>

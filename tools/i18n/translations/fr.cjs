@@ -262,7 +262,7 @@ module.exports = {
   battleship_enemy_water: "Eaux ennemies : touche pour tirer. Un tir réussi donne un autre tir.",
   battleship_own_fleet: "Ta flotte",
   game_hangman: "Le pendu",
-  game_hangman_tagline: "Devine le mot lettre par lettre",
+  game_hangman_tagline: "Devine le mot",
   hangman_choose_word: "Choisis un mot",
   hangman_word_hint: "L'autre joueur doit le deviner. De 3 à 20 lettres, sans insultes.",
   hangman_invite: "Inviter",

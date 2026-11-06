@@ -265,7 +265,7 @@
     <string name="battleship_enemy_water">Sovražne vode: tapni za strel. Zadetek prinese še en strel.</string>
     <string name="battleship_own_fleet">Tvoja flota</string>
     <string name="game_hangman">Vislice</string>
-    <string name="game_hangman_tagline">Ugani besedo črko za črko</string>
+    <string name="game_hangman_tagline">Ugani besedo</string>
     <string name="hangman_choose_word">Izberi besedo</string>
     <string name="hangman_word_hint">Soigralec jo mora uganiti. Od 3 do 20 črk, brez žalitev.</string>
     <string name="hangman_invite">Povabi</string>
