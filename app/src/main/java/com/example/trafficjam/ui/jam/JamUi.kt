@@ -47,9 +47,9 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/** Invitation to the group of the jam the driver is in. While driving it only informs, answering can wait. */
+/** Invitation to the group of the jam the driver is in, answered with one tap. */
 @Composable
-fun JamInviteBanner(group: JamGroup, canAnswer: Boolean, onJoin: () -> Unit, onDecline: () -> Unit, modifier: Modifier = Modifier) {
+fun JamInviteBanner(group: JamGroup, onJoin: () -> Unit, onDecline: () -> Unit, modifier: Modifier = Modifier) {
     val colors = TrafficJamTheme.colors
     val where = rememberJamPlace(group)
     Surface(
@@ -64,17 +64,9 @@ fun JamInviteBanner(group: JamGroup, canAnswer: Boolean, onJoin: () -> Unit, onD
                 else stringResource(R.string.jam_invite_question, where),
                 style = MaterialTheme.typography.titleSmall
             )
-            if (canAnswer) {
-                Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                    TextButton(onClick = onDecline) { Text(stringResource(R.string.jam_invite_decline), color = colors.muted) }
-                    TextButton(onClick = onJoin) { Text(stringResource(R.string.jam_invite_join)) }
-                }
-            } else {
-                Text(
-                    stringResource(R.string.only_stopped_or_passenger),
-                    color = colors.muted,
-                    style = MaterialTheme.typography.bodySmall
-                )
+            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                TextButton(onClick = onDecline) { Text(stringResource(R.string.jam_invite_decline), color = colors.muted) }
+                TextButton(onClick = onJoin) { Text(stringResource(R.string.jam_invite_join)) }
             }
         }
     }

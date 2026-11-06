@@ -1,9 +1,7 @@
 package com.example.trafficjam.ui
 
-import androidx.compose.runtime.mutableLongStateOf
 import com.example.trafficjam.ui.jam.JamInviteBanner
 import com.example.trafficjam.service.push.MessageNotifications
-import com.example.trafficjam.service.location.ChatInputPolicy
 import com.example.trafficjam.service.radio.RadioModeration
 import androidx.compose.ui.res.stringResource
 import android.Manifest
@@ -130,15 +128,6 @@ internal fun MainShell(
     var jamReloadKey by remember { mutableIntStateOf(0) }
     // Hidden right away; the server answer only arrives with the next reload.
     var declinedJamIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    val lastDrivingAtMillis by DrivingModeController.lastDrivingAtMillis.collectAsState()
-    val passengerMode by DrivingModeController.passengerMode.collectAsState()
-    var inviteClockMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            inviteClockMillis = System.currentTimeMillis()
-            delay(2_000L)
-        }
-    }
     var openJamGroupId by rememberSaveable { mutableStateOf<String?>(null) }
     var trafficReports by remember { mutableStateOf<List<TrafficReport>>(emptyList()) }
     var pois by remember { mutableStateOf<List<com.example.trafficjam.model.poi.Poi>>(emptyList()) }
@@ -552,7 +541,6 @@ internal fun MainShell(
             jamGroups.firstOrNull { it.invited && !it.isMember && it.id !in declinedJamIds }?.let { group ->
                 JamInviteBanner(
                     group = group,
-                    canAnswer = ChatInputPolicy.canType(passengerMode, lastDrivingAtMillis, inviteClockMillis),
                     onJoin = { joinJam(group) },
                     onDecline = { declineJam(group) },
                     modifier = Modifier
