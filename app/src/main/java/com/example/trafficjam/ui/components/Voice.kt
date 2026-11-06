@@ -1,5 +1,10 @@
 package com.example.trafficjam.ui.components
 
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
 import com.example.trafficjam.R
 import androidx.compose.ui.res.stringResource
 import android.Manifest
@@ -82,6 +87,7 @@ fun HoldToTalkButton(
     var hint by remember { mutableStateOf<String?>(null) }
     val latestOnRecorded by rememberUpdatedState(onRecorded)
     val resources = context.resources
+    val haptics = LocalHapticFeedback.current
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         hint = resources.getString(if (granted) R.string.voice_permission_granted else R.string.voice_permission_denied)
     }
@@ -120,6 +126,8 @@ fun HoldToTalkButton(
                 return@detectTapGestures
             }
             recording = true
+            // Felt without looking: the recording has started.
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             tryAwaitRelease()
             if (recording) finish()
         })
@@ -144,6 +152,7 @@ fun HoldToTalkButton(
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )
+                if (recording) RecordingTimeBubble(elapsedMs)
             }
             hint?.let {
                 Text(it, color = colors.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
@@ -159,15 +168,29 @@ fun HoldToTalkButton(
                     .background(if (recording) colors.danger else colors.panel2)
                     .then(pressModifier)
             ) {
-                if (!recording && smallIconRes != null) {
-                    TjIcon(smallIconRes, colors.muted, size = 22.dp)
-                } else Text(
-                    if (recording) formatVoiceDuration(elapsedMs) else smallIcon,
-                    color = if (recording) Color.White else colors.text,
-                    fontFamily = if (recording) OverpassMono else null,
-                    fontSize = if (recording) 12.sp else 20.sp
-                )
+                if (smallIconRes != null) {
+                    TjIcon(smallIconRes, if (recording) Color.White else colors.muted, size = 22.dp)
+                } else Text(smallIcon, color = if (recording) Color.White else colors.text, fontSize = 20.sp)
+                if (recording) RecordingTimeBubble(elapsedMs)
             }
+        }
+    }
+}
+
+/** Recording time above the button: the finger on the button would hide it. */
+@Composable
+private fun RecordingTimeBubble(elapsedMs: Int) {
+    val colors = TrafficJamTheme.colors
+    val raiseBy = with(LocalDensity.current) { 110.dp.roundToPx() }
+    Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -raiseBy)) {
+        Surface(color = colors.danger, contentColor = Color.White, shape = RoundedCornerShape(16.dp), shadowElevation = 6.dp) {
+            Text(
+                "● ${formatVoiceDuration(elapsedMs)}",
+                fontFamily = OverpassMono,
+                fontWeight = FontWeight.Bold,
+                fontSize = 28.sp,
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
+            )
         }
     }
 }
