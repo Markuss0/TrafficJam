@@ -99,6 +99,8 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
     var loggedOutToken: String? = null
     var logoutError: Exception? = null
     override suspend fun register(request: RegisterRequest): AuthResponse = response
+    override suspend fun requestPasswordReset(email: String) = Unit
+    override suspend fun confirmPasswordReset(email: String, code: String, password: String) = Unit
     override suspend fun login(request: LoginRequest): AuthResponse = response
     override suspend fun getProfile(accessToken: String): ProfileResponse = ProfileResponse(response.user)
     override suspend fun updateProfile(accessToken: String, request: UpdateProfileRequest): ProfileResponse =

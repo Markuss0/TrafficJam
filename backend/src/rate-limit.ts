@@ -67,8 +67,10 @@ export class AuthRateLimiter {
   private readonly registrations: FixedWindowLimiter;
   private readonly loginRequests: FixedWindowLimiter;
   private readonly loginFailures: FixedWindowLimiter;
+  private readonly passwordResets: FixedWindowLimiter;
 
   constructor(now: () => number = Date.now) {
+    this.passwordResets = new FixedWindowLimiter(5, HOUR, 10_000, now);
     this.registrations = new FixedWindowLimiter(10, HOUR, 10_000, now);
     this.loginRequests = new FixedWindowLimiter(30, 15 * MINUTE, 10_000, now);
     this.loginFailures = new FixedWindowLimiter(10, 15 * MINUTE, 10_000, now);
@@ -81,6 +83,12 @@ export class AuthRateLimiter {
   checkLogin(ip: string, email: string): void {
     throwIfLimited(this.loginRequests.consume(ip));
     throwIfLimited(this.loginFailures.retryAfter(emailKey(email)));
+  }
+
+  /** Limits per sender and per address, so nobody can flood an inbox or guess codes. */
+  checkPasswordReset(ip: string, email: string): void {
+    throwIfLimited(this.passwordResets.consume(ip));
+    throwIfLimited(this.passwordResets.consume(emailKey(email)));
   }
 
   recordLoginFailure(email: string): void {

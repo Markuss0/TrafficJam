@@ -49,6 +49,8 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 interface AuthRemoteDataSource {
+    suspend fun requestPasswordReset(email: String)
+    suspend fun confirmPasswordReset(email: String, code: String, password: String)
     suspend fun register(request: RegisterRequest): AuthResponse
     suspend fun login(request: LoginRequest): AuthResponse
     suspend fun getProfile(accessToken: String): ProfileResponse
@@ -153,6 +155,14 @@ class AuthApiClient private constructor(
     private val api: TrafficJamApi
 ) : AuthRemoteDataSource {
     override suspend fun register(request: RegisterRequest): AuthResponse = api.register(request)
+
+    override suspend fun requestPasswordReset(email: String) {
+        api.requestPasswordReset(com.example.trafficjam.model.auth.PasswordResetRequest(email)).let { if (!it.isSuccessful) throw retrofit2.HttpException(it) }
+    }
+
+    override suspend fun confirmPasswordReset(email: String, code: String, password: String) {
+        api.confirmPasswordReset(com.example.trafficjam.model.auth.PasswordResetConfirmRequest(email, code, password)).let { if (!it.isSuccessful) throw retrofit2.HttpException(it) }
+    }
 
     override suspend fun login(request: LoginRequest): AuthResponse = api.login(request)
 

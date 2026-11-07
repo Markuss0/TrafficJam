@@ -8,6 +8,10 @@ data class RegisterRequest(
     val ageConfirmed: Boolean = false
 )
 
+data class PasswordResetRequest(val email: String)
+
+data class PasswordResetConfirmRequest(val email: String, val code: String, val password: String)
+
 data class LoginRequest(
     val email: String,
     val password: String

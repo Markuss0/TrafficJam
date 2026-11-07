@@ -1,4 +1,6 @@
 import { createApp } from "./app.js";
+import { PasswordResetService } from "./auth/password-reset.js";
+import { ConsoleMailer } from "./mail/mailer.js";
 import { RouteAlertJob, RouteService } from "./routes/service.js";
 import { RetentionJob } from "./db/retention-job.js";
 import { JamLanesJob, JamLanesService } from "./jams/lanes.js";
@@ -53,6 +55,7 @@ const server = createApp({
   pois: poiService,
   roadNames: new RoadNameService(pool, authService),
   testData: new TestDataService(pool, authService, moderationService.adminEmailList, voiceStore, reportPhotoStore),
+  passwordReset: new PasswordResetService(pool, new ConsoleMailer()),
   auth: authService, chat: chatService, games: gameService, jams: jamService, routes: routeService, reports: trafficReportService,
   privacy: privacyService
 });

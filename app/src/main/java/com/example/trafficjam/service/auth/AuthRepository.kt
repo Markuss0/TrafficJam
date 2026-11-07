@@ -43,6 +43,11 @@ class AuthRepository(
         return response
     }
 
+    suspend fun requestPasswordReset(email: String) = remote.requestPasswordReset(email)
+
+    suspend fun confirmPasswordReset(email: String, code: String, password: String) =
+        remote.confirmPasswordReset(email, code, password)
+
     suspend fun login(request: LoginRequest): AuthResponse {
         val response = remote.login(request)
         saveSession(response)

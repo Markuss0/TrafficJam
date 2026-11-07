@@ -70,6 +70,23 @@ fun AuthScreen(
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val resources = LocalContext.current.resources
+    var showPasswordReset by rememberSaveable { mutableStateOf(false) }
+    var passwordWasReset by rememberSaveable { mutableStateOf(false) }
+
+    if (showPasswordReset) {
+        PasswordResetScreen(
+            authRepository = authRepository,
+            initialEmail = email,
+            onDone = {
+                showPasswordReset = false
+                passwordWasReset = true
+                password = ""
+            },
+            onBack = { showPasswordReset = false },
+            modifier = modifier
+        )
+        return
+    }
 
     Column(
         modifier = modifier
@@ -85,7 +102,7 @@ fun AuthScreen(
             modifier = Modifier.padding(top = 12.dp, bottom = 24.dp)
         )
 
-        noticeMessage?.let { message ->
+        (if (passwordWasReset) stringResource(R.string.auth_reset_done) else noticeMessage)?.let { message ->
             Text(
                 text = message,
                 color = MaterialTheme.colorScheme.primary,
@@ -241,6 +258,13 @@ fun AuthScreen(
             }
         }
 
+        if (mode == AuthMode.LOGIN) {
+            TextButton(
+                enabled = !isLoading,
+                onClick = { showPasswordReset = true },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(stringResource(R.string.auth_forgot_password)) }
+        }
         Spacer(Modifier.height(16.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),

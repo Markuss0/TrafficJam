@@ -6,6 +6,45 @@ module.exports = {
   auth_error_age: {
     de: "Traffic Jam ist ab 16 Jahren. Bitte bestätige dein Alter.", en: "Traffic Jam is for ages 16 and up. Please confirm your age.", it: "Traffic Jam è dai 16 anni in su. Conferma la tua età.", hu: "A Traffic Jam 16 éves kortól használható. Erősítsd meg az életkorod.", sl: "Traffic Jam je od 16. leta naprej. Potrdi svojo starost.", hr: "Traffic Jam je od 16 godina. Potvrdi svoju dob.", cs: "Traffic Jam je od 16 let. Potvrď prosím svůj věk.", pl: "Traffic Jam jest od 16 lat. Potwierdź swój wiek.", tr: "Traffic Jam 16 yaş ve üzeri içindir. Lütfen yaşını onayla."
   },
+  auth_forgot_password: {
+    de: "Passwort vergessen?", en: "Forgot password?", it: "Password dimenticata?", hu: "Elfelejtetted a jelszavad?", sl: "Si pozabil geslo?", hr: "Zaboravljena lozinka?", cs: "Zapomenuté heslo?", pl: "Nie pamiętasz hasła?", tr: "Şifreni mi unuttun?"
+  },
+  auth_reset_title: {
+    de: "Passwort zurücksetzen", en: "Reset password", it: "Reimposta password", hu: "Jelszó visszaállítása", sl: "Ponastavi geslo", hr: "Ponovno postavi lozinku", cs: "Obnovit heslo", pl: "Zresetuj hasło", tr: "Şifreyi sıfırla"
+  },
+  auth_reset_hint: {
+    de: "Wir schicken dir einen 6-stelligen Code per E-Mail.", en: "We will send you a 6-digit code by e-mail.", it: "Ti invieremo un codice di 6 cifre via e-mail.", hu: "E-mailben küldünk egy 6 jegyű kódot.", sl: "Po e-pošti ti pošljemo 6-mestno kodo.", hr: "Poslat ćemo ti 6-znamenkasti kod e-poštom.", cs: "Pošleme ti e-mailem 6místný kód.", pl: "Wyślemy ci e-mailem 6-cyfrowy kod.", tr: "Sana e-posta ile 6 haneli bir kod göndereceğiz."
+  },
+  auth_reset_send: {
+    de: "Code senden", en: "Send code", it: "Invia codice", hu: "Kód küldése", sl: "Pošlji kodo", hr: "Pošalji kod", cs: "Odeslat kód", pl: "Wyślij kod", tr: "Kodu gönder"
+  },
+  auth_reset_sent: {
+    de: "Falls es ein Konto mit dieser Adresse gibt, ist der Code unterwegs. Er gilt 15 Minuten.", en: "If an account with this address exists, the code is on its way. It is valid for 15 minutes.", it: "Se esiste un account con questo indirizzo, il codice è in arrivo. Vale 15 minuti.", hu: "Ha van fiók ezzel a címmel, a kód úton van. 15 percig érvényes.", sl: "Če račun s tem naslovom obstaja, je koda na poti. Velja 15 minut.", hr: "Ako postoji račun s ovom adresom, kod je na putu. Vrijedi 15 minuta.", cs: "Pokud účet s touto adresou existuje, kód je na cestě. Platí 15 minut.", pl: "Jeśli istnieje konto z tym adresem, kod jest w drodze. Ważny 15 minut.", tr: "Bu adresle bir hesap varsa kod yolda. 15 dakika geçerlidir."
+  },
+  auth_reset_code: {
+    de: "Code aus der E-Mail", en: "Code from the e-mail", it: "Codice dall’e-mail", hu: "Kód az e-mailből", sl: "Koda iz e-pošte", hr: "Kod iz e-pošte", cs: "Kód z e-mailu", pl: "Kod z e-maila", tr: "E-postadaki kod"
+  },
+  auth_reset_new_password: {
+    de: "Neues Passwort", en: "New password", it: "Nuova password", hu: "Új jelszó", sl: "Novo geslo", hr: "Nova lozinka", cs: "Nové heslo", pl: "Nowe hasło", tr: "Yeni şifre"
+  },
+  auth_reset_save: {
+    de: "Passwort speichern", en: "Save password", it: "Salva password", hu: "Jelszó mentése", sl: "Shrani geslo", hr: "Spremi lozinku", cs: "Uložit heslo", pl: "Zapisz hasło", tr: "Şifreyi kaydet"
+  },
+  auth_reset_again: {
+    de: "Code noch einmal senden", en: "Send the code again", it: "Invia di nuovo il codice", hu: "Kód újraküldése", sl: "Znova pošlji kodo", hr: "Ponovno pošalji kod", cs: "Odeslat kód znovu", pl: "Wyślij kod ponownie", tr: "Kodu yeniden gönder"
+  },
+  auth_reset_back: {
+    de: "Zurück zur Anmeldung", en: "Back to login", it: "Torna all’accesso", hu: "Vissza a bejelentkezéshez", sl: "Nazaj na prijavo", hr: "Natrag na prijavu", cs: "Zpět na přihlášení", pl: "Powrót do logowania", tr: "Girişe dön"
+  },
+  auth_reset_invalid: {
+    de: "Der Code stimmt nicht oder ist abgelaufen.", en: "The code is wrong or has expired.", it: "Il codice è errato o scaduto.", hu: "A kód hibás vagy lejárt.", sl: "Koda je napačna ali je potekla.", hr: "Kod nije točan ili je istekao.", cs: "Kód je nesprávný nebo vypršel.", pl: "Kod jest błędny lub wygasł.", tr: "Kod yanlış veya süresi dolmuş."
+  },
+  auth_reset_failed: {
+    de: "Das hat gerade nicht geklappt. Bitte versuche es noch einmal.", en: "That did not work. Please try again.", it: "Non ha funzionato. Riprova.", hu: "Nem sikerült. Próbáld újra.", sl: "Ni uspelo. Poskusi znova.", hr: "Nije uspjelo. Pokušaj ponovno.", cs: "Nepodařilo se. Zkus to znovu.", pl: "Nie udało się. Spróbuj ponownie.", tr: "Olmadı. Lütfen tekrar dene."
+  },
+  auth_reset_done: {
+    de: "Passwort geändert. Du kannst dich jetzt anmelden.", en: "Password changed. You can log in now.", it: "Password cambiata. Ora puoi accedere.", hu: "Jelszó módosítva. Most bejelentkezhetsz.", sl: "Geslo spremenjeno. Zdaj se lahko prijaviš.", hr: "Lozinka promijenjena. Sada se možeš prijaviti.", cs: "Heslo změněno. Teď se můžeš přihlásit.", pl: "Hasło zmienione. Możesz się teraz zalogować.", tr: "Şifre değişti. Artık giriş yapabilirsin."
+  },
   common_retry: {
     de: "Erneut versuchen", en: "Try again", it: "Riprova", hu: "Újra", sl: "Poskusi znova", hr: "Pokušaj ponovno",
     cs: "Zkusit znovu", pl: "Spróbuj ponownie", tr: "Tekrar dene"

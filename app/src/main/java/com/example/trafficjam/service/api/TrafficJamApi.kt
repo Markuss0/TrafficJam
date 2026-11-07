@@ -51,6 +51,12 @@ internal interface TrafficJamApi {
     @POST("auth/register")
     suspend fun register(@Body request: RegisterRequest): AuthResponse
 
+    @POST("auth/password-reset")
+    suspend fun requestPasswordReset(@Body request: com.example.trafficjam.model.auth.PasswordResetRequest): retrofit2.Response<okhttp3.ResponseBody>
+
+    @POST("auth/password-reset/confirm")
+    suspend fun confirmPasswordReset(@Body request: com.example.trafficjam.model.auth.PasswordResetConfirmRequest): retrofit2.Response<okhttp3.ResponseBody>
+
     @POST("auth/login")
     suspend fun login(@Body request: LoginRequest): AuthResponse
 

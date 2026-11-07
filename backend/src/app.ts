@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { InvalidResetCodeError, type PasswordResetOperations } from "./auth/password-reset.js";
 import { isValidTimeZone, type RouteInput, type RouteService, TooManyRoutesError } from "./routes/service.js";
 import type { TestDataService } from "./admin/test-data.js";
 import type { PoiService } from "./pois/service.js";
@@ -83,6 +84,7 @@ const REPORT_REASONS =new Set(["spam", "harassment", "inappropriate", "other"]);
 
 export interface AppDependencies {
   auth?: AuthOperations;
+  passwordReset?: PasswordResetOperations;
   chat?: ChatOperations;
   games?: GameOperations;
   jams?: JamOperations;
@@ -151,6 +153,8 @@ export function createApp(dependencies: AppDependencies = {}): Server {
         sendJson(response, 400, { error: error.message, code: "invalid_word" });
       } else if (error instanceof InvalidMoveError) {
         sendJson(response, 400, { error: "This move is not allowed" });
+      } else if (error instanceof InvalidResetCodeError) {
+        sendJson(response, 400, { error: "Invalid code", code: "invalid_reset_code" });
       } else if (error instanceof TooManyRoutesError) {
         sendJson(response, 409, { error: error.message, code: "too_many_routes" });
       } else if (error instanceof JamSlfStateError) {
@@ -206,6 +210,28 @@ async function routeRequest(
     const input = validateRegisterInput(await readJsonBody(request));
     dependencies.rateLimiter?.checkRegistration(clientIdentifier(request));
     sendJson(response, 201, await requireAuthService(dependencies).register(input), true);
+    return;
+  }
+
+  if (request.method === "POST" && request.url === "/auth/password-reset") {
+    if (!dependencies.passwordReset) throw new RequestError(503, "Password reset is not available");
+    const email = requireEmail(requireObject(await readJsonBody(request)).email);
+    dependencies.rateLimiter?.checkPasswordReset(clientIdentifier(request), email);
+    await dependencies.passwordReset.requestReset(email);
+    sendJson(response, 202, { accepted: true }, true);
+    return;
+  }
+
+  if (request.method === "POST" && request.url === "/auth/password-reset/confirm") {
+    if (!dependencies.passwordReset) throw new RequestError(503, "Password reset is not available");
+    const body = requireObject(await readJsonBody(request));
+    const email = requireEmail(body.email);
+    const code = requireString(body.code, "code");
+    const password = requirePassword(body.password);
+    dependencies.rateLimiter?.checkLogin(clientIdentifier(request), email);
+    await dependencies.passwordReset.confirmReset(email, code, password);
+    response.writeHead(204, { "cache-control": "no-store" });
+    response.end();
     return;
   }
 
