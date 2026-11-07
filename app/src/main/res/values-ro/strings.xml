@@ -439,6 +439,8 @@
     <string name="voice_hold_to_talk">🎤 Ține apăsat pentru a vorbi</string>
     <string name="voice_permission_granted">Acum ține apăsat și vorbește.</string>
     <string name="voice_permission_denied">Mesajele vocale au nevoie de acces la microfon.</string>
+    <string name="voice_swipe_to_cancel">Glisează la stânga pentru a anula</string>
+    <string name="voice_cancelled">Înregistrare anulată.</string>
     <string name="voice_too_short">Prea scurt – ține apăsat mai mult.</string>
     <string name="voice_record_failed">Înregistrarea nu a putut porni.</string>
     <string name="voice_recording">● Înregistrare %1$s – eliberează pentru a trimite</string>

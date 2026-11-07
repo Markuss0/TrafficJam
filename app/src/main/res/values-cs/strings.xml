@@ -440,6 +440,8 @@
     <string name="voice_hold_to_talk">🎤 Drž pro mluvení</string>
     <string name="voice_permission_granted">Teď drž a mluv.</string>
     <string name="voice_permission_denied">Bez povolení mikrofonu hlasové zprávy nefungují.</string>
+    <string name="voice_swipe_to_cancel">Pro zrušení přejeď doleva</string>
+    <string name="voice_cancelled">Nahrávání zrušeno.</string>
     <string name="voice_too_short">Příliš krátké – drž déle.</string>
     <string name="voice_record_failed">Nahrávání se nepodařilo spustit.</string>
     <string name="voice_recording">● Nahrávání %1$s – pusť pro odeslání</string>

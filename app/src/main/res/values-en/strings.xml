@@ -438,6 +438,8 @@
     <string name="voice_hold_to_talk">🎤 Hold to talk</string>
     <string name="voice_permission_granted">Now hold and speak.</string>
     <string name="voice_permission_denied">Voice messages need microphone permission.</string>
+    <string name="voice_swipe_to_cancel">Swipe left to cancel</string>
+    <string name="voice_cancelled">Recording cancelled.</string>
     <string name="voice_too_short">Too short – hold longer.</string>
     <string name="voice_record_failed">Recording could not be started.</string>
     <string name="voice_recording">● Recording %1$s – release to send</string>

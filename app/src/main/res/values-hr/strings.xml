@@ -439,6 +439,8 @@
     <string name="voice_hold_to_talk">🎤 Drži za govor</string>
     <string name="voice_permission_granted">Sada drži i govori.</string>
     <string name="voice_permission_denied">Bez dopuštenja za mikrofon glasovne poruke ne rade.</string>
+    <string name="voice_swipe_to_cancel">Povuci ulijevo za odustajanje</string>
+    <string name="voice_cancelled">Snimanje otkazano.</string>
     <string name="voice_too_short">Prekratko – drži dulje.</string>
     <string name="voice_record_failed">Snimanje nije bilo moguće pokrenuti.</string>
     <string name="voice_recording">● Snimanje %1$s – pusti za slanje</string>

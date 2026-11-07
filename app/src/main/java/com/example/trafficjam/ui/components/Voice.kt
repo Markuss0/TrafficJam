@@ -1,5 +1,7 @@
 package com.example.trafficjam.ui.components
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.window.Popup
@@ -13,7 +15,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,9 +63,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 
+private val CANCEL_SWIPE_DISTANCE = 96.dp
+private const val HINT_VISIBLE_MILLIS = 2_500L
+
 /**
- * Hold to record, release to send. Asks for the microphone permission on the first press and
- * stops automatically after 60 seconds.
+ * Hold to record, release to send, swipe left to throw it away. Asks for the microphone permission
+ * on the first press and stops automatically after 60 seconds.
  */
 @Composable
 fun HoldToTalkButton(
@@ -113,24 +117,41 @@ fun HoldToTalkButton(
 
     val pressModifier = Modifier.pointerInput(enabled) {
         if (!enabled) return@pointerInput
-        detectTapGestures(onPress = {
+        val cancelDistance = CANCEL_SWIPE_DISTANCE.toPx()
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            down.consume()
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) !=
                 PackageManager.PERMISSION_GRANTED
             ) {
                 permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                return@detectTapGestures
+                return@awaitEachGesture
             }
             hint = null
             if (!recorder.start(maxDurationMs)) {
                 hint = resources.getString(R.string.voice_record_failed)
-                return@detectTapGestures
+                return@awaitEachGesture
             }
             recording = true
             // Felt without looking: the recording has started.
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            tryAwaitRelease()
-            if (recording) finish()
-        })
+            var cancelled = false
+            while (true) {
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) break
+                change.consume()
+                if (down.position.x - change.position.x > cancelDistance) {
+                    cancelled = true
+                    break
+                }
+            }
+            if (cancelled && recording) {
+                recording = false
+                recorder.cancel()
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                hint = resources.getString(R.string.voice_cancelled)
+            } else if (recording) finish()
+        }
     }
 
     val color = if (recording) colors.danger else idleColor ?: colors.warning
@@ -172,6 +193,19 @@ fun HoldToTalkButton(
                     TjIcon(smallIconRes, if (recording) Color.White else colors.muted, size = 22.dp)
                 } else Text(smallIcon, color = if (recording) Color.White else colors.text, fontSize = 20.sp)
                 if (recording) RecordingTimeBubble(elapsedMs)
+                // No room for text next to the small button: a short note above it.
+                hint?.let { text ->
+                    LaunchedEffect(text) {
+                        delay(HINT_VISIBLE_MILLIS)
+                        hint = null
+                    }
+                    val raiseBy = with(LocalDensity.current) { 64.dp.roundToPx() }
+                    Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -raiseBy)) {
+                        Surface(color = colors.text, contentColor = colors.panel, shape = RoundedCornerShape(12.dp), shadowElevation = 4.dp) {
+                            Text(text, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                        }
+                    }
+                }
             }
         }
     }
@@ -184,13 +218,15 @@ private fun RecordingTimeBubble(elapsedMs: Int) {
     val raiseBy = with(LocalDensity.current) { 110.dp.roundToPx() }
     Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -raiseBy)) {
         Surface(color = colors.danger, contentColor = Color.White, shape = RoundedCornerShape(16.dp), shadowElevation = 6.dp) {
-            Text(
-                "● ${formatVoiceDuration(elapsedMs)}",
-                fontFamily = OverpassMono,
-                fontWeight = FontWeight.Bold,
-                fontSize = 28.sp,
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
+                Text(
+                    "● ${formatVoiceDuration(elapsedMs)}",
+                    fontFamily = OverpassMono,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 28.sp
+                )
+                Text(stringResource(R.string.voice_swipe_to_cancel), style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }

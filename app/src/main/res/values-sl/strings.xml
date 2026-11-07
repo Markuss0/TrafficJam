@@ -440,6 +440,8 @@
     <string name="voice_hold_to_talk">🎤 Drži za govor</string>
     <string name="voice_permission_granted">Zdaj drži in govori.</string>
     <string name="voice_permission_denied">Brez dovoljenja za mikrofon glasovna sporočila ne delujejo.</string>
+    <string name="voice_swipe_to_cancel">Povleci levo za preklic</string>
+    <string name="voice_cancelled">Snemanje preklicano.</string>
     <string name="voice_too_short">Prekratko – drži dlje.</string>
     <string name="voice_record_failed">Snemanja ni bilo mogoče začeti.</string>
     <string name="voice_recording">● Snemanje %1$s – spusti za pošiljanje</string>

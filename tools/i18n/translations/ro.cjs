@@ -438,6 +438,8 @@ module.exports = {
   voice_hold_to_talk: "🎤 Ține apăsat pentru a vorbi",
   voice_permission_granted: "Acum ține apăsat și vorbește.",
   voice_permission_denied: "Mesajele vocale au nevoie de acces la microfon.",
+  voice_swipe_to_cancel: "Glisează la stânga pentru a anula",
+  voice_cancelled: "Înregistrare anulată.",
   voice_too_short: "Prea scurt – ține apăsat mai mult.",
   voice_record_failed: "Înregistrarea nu a putut porni.",
   voice_recording: "● Înregistrare %1$s – eliberează pentru a trimite",

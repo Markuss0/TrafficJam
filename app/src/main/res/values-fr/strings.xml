@@ -438,6 +438,8 @@
     <string name="voice_hold_to_talk">🎤 Maintiens pour parler</string>
     <string name="voice_permission_granted">Maintenant, maintiens et parle.</string>
     <string name="voice_permission_denied">Les messages vocaux nécessitent l\'accès au micro.</string>
+    <string name="voice_swipe_to_cancel">Glisse à gauche pour annuler</string>
+    <string name="voice_cancelled">Enregistrement annulé.</string>
     <string name="voice_too_short">Trop court – maintiens plus longtemps.</string>
     <string name="voice_record_failed">L\'enregistrement n\'a pas pu démarrer.</string>
     <string name="voice_recording">● Enregistrement %1$s – relâche pour envoyer</string>

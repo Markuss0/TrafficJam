@@ -437,6 +437,8 @@ module.exports = {
   voice_hold_to_talk: "🎤 Mantém premido para falar",
   voice_permission_granted: "Agora mantém premido e fala.",
   voice_permission_denied: "As mensagens de voz precisam de acesso ao microfone.",
+  voice_swipe_to_cancel: "Desliza para a esquerda para cancelar",
+  voice_cancelled: "Gravação cancelada.",
   voice_too_short: "Demasiado curto – mantém premido mais tempo.",
   voice_record_failed: "Não foi possível iniciar a gravação.",
   voice_recording: "● A gravar %1$s – solta para enviar",

@@ -440,6 +440,8 @@
     <string name="voice_hold_to_talk">🎤 Przytrzymaj, aby mówić</string>
     <string name="voice_permission_granted">Teraz przytrzymaj i mów.</string>
     <string name="voice_permission_denied">Bez zgody na mikrofon wiadomości głosowe nie działają.</string>
+    <string name="voice_swipe_to_cancel">Przesuń w lewo, aby anulować</string>
+    <string name="voice_cancelled">Nagrywanie anulowane.</string>
     <string name="voice_too_short">Za krótko – przytrzymaj dłużej.</string>
     <string name="voice_record_failed">Nie udało się rozpocząć nagrywania.</string>
     <string name="voice_recording">● Nagrywanie %1$s – puść, aby wysłać</string>
