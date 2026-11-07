@@ -61,6 +61,9 @@ export class TrafficJamSocketServer {
       events.onJamInvited((event) => {
         this.io.to(userRoom(event.userId)).emit("jam:invited", { groupId: event.groupId, groupName: event.groupName });
       }),
+      events.onRouteJam((event) => {
+        this.io.to(userRoom(event.userId)).emit("route:jam", { routeName: event.routeName, groupId: event.groupId });
+      }),
       events.onRadioTransmission(({ recipientUserIds, transmission }) => {
         const { audio, ...meta } = transmission;
         this.io.to(recipientUserIds.map(userRoom)).emit("radio:transmission", { ...meta, audio: audio.toString("base64") });

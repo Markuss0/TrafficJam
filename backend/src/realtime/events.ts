@@ -57,6 +57,14 @@ export interface JamInvitedEvent {
   placeName: string | null;
 }
 
+export interface RouteJamEvent {
+  userId: string;
+  routeName: string;
+  groupId: string;
+  road: string | null;
+  placeName: string | null;
+}
+
 export interface TrafficReportChangedEvent {
   /** Drivers near the report; they reload their reports. */
   recipientUserIds: string[];
@@ -140,6 +148,16 @@ export class RealtimeEventBus {
   onJamInvited(listener: (event: JamInvitedEvent) => void): () => void {
     this.emitter.on("jam-invited", listener);
     return () => this.emitter.off("jam-invited", listener);
+  }
+
+  /** A jam on a route the driver saved under "Meine Strecken". */
+  publishRouteJam(event: RouteJamEvent): void {
+    this.emitter.emit("route-jam", event);
+  }
+
+  onRouteJam(listener: (event: RouteJamEvent) => void): () => void {
+    this.emitter.on("route-jam", listener);
+    return () => this.emitter.off("route-jam", listener);
   }
 
   /** Live only: the audio goes straight to the listeners and is not stored anywhere. */

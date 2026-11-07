@@ -210,6 +210,18 @@ internal interface TrafficJamApi {
         @Path("user") user: String
     ): com.example.trafficjam.model.report.DriverStats
 
+    @GET("me/routes")
+    suspend fun getRoutes(@Header("Authorization") authorization: String): com.example.trafficjam.model.route.RoutesResponse
+
+    @POST("me/routes")
+    suspend fun createRoute(
+        @Header("Authorization") authorization: String,
+        @Body request: com.example.trafficjam.model.route.RouteInput
+    ): com.example.trafficjam.model.route.RoutesResponse
+
+    @retrofit2.http.DELETE("me/routes/{id}")
+    suspend fun deleteRoute(@Header("Authorization") authorization: String, @Path("id") routeId: String)
+
     @GET("jam-groups/{id}/bets")
     suspend fun getJamBets(
         @Header("Authorization") authorization: String,

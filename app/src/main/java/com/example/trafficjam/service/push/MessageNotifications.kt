@@ -32,7 +32,18 @@ object MessageNotifications {
         when (payload) {
             is PushPayload.Message -> showMessage(context, payload)
             is PushPayload.Notice ->
-                if (payload.type == "jam_invited") showJamInvite(context, payload) else showNotice(context, payload)
+                when (payload.type) {
+                    "jam_invited" -> showJamInvite(context, payload)
+                    "route_jam" -> showNotice(
+                        context,
+                        payload.copy(
+                            title = context.getString(R.string.route_jam_title),
+                            body = payload.data["routeName"].orEmpty() +
+                                (jamWhere(context, payload)?.let { " · $it" } ?: "")
+                        )
+                    )
+                    else -> showNotice(context, payload)
+                }
         }
     }
 
@@ -120,17 +131,22 @@ object MessageNotifications {
             .build()
     }
 
-    /** Stau-Gruppe invitation in the app language, with "Beitreten" and "Nein danke". */
-    private fun showJamInvite(context: Context, notice: PushPayload.Notice) {
-        val groupId = notice.data["groupId"]?.takeIf { it.isNotBlank() } ?: return
+    /** "auf A2 bei Graz" from a push about a jam, null while the server knows neither. */
+    private fun jamWhere(context: Context, notice: PushPayload.Notice): String? {
         val road = notice.data["road"]?.takeIf { it.isNotBlank() }
         val place = notice.data["placeName"]?.takeIf { it.isNotBlank() }
-        val where = when {
+        return when {
             road != null && place != null -> context.getString(R.string.jam_place_road_place, road, place)
             road != null -> context.getString(R.string.jam_place_road, road)
             place != null -> context.getString(R.string.jam_place_place, place)
             else -> null
         }
+    }
+
+    /** Stau-Gruppe invitation in the app language, with "Beitreten" and "Nein danke". */
+    private fun showJamInvite(context: Context, notice: PushPayload.Notice) {
+        val groupId = notice.data["groupId"]?.takeIf { it.isNotBlank() } ?: return
+        val where = jamWhere(context, notice)
         val key = ConversationKey(ConversationKind.JAM, groupId)
         val open = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP

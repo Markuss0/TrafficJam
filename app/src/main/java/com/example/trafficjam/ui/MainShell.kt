@@ -283,6 +283,11 @@ internal fun MainShell(
     LaunchedEffect(realtimeClient, loggedInProfile.id) {
         realtimeClient.jamInvited.collect { jamReloadKey++ }
     }
+    LaunchedEffect(realtimeClient, loggedInProfile.id) {
+        realtimeClient.routeJams.collect { notice ->
+            snackbarHostState.showSnackbar(resources.getString(R.string.route_jam_notice, notice.routeName))
+        }
+    }
 
     LaunchedEffect(loggedInProfile.id, reportReloadKey) {
         // Socket hints reload right away; polling catches reports that came into the radius by driving.

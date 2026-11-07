@@ -102,6 +102,9 @@ interface AuthRemoteDataSource {
     ): com.example.trafficjam.model.radio.RadioSendResult
     suspend fun getVoiceAudio(accessToken: String, messageId: String): ByteArray
     suspend fun getDriverStats(accessToken: String, userId: String?): com.example.trafficjam.model.report.DriverStats
+    suspend fun getRoutes(accessToken: String): List<com.example.trafficjam.model.route.SavedRoute>
+    suspend fun createRoute(accessToken: String, route: com.example.trafficjam.model.route.RouteInput): List<com.example.trafficjam.model.route.SavedRoute>
+    suspend fun deleteRoute(accessToken: String, routeId: String)
     suspend fun getJamBets(accessToken: String, groupId: String): com.example.trafficjam.model.jam.JamBets
     suspend fun placeJamBet(accessToken: String, groupId: String, minutes: Int): com.example.trafficjam.model.jam.JamBets
     suspend fun getSlfRound(accessToken: String, groupId: String): com.example.trafficjam.model.jam.SlfRound?
@@ -339,6 +342,15 @@ class AuthApiClient private constructor(
 
     override suspend fun getDriverStats(accessToken: String, userId: String?) =
         api.getDriverStats(authorizationHeader(accessToken), userId ?: "me")
+
+    override suspend fun getRoutes(accessToken: String) = api.getRoutes(authorizationHeader(accessToken)).routes
+
+    override suspend fun createRoute(accessToken: String, route: com.example.trafficjam.model.route.RouteInput) =
+        api.createRoute(authorizationHeader(accessToken), route).routes
+
+    override suspend fun deleteRoute(accessToken: String, routeId: String) {
+        api.deleteRoute(authorizationHeader(accessToken), routeId)
+    }
 
     override suspend fun getJamBets(accessToken: String, groupId: String) =
         api.getJamBets(authorizationHeader(accessToken), groupId)

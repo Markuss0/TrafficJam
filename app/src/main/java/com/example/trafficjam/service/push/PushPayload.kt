@@ -64,6 +64,7 @@ sealed interface PushPayload {
             "message_request_accepted" -> "Anfrage angenommen"
             "game_invite" -> "Spieleinladung"
             "jam_invited" -> "Stau erkannt"
+            "route_jam" -> "Stau auf deiner Strecke"
             "traffic_report" -> "⚠️ Verkehrsmeldung in deiner Nähe"
             else -> "Neue Nachrichtenanfrage"
         }

@@ -114,6 +114,13 @@ class AuthRepository(
     suspend fun getDriverStats(userId: String? = null) =
         withStoredToken { token -> remote.getDriverStats(token, userId) }
 
+    suspend fun getRoutes() = withStoredToken { token -> remote.getRoutes(token) }
+
+    suspend fun createRoute(route: com.example.trafficjam.model.route.RouteInput) =
+        withStoredToken { token -> remote.createRoute(token, route) }
+
+    suspend fun deleteRoute(routeId: String) = withStoredToken { token -> remote.deleteRoute(token, routeId) }
+
     suspend fun getJamBets(groupId: String) =
         withStoredToken { token -> remote.getJamBets(token, groupId) }
 

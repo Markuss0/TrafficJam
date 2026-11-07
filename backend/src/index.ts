@@ -1,4 +1,5 @@
 import { createApp } from "./app.js";
+import { RouteAlertJob, RouteService } from "./routes/service.js";
 import { RetentionJob } from "./db/retention-job.js";
 import { JamLanesJob, JamLanesService } from "./jams/lanes.js";
 import { TestDataService } from "./admin/test-data.js";
@@ -33,6 +34,7 @@ const voiceStore = new VoiceStore();
 const chatService = new ChatService(pool, authService, realtimeEvents, voiceStore);
 const gameService = new GameService(pool, authService, realtimeEvents);
 const jamService = new JamService(pool, authService, realtimeEvents, voiceStore);
+const routeService = new RouteService(pool, authService, realtimeEvents);
 const reportPhotoStore = new ReportPhotoStore();
 const trafficReportService = new TrafficReportService(pool, authService, realtimeEvents, reportPhotoStore);
 console.log(trafficReportService.voiceUsesAi
@@ -51,7 +53,7 @@ const server = createApp({
   pois: poiService,
   roadNames: new RoadNameService(pool, authService),
   testData: new TestDataService(pool, authService, moderationService.adminEmailList, voiceStore, reportPhotoStore),
-  auth: authService, chat: chatService, games: gameService, jams: jamService, reports: trafficReportService,
+  auth: authService, chat: chatService, games: gameService, jams: jamService, routes: routeService, reports: trafficReportService,
   privacy: privacyService
 });
 const socketServer = new TrafficJamSocketServer(server, authService, realtimeEvents);
@@ -80,6 +82,10 @@ realtimeEvents.onJamMessageCreated((event) => {
   void pushNotifications.sendJamMessage(event.recipientUserIds, event.message)
     .catch((error) => console.error("Could not send push notification", error));
 });
+realtimeEvents.onRouteJam((event) => {
+  void pushNotifications.sendRouteJam(event)
+    .catch((error) => console.error("Could not send push notification", error));
+});
 realtimeEvents.onJamInvited((event) => {
   void pushNotifications.sendJamInvited(event)
     .catch((error) => console.error("Could not send push notification", error));
@@ -97,6 +103,8 @@ realtimeEvents.onTrafficReportChanged((event) => {
 const locationCleanup = new LocationCleanupJob(pool);
 const jamDetection = new JamDetectionJob(jamService);
 jamDetection.start();
+const routeAlerts = new RouteAlertJob(routeService);
+routeAlerts.start();
 // Lanes from OpenStreetMap for the jam estimate (OSM_LANES=off switches it off).
 const jamLanes = new JamLanesJob(new JamLanesService(pool));
 jamLanes.start();
@@ -121,6 +129,7 @@ function shutDown(signal: string): void {
   console.log(`${signal} received, shutting down`);
   locationCleanup.stop();
   jamDetection.stop();
+  routeAlerts.stop();
   jamLanes.stop();
   poiTiles.stop();
   voiceCleanup.stop();

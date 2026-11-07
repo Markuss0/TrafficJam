@@ -343,7 +343,11 @@ fun ProfileScreen(
         errorMessage?.let { Text(it, color = colors.danger) }
 
         PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
-            OwnBadgesSection(authRepository)
+            Column(Modifier.padding(16.dp)) { OwnBadgesSection(authRepository) }
+        }
+
+        PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) { RoutesSection(authRepository) }
         }
 
         PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {

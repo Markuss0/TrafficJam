@@ -29,6 +29,8 @@ data class AnsweredMessageRequest(
 
 data class JamInvited(val groupId: String, val groupName: String)
 
+data class RouteJamNotice(val routeName: String, val groupId: String)
+
 class TrafficJamRealtimeClient(private val serverUrl: String) {
     private val mutableIncomingMessageRequests = MutableSharedFlow<IncomingMessageRequest>(
         extraBufferCapacity = 16
@@ -44,6 +46,9 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
     val gameUpdates: SharedFlow<Game> = mutableGameUpdates
     private val mutableJamMessages = MutableSharedFlow<JamMessage>(extraBufferCapacity = 64)
     val jamMessages: SharedFlow<JamMessage> = mutableJamMessages
+    private val mutableRouteJams = MutableSharedFlow<RouteJamNotice>(extraBufferCapacity = 8)
+    /** A jam on a route saved under "Meine Strecken". */
+    val routeJams: SharedFlow<RouteJamNotice> = mutableRouteJams
     private val mutableJamInvited = MutableSharedFlow<JamInvited>(extraBufferCapacity = 8)
     /** The server found this user in a jam and invites them to its group. */
     val jamInvited: SharedFlow<JamInvited> = mutableJamInvited
@@ -134,6 +139,10 @@ class TrafficJamRealtimeClient(private val serverUrl: String) {
                     systemArgs = payload.optStringMap("systemArgs")
                 )
                 if (message.id.isNotBlank() && message.groupId.isNotBlank()) mutableJamMessages.tryEmit(message)
+            }
+            newSocket.on("route:jam") { arguments ->
+                val payload = arguments.firstOrNull() as? JSONObject ?: return@on
+                mutableRouteJams.tryEmit(RouteJamNotice(payload.optString("routeName"), payload.optString("groupId")))
             }
             newSocket.on("jam:invited") { arguments ->
                 val payload = arguments.firstOrNull() as? JSONObject ?: return@on

@@ -150,6 +150,9 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
     override suspend fun declineJamInvite(accessToken: String, groupId: String) = Unit
     override suspend fun reportJamClearing(accessToken: String, groupId: String) = Unit
     override suspend fun getDriverStats(accessToken: String, userId: String?) = error("unused")
+    override suspend fun getRoutes(accessToken: String) = error("unused")
+    override suspend fun createRoute(accessToken: String, route: com.example.trafficjam.model.route.RouteInput) = error("unused")
+    override suspend fun deleteRoute(accessToken: String, routeId: String) = error("unused")
     override suspend fun getJamBets(accessToken: String, groupId: String) = error("unused")
     override suspend fun getSlfRound(accessToken: String, groupId: String) = error("unused")
     override suspend fun startSlfRound(accessToken: String, groupId: String) = error("unused")

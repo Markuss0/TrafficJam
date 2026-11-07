@@ -108,6 +108,12 @@ export class PrivacyService implements PrivacyOperations {
       reportPoints: await query(
         "SELECT report_type, created_at FROM report_points WHERE reporter_user_id = $1 ORDER BY created_at"
       ),
+      savedRoutes: await query(
+        `SELECT name, ST_Y(start_point::geometry) AS start_latitude, ST_X(start_point::geometry) AS start_longitude,
+                ST_Y(end_point::geometry) AS end_latitude, ST_X(end_point::geometry) AS end_longitude,
+                days, from_minute, to_minute, time_zone, created_at
+         FROM user_routes WHERE user_id = $1 ORDER BY created_at`
+      ),
       blockedUsers: await query(
         `SELECT p.username, b.created_at
          FROM user_blocks b JOIN profiles p ON p.user_id = b.blocked_user_id

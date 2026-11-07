@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { isValidTimeZone, type RouteInput, type RouteService, TooManyRoutesError } from "./routes/service.js";
 import type { TestDataService } from "./admin/test-data.js";
 import type { PoiService } from "./pois/service.js";
 import type { RoadNameService } from "./places/names.js";
@@ -85,6 +86,7 @@ export interface AppDependencies {
   chat?: ChatOperations;
   games?: GameOperations;
   jams?: JamOperations;
+  routes?: Pick<RouteService, "listRoutes" | "createRoute" | "deleteRoute">;
   reports?: TrafficReportOperations;
   privacy?: PrivacyOperations;
   radio?: RadioService;
@@ -149,6 +151,8 @@ export function createApp(dependencies: AppDependencies = {}): Server {
         sendJson(response, 400, { error: error.message, code: "invalid_word" });
       } else if (error instanceof InvalidMoveError) {
         sendJson(response, 400, { error: "This move is not allowed" });
+      } else if (error instanceof TooManyRoutesError) {
+        sendJson(response, 409, { error: error.message, code: "too_many_routes" });
       } else if (error instanceof JamSlfStateError) {
         sendJson(response, 409, { error: error.message });
       } else if (error instanceof JamBetClosedError) {
@@ -230,6 +234,25 @@ async function routeRequest(
   if (request.url === "/me/road" && request.method === "GET") {
     if (!dependencies.roadNames) throw new RequestError(503, "Road names are not available");
     sendJson(response, 200, { road: await dependencies.roadNames.ownRoad(requireAccessToken(request)) }, true);
+    return;
+  }
+
+  if (request.url === "/me/routes" && (request.method === "GET" || request.method === "POST")) {
+    if (!dependencies.routes) throw new RequestError(503, "Routes are not available");
+    const token = requireAccessToken(request);
+    const routes = request.method === "GET"
+      ? await dependencies.routes.listRoutes(token)
+      : await dependencies.routes.createRoute(token, validateRouteInput(await readJsonBody(request)));
+    sendJson(response, 200, { routes }, true);
+    return;
+  }
+
+  const routeMatch = request.url?.match(/^\/me\/routes\/([^/]+)$/);
+  if (routeMatch && request.method === "DELETE") {
+    if (!dependencies.routes) throw new RequestError(503, "Routes are not available");
+    await dependencies.routes.deleteRoute(requireAccessToken(request), requireUuid(routeMatch[1], "routeId"));
+    response.writeHead(204, { "cache-control": "no-store" });
+    response.end();
     return;
   }
 
@@ -1056,6 +1079,42 @@ async function readVoiceUpload(request: IncomingMessage): Promise<{ audio: Buffe
   const audio = await readBinaryBody(request, MAX_VOICE_BYTES);
   if (audio.length < 100) throw new RequestError(400, "Voice message is empty");
   return { audio, durationMs };
+}
+
+function validateRoutePoint(value: unknown, name: string): RouteInput["start"] {
+  const point = requireObject(value);
+  const latitude = requireFiniteNumber(point.latitude, `${name}.latitude`);
+  const longitude = requireFiniteNumber(point.longitude, `${name}.longitude`);
+  if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) throw new RequestError(400, `${name} is invalid`);
+  return { latitude, longitude };
+}
+
+function optionalWholeNumber(value: unknown, name: string, min: number, max: number): number | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) {
+    throw new RequestError(400, `${name} must be between ${min} and ${max}`);
+  }
+  return value;
+}
+
+function validateRouteInput(value: unknown): RouteInput {
+  const body = requireObject(value);
+  const name = requireString(body.name, "name").trim();
+  if (name.length < 1 || name.length > 40) throw new RequestError(400, "name must have 1 to 40 characters");
+  const fromMinute = optionalWholeNumber(body.fromMinute, "fromMinute", 0, 1439);
+  const toMinute = optionalWholeNumber(body.toMinute, "toMinute", 0, 1439);
+  if ((fromMinute === null) !== (toMinute === null)) throw new RequestError(400, "fromMinute and toMinute belong together");
+  const timeZone = requireString(body.timeZone, "timeZone");
+  if (!isValidTimeZone(timeZone)) throw new RequestError(400, "timeZone is invalid");
+  return {
+    name,
+    start: validateRoutePoint(body.start, "start"),
+    end: validateRoutePoint(body.end, "end"),
+    days: optionalWholeNumber(body.days, "days", 1, 127),
+    fromMinute,
+    toMinute,
+    timeZone
+  };
 }
 
 function validateRegisterInput(value: unknown): RegisterInput {

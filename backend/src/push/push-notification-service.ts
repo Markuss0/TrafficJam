@@ -100,6 +100,15 @@ export class PushNotificationService {
     });
   }
 
+  /** The app shows it in its own language; title and body are only a fallback. */
+  async sendRouteJam(alert: { userId: string; routeName: string; groupId: string; road: string | null; placeName: string | null }): Promise<void> {
+    await this.sendToUser(alert.userId, {
+      title: "Stau auf deiner Strecke",
+      body: alert.routeName,
+      data: { type: "route_jam", groupId: alert.groupId, routeName: alert.routeName, road: alert.road ?? "", placeName: alert.placeName ?? "" }
+    });
+  }
+
   async sendNewMessage(recipientUserId: string, senderUsername: string, message: ChatMessage): Promise<void> {
     await this.sendToUser(recipientUserId, {
       title: senderUsername,
