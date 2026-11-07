@@ -439,7 +439,7 @@
     <string name="voice_hold_to_talk">🎤 Gedrückt halten zum Sprechen</string>
     <string name="voice_permission_granted">Jetzt gedrückt halten und sprechen.</string>
     <string name="voice_permission_denied">Ohne Mikrofon-Erlaubnis gehen keine Sprachnachrichten.</string>
-    <string name="voice_swipe_to_cancel">Zum Abbrechen nach links wischen</string>
+    <string name="voice_swipe_to_cancel">Zum Abbrechen zur Seite wischen</string>
     <string name="voice_cancelled">Aufnahme abgebrochen.</string>
     <string name="voice_too_short">Zu kurz – länger gedrückt halten.</string>
     <string name="voice_record_failed">Aufnahme konnte nicht gestartet werden.</string>

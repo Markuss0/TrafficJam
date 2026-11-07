@@ -438,7 +438,7 @@
     <string name="voice_hold_to_talk">🎤 Mantém premido para falar</string>
     <string name="voice_permission_granted">Agora mantém premido e fala.</string>
     <string name="voice_permission_denied">As mensagens de voz precisam de acesso ao microfone.</string>
-    <string name="voice_swipe_to_cancel">Desliza para a esquerda para cancelar</string>
+    <string name="voice_swipe_to_cancel">Desliza para o lado para cancelar</string>
     <string name="voice_cancelled">Gravação cancelada.</string>
     <string name="voice_too_short">Demasiado curto – mantém premido mais tempo.</string>
     <string name="voice_record_failed">Não foi possível iniciar a gravação.</string>

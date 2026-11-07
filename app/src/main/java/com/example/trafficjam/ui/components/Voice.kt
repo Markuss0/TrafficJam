@@ -1,5 +1,6 @@
 package com.example.trafficjam.ui.components
 
+import kotlin.math.abs
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -67,7 +68,7 @@ private val CANCEL_SWIPE_DISTANCE = 96.dp
 private const val HINT_VISIBLE_MILLIS = 2_500L
 
 /**
- * Hold to record, release to send, swipe left to throw it away. Asks for the microphone permission
+ * Hold to record, release to send, swipe sideways to throw it away. Asks for the microphone permission
  * on the first press and stops automatically after 60 seconds.
  */
 @Composable
@@ -140,7 +141,8 @@ fun HoldToTalkButton(
                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                 if (!change.pressed) break
                 change.consume()
-                if (down.position.x - change.position.x > cancelDistance) {
+                // Sideways, not only left: the group radio button sits at the left screen edge.
+                if (abs(down.position.x - change.position.x) > cancelDistance) {
                     cancelled = true
                     break
                 }

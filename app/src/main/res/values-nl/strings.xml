@@ -438,7 +438,7 @@
     <string name="voice_hold_to_talk">🎤 Ingedrukt houden om te praten</string>
     <string name="voice_permission_granted">Houd nu ingedrukt en praat.</string>
     <string name="voice_permission_denied">Spraakberichten hebben toegang tot de microfoon nodig.</string>
-    <string name="voice_swipe_to_cancel">Veeg naar links om te annuleren</string>
+    <string name="voice_swipe_to_cancel">Veeg opzij om te annuleren</string>
     <string name="voice_cancelled">Opname geannuleerd.</string>
     <string name="voice_too_short">Te kort – houd langer ingedrukt.</string>
     <string name="voice_record_failed">Opname kon niet worden gestart.</string>

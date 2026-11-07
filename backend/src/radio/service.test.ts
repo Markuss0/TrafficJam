@@ -29,6 +29,8 @@ function fakePool(nearby: string[], members: string[] = [], distances: Record<st
     queries,
     query: async (sql: string, values: unknown[]) => {
       queries.push(sql);
+      // PostgreSQL rejects a query with a value that has no placeholder.
+      values.forEach((_, index) => assert.ok(sql.includes(`$${index + 1}`), `no placeholder for value ${index + 1}`));
       if (sql.includes("current_driver_locations")) {
         return {
           rows: (values[1] as string[]).filter((id) => nearby.includes(id))

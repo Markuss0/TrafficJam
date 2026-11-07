@@ -437,7 +437,7 @@ module.exports = {
   voice_hold_to_talk: "🎤 Ingedrukt houden om te praten",
   voice_permission_granted: "Houd nu ingedrukt en praat.",
   voice_permission_denied: "Spraakberichten hebben toegang tot de microfoon nodig.",
-  voice_swipe_to_cancel: "Veeg naar links om te annuleren",
+  voice_swipe_to_cancel: "Veeg opzij om te annuleren",
   voice_cancelled: "Opname geannuleerd.",
   voice_too_short: "Te kort – houd langer ingedrukt.",
   voice_record_failed: "Opname kon niet worden gestart.",

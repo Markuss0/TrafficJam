@@ -196,7 +196,7 @@ module.exports = {
     "Brez dovoljenja za mikrofon glasovna sporočila ne delujejo.", "Bez dopuštenja za mikrofon glasovne poruke ne rade.",
     "Bez povolení mikrofonu hlasové zprávy nefungují.", "Bez zgody na mikrofon wiadomości głosowe nie działają.",
     "Mikrofon izni olmadan sesli mesaj gönderilemez."),
-  voice_swipe_to_cancel: t("Zum Abbrechen nach links wischen", "Swipe left to cancel", "Scorri a sinistra per annullare", "A megszakításhoz húzd balra", "Povleci levo za preklic", "Povuci ulijevo za odustajanje", "Pro zrušení přejeď doleva", "Przesuń w lewo, aby anulować", "İptal için sola kaydır"),
+  voice_swipe_to_cancel: t("Zum Abbrechen zur Seite wischen", "Swipe sideways to cancel", "Scorri di lato per annullare", "A megszakításhoz húzd oldalra", "Povleci vstran za preklic", "Povuci u stranu za odustajanje", "Pro zrušení přejeď do strany", "Przesuń w bok, aby anulować", "İptal için yana kaydır"),
   voice_cancelled: t("Aufnahme abgebrochen.", "Recording cancelled.", "Registrazione annullata.", "A felvétel megszakítva.", "Snemanje preklicano.", "Snimanje otkazano.", "Nahrávání zrušeno.", "Nagrywanie anulowane.", "Kayıt iptal edildi."),
   voice_too_short: t("Zu kurz – länger gedrückt halten.", "Too short – hold longer.", "Troppo breve – tieni premuto più a lungo.",
     "Túl rövid – tartsd lenyomva tovább.", "Prekratko – drži dlje.", "Prekratko – drži dulje.", "Příliš krátké – drž déle.",

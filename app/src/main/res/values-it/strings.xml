@@ -438,7 +438,7 @@
     <string name="voice_hold_to_talk">🎤 Tieni premuto per parlare</string>
     <string name="voice_permission_granted">Ora tieni premuto e parla.</string>
     <string name="voice_permission_denied">Senza permesso per il microfono non funzionano i messaggi vocali.</string>
-    <string name="voice_swipe_to_cancel">Scorri a sinistra per annullare</string>
+    <string name="voice_swipe_to_cancel">Scorri di lato per annullare</string>
     <string name="voice_cancelled">Registrazione annullata.</string>
     <string name="voice_too_short">Troppo breve – tieni premuto più a lungo.</string>
     <string name="voice_record_failed">Impossibile avviare la registrazione.</string>

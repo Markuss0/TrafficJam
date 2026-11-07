@@ -194,8 +194,8 @@ export class RadioService {
     const members = await this.pool.query<{ user_id: string }>(
       `SELECT m.user_id FROM jam_group_members m
        JOIN jam_groups g ON g.id = m.group_id AND g.dissolved_at IS NULL
-       WHERE m.group_id = $2 AND m.left_at IS NULL`,
-      [userId, groupId]
+       WHERE m.group_id = $1 AND m.left_at IS NULL`,
+      [groupId]
     );
     if (!members.rows.some((row) => row.user_id === userId)) throw new NotJamMemberError("Not a member");
     const others = members.rows.map((row) => row.user_id).filter((id) => id !== userId);

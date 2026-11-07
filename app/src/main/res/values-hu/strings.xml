@@ -438,7 +438,7 @@
     <string name="voice_hold_to_talk">🎤 Tartsd lenyomva a beszédhez</string>
     <string name="voice_permission_granted">Most tartsd lenyomva és beszélj.</string>
     <string name="voice_permission_denied">Mikrofonengedély nélkül nincs hangüzenet.</string>
-    <string name="voice_swipe_to_cancel">A megszakításhoz húzd balra</string>
+    <string name="voice_swipe_to_cancel">A megszakításhoz húzd oldalra</string>
     <string name="voice_cancelled">A felvétel megszakítva.</string>
     <string name="voice_too_short">Túl rövid – tartsd lenyomva tovább.</string>
     <string name="voice_record_failed">A felvételt nem sikerült elindítani.</string>

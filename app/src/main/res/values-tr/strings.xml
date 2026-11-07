@@ -438,7 +438,7 @@
     <string name="voice_hold_to_talk">🎤 Konuşmak için basılı tut</string>
     <string name="voice_permission_granted">Şimdi basılı tut ve konuş.</string>
     <string name="voice_permission_denied">Mikrofon izni olmadan sesli mesaj gönderilemez.</string>
-    <string name="voice_swipe_to_cancel">İptal için sola kaydır</string>
+    <string name="voice_swipe_to_cancel">İptal için yana kaydır</string>
     <string name="voice_cancelled">Kayıt iptal edildi.</string>
     <string name="voice_too_short">Çok kısa – daha uzun basılı tut.</string>
     <string name="voice_record_failed">Kayıt başlatılamadı.</string>
