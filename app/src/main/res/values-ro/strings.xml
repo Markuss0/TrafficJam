@@ -392,6 +392,12 @@
     <string name="jam_clearing_button">Se circulă din nou</string>
     <string name="jam_clearing_failed">Nu a reușit acum.</string>
     <string name="sys_jam_clearing_report">%1$s anunță: se circulă din nou.</string>
+    <string name="badges_title">Puncte și insigne</string>
+    <string name="badges_none">Încă nimic. Primești puncte când alții îți confirmă raportul.</string>
+    <string name="badges_points">Puncte: %1$d</string>
+    <string name="badge_first_report">Primul raport</string>
+    <string name="badge_ten_reports">10 rapoarte</string>
+    <string name="badge_jam_pro">Expert în ambuteiaje</string>
     <string name="jam_leave">Ieși</string>
     <string name="jam_intro">Grup de ambuteiaj: șoferii blocați aici cu tine care s-au alăturat.</string>
     <string name="jam_auto_added_you">Ai fost adăugat automat pentru că ești în acest ambuteiaj.</string>

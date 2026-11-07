@@ -392,6 +392,12 @@
     <string name="jam_clearing_button">Opet ide</string>
     <string name="jam_clearing_failed">To trenutačno nije uspjelo.</string>
     <string name="sys_jam_clearing_report">%1$s javlja: opet ide.</string>
+    <string name="badges_title">Bodovi i značke</string>
+    <string name="badges_none">Još ništa. Bodove dobivaš kad drugi potvrde tvoju prijavu.</string>
+    <string name="badges_points">Bodovi: %1$d</string>
+    <string name="badge_first_report">Prva prijava</string>
+    <string name="badge_ten_reports">10 prijava</string>
+    <string name="badge_jam_pro">Stručnjak za gužve</string>
     <string name="jam_leave">Napusti</string>
     <string name="jam_intro">Grupa gužve: vozači koji ovdje stoje s tobom i pridružili su se.</string>
     <string name="jam_auto_added_you">Automatski si dodan jer stojiš u ovoj gužvi.</string>

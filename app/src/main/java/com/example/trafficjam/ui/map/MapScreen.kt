@@ -142,6 +142,7 @@ fun MapScreen(
     jamGroups: List<JamGroup> = emptyList(),
     onOpenJam: (JamGroup) -> Unit = {},
     onJoinJam: (JamGroup) -> Unit = {},
+    loadDriverStats: suspend (String) -> com.example.trafficjam.model.report.DriverStats = { com.example.trafficjam.model.report.DriverStats(0, 0, emptyList()) },
     drivingModeActive: Boolean = false,
     onStartDriving: (() -> Unit)? = null,
     onStopDriving: (() -> Unit)? = null,
@@ -1168,7 +1169,8 @@ fun MapScreen(
             onOpenChat = { conversation?.let(onOpenChat); selectedDriverId = null },
             onStartGame = { conversation?.let(onStartGame); selectedDriverId = null },
             onBlock = onBlockUser?.let { { blockCandidate = driver } },
-            onReport = onReportUser?.let { { reportCandidate = driver } }
+            onReport = onReportUser?.let { { reportCandidate = driver } },
+            loadStats = loadDriverStats
         )
     }
 

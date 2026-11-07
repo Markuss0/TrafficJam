@@ -393,6 +393,12 @@
     <string name="jam_clearing_button">Už se jede</string>
     <string name="jam_clearing_failed">To se teď nepodařilo.</string>
     <string name="sys_jam_clearing_report">%1$s hlásí: už se jede.</string>
+    <string name="badges_title">Body a odznaky</string>
+    <string name="badges_none">Zatím nic. Body získáš, když ostatní potvrdí tvé hlášení.</string>
+    <string name="badges_points">Body: %1$d</string>
+    <string name="badge_first_report">První hlášení</string>
+    <string name="badge_ten_reports">10 hlášení</string>
+    <string name="badge_jam_pro">Expert na kolony</string>
     <string name="jam_leave">Opustit</string>
     <string name="jam_intro">Skupina kolony: řidiči, kteří tu s tebou stojí a připojili se.</string>
     <string name="jam_auto_added_you">Byl jsi přidán automaticky, protože stojíš v této koloně.</string>

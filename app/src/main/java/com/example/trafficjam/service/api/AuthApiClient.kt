@@ -101,6 +101,7 @@ interface AuthRemoteDataSource {
         durationMs: Int
     ): com.example.trafficjam.model.radio.RadioSendResult
     suspend fun getVoiceAudio(accessToken: String, messageId: String): ByteArray
+    suspend fun getDriverStats(accessToken: String, userId: String?): com.example.trafficjam.model.report.DriverStats
     suspend fun getJamBets(accessToken: String, groupId: String): com.example.trafficjam.model.jam.JamBets
     suspend fun placeJamBet(accessToken: String, groupId: String, minutes: Int): com.example.trafficjam.model.jam.JamBets
     suspend fun getSlfRound(accessToken: String, groupId: String): com.example.trafficjam.model.jam.SlfRound?
@@ -335,6 +336,9 @@ class AuthApiClient private constructor(
     override suspend fun declineJamInvite(accessToken: String, groupId: String) {
         api.declineJamInvite(authorizationHeader(accessToken), groupId)
     }
+
+    override suspend fun getDriverStats(accessToken: String, userId: String?) =
+        api.getDriverStats(authorizationHeader(accessToken), userId ?: "me")
 
     override suspend fun getJamBets(accessToken: String, groupId: String) =
         api.getJamBets(authorizationHeader(accessToken), groupId)

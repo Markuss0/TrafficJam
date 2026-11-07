@@ -391,6 +391,12 @@
     <string name="jam_clearing_button">Trafik açıldı</string>
     <string name="jam_clearing_failed">Bu şu anda yapılamadı.</string>
     <string name="sys_jam_clearing_report">%1$s bildiriyor: trafik açıldı.</string>
+    <string name="badges_title">Puanlar ve rozetler</string>
+    <string name="badges_none">Henüz yok. Diğer sürücüler bildirimini onayladığında puan kazanırsın.</string>
+    <string name="badges_points">Puan: %1$d</string>
+    <string name="badge_first_report">İlk bildirim</string>
+    <string name="badge_ten_reports">10 bildirim</string>
+    <string name="badge_jam_pro">Trafik uzmanı</string>
     <string name="jam_leave">Ayrıl</string>
     <string name="jam_intro">Trafik grubu: burada seninle bekleyen ve gruba katılan sürücüler.</string>
     <string name="jam_auto_added_you">Bu trafikte olduğun için otomatik olarak eklendin.</string>

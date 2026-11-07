@@ -391,6 +391,12 @@
     <string name="jam_clearing_button">Já anda</string>
     <string name="jam_clearing_failed">Não resultou agora.</string>
     <string name="sys_jam_clearing_report">%1$s informa: já anda.</string>
+    <string name="badges_title">Pontos e distintivos</string>
+    <string name="badges_none">Ainda nada. Ganhas pontos quando outros confirmam o teu aviso.</string>
+    <string name="badges_points">Pontos: %1$d</string>
+    <string name="badge_first_report">Primeiro aviso</string>
+    <string name="badge_ten_reports">10 avisos</string>
+    <string name="badge_jam_pro">Especialista em trânsito</string>
     <string name="jam_leave">Sair</string>
     <string name="jam_intro">Grupo do engarrafamento: condutores parados aqui contigo que se juntaram.</string>
     <string name="jam_auto_added_you">Foste adicionado automaticamente porque estás nesta fila.</string>

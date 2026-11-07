@@ -393,6 +393,12 @@
     <string name="jam_clearing_button">Znów jedziemy</string>
     <string name="jam_clearing_failed">Teraz się nie udało.</string>
     <string name="sys_jam_clearing_report">%1$s zgłasza: znów jedziemy.</string>
+    <string name="badges_title">Punkty i odznaki</string>
+    <string name="badges_none">Jeszcze nic. Punkty dostajesz, gdy inni potwierdzą twoje zgłoszenie.</string>
+    <string name="badges_points">Punkty: %1$d</string>
+    <string name="badge_first_report">Pierwsze zgłoszenie</string>
+    <string name="badge_ten_reports">10 zgłoszeń</string>
+    <string name="badge_jam_pro">Ekspert od korków</string>
     <string name="jam_leave">Opuść</string>
     <string name="jam_intro">Grupa korka: kierowcy, którzy stoją tu z tobą i dołączyli.</string>
     <string name="jam_auto_added_you">Zostałeś dodany automatycznie, bo stoisz w tym korku.</string>

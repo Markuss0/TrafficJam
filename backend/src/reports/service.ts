@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { badgesFor, type DriverStats, MAX_POINTS_PER_DAY, MAX_POINTS_PER_REPORT, MAX_POINTS_PER_VOTER_PER_DAY } from "./points.js";
 import type { AuthOperations } from "../auth/types.js";
 import { InvalidTargetError, NotFoundError, type ReportInput } from "../chat/types.js";
 import { coarse, distanceMeters } from "../jams/cluster.js";
@@ -197,6 +198,44 @@ export class TrafficReportService implements TrafficReportOperations {
     return row ? this.photoStore.read(row.photo_file) : null;
   }
 
+  async getDriverStats(accessToken: string, userId: string | null): Promise<DriverStats> {
+    const user = await this.auth.getProfile(accessToken);
+    const target = userId ?? user.id;
+    if (target !== user.id) {
+      const blocked = await this.pool.query(
+        `SELECT 1 FROM user_blocks b
+         WHERE (b.blocker_user_id = $1 AND b.blocked_user_id = $2) OR (b.blocker_user_id = $2 AND b.blocked_user_id = $1)`,
+        [user.id, target]
+      );
+      if (blocked.rowCount) throw new NotFoundError("Driver not found");
+    }
+    const result = await this.pool.query<{ points: number; confirmed: number; confirmed_jams: number }>(
+      `SELECT count(*)::int AS points, count(DISTINCT report_id)::int AS confirmed,
+              (count(DISTINCT report_id) FILTER (WHERE report_type = 'jam'))::int AS confirmed_jams
+       FROM report_points WHERE reporter_user_id = $1`,
+      [target]
+    );
+    const row = result.rows[0]!;
+    return { points: row.points, confirmedReports: row.confirmed, badges: badgesFor(row.confirmed, row.confirmed_jams) };
+  }
+
+  /** A confirmation by another driver earns a point, within the limits in points.ts. */
+  private async awardPoint(reportId: string, voterUserId: string): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO report_points (report_id, reporter_user_id, voter_user_id, report_type)
+       SELECT r.id, r.reporter_user_id, $2, r.type FROM traffic_reports r
+       WHERE r.id = $1
+         AND NOT EXISTS (SELECT 1 FROM user_reports abuse WHERE abuse.traffic_report_id = r.id)
+         AND (SELECT count(*) FROM report_points p WHERE p.report_id = r.id) < $3
+         AND (SELECT count(*) FROM report_points p WHERE p.reporter_user_id = r.reporter_user_id AND p.voter_user_id = $2
+              AND p.created_at > now() - interval '1 day') < $4
+         AND (SELECT count(*) FROM report_points p WHERE p.reporter_user_id = r.reporter_user_id
+              AND p.created_at > now() - interval '1 day') < $5
+       ON CONFLICT (report_id, voter_user_id) DO NOTHING`,
+      [reportId, voterUserId, MAX_POINTS_PER_REPORT, MAX_POINTS_PER_VOTER_PER_DAY, MAX_POINTS_PER_DAY]
+    );
+  }
+
   async vote(accessToken: string, reportId: string, vote: TrafficReportVote): Promise<TrafficReport | null> {
     const user = await this.auth.getProfile(accessToken);
     const report = await this.findReport(user.id, reportId);
@@ -215,8 +254,10 @@ export class TrafficReportService implements TrafficReportOperations {
          WHERE id = $1`,
         [reportId, REPORT_LIFETIME_MINUTES[report.type]]
       );
+      await this.awardPoint(reportId, user.id);
     } else {
-      await this.pool.query(
+      await this.pool.query("DELETE FROM report_points WHERE report_id = $1 AND voter_user_id = $2", [reportId, user.id]);
+      const removed = await this.pool.query(
         `UPDATE traffic_reports r SET expires_at = now()
          WHERE r.id = $1 AND (
            SELECT count(*) FILTER (WHERE vote = 'gone') >= $2
@@ -225,6 +266,8 @@ export class TrafficReportService implements TrafficReportOperations {
          )`,
         [reportId, GONE_VOTES_TO_REMOVE]
       );
+      // Most drivers say it is not there: a false report keeps no points.
+      if (removed.rowCount) await this.pool.query("DELETE FROM report_points WHERE report_id = $1", [reportId]);
     }
     await this.notifyNearby(reportId);
     return this.findReport(user.id, reportId).catch((error: unknown) => {
@@ -264,6 +307,8 @@ export class TrafficReportService implements TrafficReportOperations {
        VALUES ($1, $2, $3, $4, $5) RETURNING id`,
       [user.id, reporter, reportId, input.reason, input.details ?? null]
     );
+    // A report other drivers complain about earns nothing.
+    await this.pool.query("DELETE FROM report_points WHERE report_id = $1", [reportId]);
     return { id: result.rows[0]!.id };
   }
 

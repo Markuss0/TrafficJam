@@ -343,6 +343,10 @@ fun ProfileScreen(
         errorMessage?.let { Text(it, color = colors.danger) }
 
         PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
+            OwnBadgesSection(authRepository)
+        }
+
+        PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
             DisplaySection()
         }
 
@@ -417,6 +421,24 @@ private fun SegmentButton(label: String, selected: Boolean, modifier: Modifier =
         modifier = modifier.height(42.dp)
     ) {
         Box(contentAlignment = Alignment.Center) { Text(label, style = MaterialTheme.typography.labelLarge) }
+    }
+}
+
+@Composable
+private fun OwnBadgesSection(authRepository: AuthRepository) {
+    var stats by remember { mutableStateOf<com.example.trafficjam.model.report.DriverStats?>(null) }
+    LaunchedEffect(Unit) { runCatching { authRepository.getDriverStats() }.onSuccess { stats = it } }
+    Text(stringResource(R.string.badges_title), style = MaterialTheme.typography.titleMedium)
+    val current = stats
+    if (current == null || current.points == 0) {
+        Text(
+            stringResource(R.string.badges_none),
+            color = TrafficJamTheme.colors.muted,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+    } else {
+        com.example.trafficjam.ui.components.DriverBadges(current, Modifier.padding(top = 6.dp))
     }
 }
 

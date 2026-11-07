@@ -853,6 +853,14 @@ async function routeTrafficReportRequest(
   const path = new URL(request.url ?? "/", "http://localhost").pathname;
   if (!path.startsWith("/traffic-reports")) return false;
 
+  const statsMatch = path.match(/^\/traffic-reports\/stats\/([^/]+)$/);
+  if (statsMatch && request.method === "GET") {
+    const token = requireAccessToken(request);
+    const userId = statsMatch[1] === "me" ? null : requireUuid(statsMatch[1], "userId");
+    sendJson(response, 200, await requireReportService(dependencies).getDriverStats(token, userId), true);
+    return true;
+  }
+
   if (path === "/traffic-reports" && request.method === "GET") {
     const token = requireAccessToken(request);
     sendJson(response, 200, { reports: await requireReportService(dependencies).listReports(token) }, true);

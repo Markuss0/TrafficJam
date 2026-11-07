@@ -355,6 +355,7 @@ const reports: TrafficReportOperations = {
     reportCalls.push({ method: "vote", args: [id, vote] });
     return vote === "gone" ? null : { ...sampleReport, confirmations: 1 };
   },
+  async getDriverStats() { return { points: 0, confirmedReports: 0, badges: [] }; },
   async deleteReport(_token, id) { reportCalls.push({ method: "delete", args: [id] }); },
   async reportAbuse(_token, id, input) {
     reportCalls.push({ method: "abuse", args: [id, input] });

@@ -105,6 +105,9 @@ export class PrivacyService implements PrivacyOperations {
          FROM traffic_report_votes v JOIN traffic_reports r ON r.id = v.report_id
          WHERE v.user_id = $1 ORDER BY v.created_at`
       ),
+      reportPoints: await query(
+        "SELECT report_type, created_at FROM report_points WHERE reporter_user_id = $1 ORDER BY created_at"
+      ),
       blockedUsers: await query(
         `SELECT p.username, b.created_at
          FROM user_blocks b JOIN profiles p ON p.user_id = b.blocked_user_id

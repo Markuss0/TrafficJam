@@ -391,6 +391,12 @@
     <string name="jam_clearing_button">Het rijdt weer</string>
     <string name="jam_clearing_failed">Dat is nu niet gelukt.</string>
     <string name="sys_jam_clearing_report">%1$s meldt: het rijdt weer.</string>
+    <string name="badges_title">Punten en badges</string>
+    <string name="badges_none">Nog niets. Je krijgt punten als anderen je melding bevestigen.</string>
+    <string name="badges_points">Punten: %1$d</string>
+    <string name="badge_first_report">Eerste melding</string>
+    <string name="badge_ten_reports">10 meldingen</string>
+    <string name="badge_jam_pro">Fileprof</string>
     <string name="jam_leave">Verlaten</string>
     <string name="jam_intro">Filegroep: bestuurders die hier met jou vaststaan en lid zijn geworden.</string>
     <string name="jam_auto_added_you">Je bent automatisch toegevoegd omdat je in deze file staat.</string>

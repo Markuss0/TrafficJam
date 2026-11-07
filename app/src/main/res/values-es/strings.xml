@@ -391,6 +391,12 @@
     <string name="jam_clearing_button">Ya se circula</string>
     <string name="jam_clearing_failed">No ha funcionado.</string>
     <string name="sys_jam_clearing_report">%1$s informa: ya se circula.</string>
+    <string name="badges_title">Puntos e insignias</string>
+    <string name="badges_none">Todavía nada. Ganas puntos cuando otros confirman tu aviso.</string>
+    <string name="badges_points">Puntos: %1$d</string>
+    <string name="badge_first_report">Primer aviso</string>
+    <string name="badge_ten_reports">10 avisos</string>
+    <string name="badge_jam_pro">Experto en atascos</string>
     <string name="jam_leave">Salir</string>
     <string name="jam_intro">Grupo del atasco: conductores atascados aquí contigo que se han unido.</string>
     <string name="jam_auto_added_you">Se te ha añadido automáticamente porque estás en este atasco.</string>

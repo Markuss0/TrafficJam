@@ -391,6 +391,12 @@
     <string name="jam_clearing_button">Újra halad</string>
     <string name="jam_clearing_failed">Ez most nem sikerült.</string>
     <string name="sys_jam_clearing_report">%1$s jelenti: újra halad.</string>
+    <string name="badges_title">Pontok és jelvények</string>
+    <string name="badges_none">Még nincs. Pontot kapsz, ha mások megerősítik a bejelentésedet.</string>
+    <string name="badges_points">Pontok: %1$d</string>
+    <string name="badge_first_report">Első bejelentés</string>
+    <string name="badge_ten_reports">10 bejelentés</string>
+    <string name="badge_jam_pro">Dugószakértő</string>
     <string name="jam_leave">Kilépés</string>
     <string name="jam_intro">Dugócsoport: a veled itt álló sofőrök, akik csatlakoztak.</string>
     <string name="jam_auto_added_you">Automatikusan hozzáadtunk, mert ebben a dugóban állsz.</string>

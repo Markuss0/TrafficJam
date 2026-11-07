@@ -391,6 +391,12 @@
     <string name="jam_clearing_button">Si riparte</string>
     <string name="jam_clearing_failed">Non ha funzionato.</string>
     <string name="sys_jam_clearing_report">%1$s segnala: si riparte.</string>
+    <string name="badges_title">Punti e distintivi</string>
+    <string name="badges_none">Ancora nessuno. Ricevi punti quando altri confermano la tua segnalazione.</string>
+    <string name="badges_points">Punti: %1$d</string>
+    <string name="badge_first_report">Prima segnalazione</string>
+    <string name="badge_ten_reports">10 segnalazioni</string>
+    <string name="badge_jam_pro">Esperto di code</string>
     <string name="jam_leave">Esci</string>
     <string name="jam_intro">Gruppo coda: chi è in coda qui con te e si è unito.</string>
     <string name="jam_auto_added_you">Sei stato aggiunto automaticamente perché sei in questa coda.</string>

@@ -392,6 +392,12 @@
     <string name="jam_clearing_button">Es geht wieder</string>
     <string name="jam_clearing_failed">Das hat gerade nicht geklappt.</string>
     <string name="sys_jam_clearing_report">%1$s meldet: Es geht wieder.</string>
+    <string name="badges_title">Punkte und Abzeichen</string>
+    <string name="badges_none">Noch keine. Bestätigen andere Fahrer deine Meldung, bekommst du Punkte.</string>
+    <string name="badges_points">Punkte: %1$d</string>
+    <string name="badge_first_report">Erste Meldung</string>
+    <string name="badge_ten_reports">10 Meldungen</string>
+    <string name="badge_jam_pro">Stau-Profi</string>
     <string name="jam_leave">Verlassen</string>
     <string name="jam_intro">Stau-Gruppe: Fahrer, die hier mit dir im Stau stehen und beigetreten sind.</string>
     <string name="jam_auto_added_you">Du wurdest automatisch hinzugefügt, weil du hier im Stau stehst.</string>

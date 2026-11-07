@@ -1,4 +1,5 @@
 import type { ReportInput } from "../chat/types.js";
+import type { DriverStats } from "./points.js";
 
 export const TRAFFIC_REPORT_TYPES = ["accident", "hazard", "roadworks", "police", "jam", "other"] as const;
 export type TrafficReportType = (typeof TRAFFIC_REPORT_TYPES)[number];
@@ -74,6 +75,8 @@ export type VoiceReportResult =
   | { status: "unclear"; question: string | null; language: string | null };
 
 export interface TrafficReportOperations {
+  /** Points and badges of a driver; userId null means the asking driver. */
+  getDriverStats(accessToken: string, userId: string | null): Promise<DriverStats>;
   createReport(accessToken: string, input: CreateTrafficReportInput): Promise<TrafficReport>;
   /** Turns a spoken sentence into a report type (AI or keywords) and stores it like a normal report. */
   createVoiceReport(accessToken: string, input: VoiceReportInput): Promise<VoiceReportResult>;

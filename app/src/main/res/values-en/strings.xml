@@ -391,6 +391,12 @@
     <string name="jam_clearing_button">Traffic is moving</string>
     <string name="jam_clearing_failed">That did not work just now.</string>
     <string name="sys_jam_clearing_report">%1$s reports: traffic is moving.</string>
+    <string name="badges_title">Points and badges</string>
+    <string name="badges_none">None yet. You earn points when other drivers confirm your report.</string>
+    <string name="badges_points">Points: %1$d</string>
+    <string name="badge_first_report">First report</string>
+    <string name="badge_ten_reports">10 reports</string>
+    <string name="badge_jam_pro">Jam pro</string>
     <string name="jam_leave">Leave</string>
     <string name="jam_intro">Jam group: drivers stuck here with you who have joined.</string>
     <string name="jam_auto_added_you">You were added automatically because you are in this jam.</string>

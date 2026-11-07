@@ -110,6 +110,10 @@ class AuthRepository(
     suspend fun declineJamInvite(groupId: String) =
         withStoredToken { token -> remote.declineJamInvite(token, groupId) }
 
+    /** Null means the own points and badges. */
+    suspend fun getDriverStats(userId: String? = null) =
+        withStoredToken { token -> remote.getDriverStats(token, userId) }
+
     suspend fun getJamBets(groupId: String) =
         withStoredToken { token -> remote.getJamBets(token, groupId) }
 

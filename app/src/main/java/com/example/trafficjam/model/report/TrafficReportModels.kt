@@ -67,3 +67,6 @@ data class VoiceReportResponse(
 data class TrafficReportVoteRequest(val vote: String)
 
 data class TrafficReportAbuseRequest(val reason: String)
+
+/** Points and badges for reports other drivers confirmed. */
+data class DriverStats(val points: Int, val confirmedReports: Int, val badges: List<String>)

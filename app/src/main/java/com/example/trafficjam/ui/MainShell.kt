@@ -461,6 +461,7 @@ internal fun MainShell(
             jamGroups = jamGroups.filter { !it.isOver },
             onOpenJam = { openJamGroupId = it.id },
             onJoinJam = ::joinJam,
+            loadDriverStats = { userId -> authRepository.getDriverStats(userId) },
             drivingModeActive = drivingModeActive,
             onStartDriving = { DrivingModeController.start(context) },
             onStopDriving = { DrivingModeController.stop(context) },

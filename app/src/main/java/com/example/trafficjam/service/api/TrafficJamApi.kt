@@ -203,6 +203,13 @@ internal interface TrafficJamApi {
         @Path("id") groupId: String
     )
 
+    /** `user` is a driver's id or "me". */
+    @GET("traffic-reports/stats/{user}")
+    suspend fun getDriverStats(
+        @Header("Authorization") authorization: String,
+        @Path("user") user: String
+    ): com.example.trafficjam.model.report.DriverStats
+
     @GET("jam-groups/{id}/bets")
     suspend fun getJamBets(
         @Header("Authorization") authorization: String,

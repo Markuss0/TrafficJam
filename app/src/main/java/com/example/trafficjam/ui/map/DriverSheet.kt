@@ -1,5 +1,12 @@
 package com.example.trafficjam.ui.map
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import com.example.trafficjam.ui.components.DriverBadges
+import com.example.trafficjam.model.report.DriverStats
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -57,9 +64,12 @@ internal fun DriverSheet(
     onOpenChat: () -> Unit,
     onStartGame: () -> Unit,
     onBlock: (() -> Unit)?,
-    onReport: (() -> Unit)?
+    onReport: (() -> Unit)?,
+    loadStats: suspend (String) -> DriverStats
 ) {
     val colors = TrafficJamTheme.colors
+    var stats by remember(driver.id) { mutableStateOf<DriverStats?>(null) }
+    LaunchedEffect(driver.id) { runCatching { loadStats(driver.id) }.onSuccess { stats = it } }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.panel) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -83,6 +93,7 @@ internal fun DriverSheet(
                 color = if (driver.online) colors.online else colors.muted,
                 style = MaterialTheme.typography.bodyMedium
             )
+            stats?.takeIf { it.points > 0 }?.let { DriverBadges(it, Modifier.padding(top = 10.dp)) }
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

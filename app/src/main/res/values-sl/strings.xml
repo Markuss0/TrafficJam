@@ -393,6 +393,12 @@
     <string name="jam_clearing_button">Spet teče</string>
     <string name="jam_clearing_failed">To trenutno ni uspelo.</string>
     <string name="sys_jam_clearing_report">%1$s sporoča: spet teče.</string>
+    <string name="badges_title">Točke in značke</string>
+    <string name="badges_none">Še nič. Točke dobiš, ko drugi potrdijo tvojo prijavo.</string>
+    <string name="badges_points">Točke: %1$d</string>
+    <string name="badge_first_report">Prva prijava</string>
+    <string name="badge_ten_reports">10 prijav</string>
+    <string name="badge_jam_pro">Strokovnjak za zastoje</string>
     <string name="jam_leave">Zapusti</string>
     <string name="jam_intro">Skupina zastoja: vozniki, ki tukaj stojijo s tabo in so se pridružili.</string>
     <string name="jam_auto_added_you">Samodejno si bil dodan, ker stojiš v tem zastoju.</string>
