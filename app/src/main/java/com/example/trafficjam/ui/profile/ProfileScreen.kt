@@ -1,5 +1,6 @@
 package com.example.trafficjam.ui.profile
 
+import com.example.trafficjam.service.location.JamAheadMonitor
 import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.graphics.Bitmap
@@ -300,6 +301,17 @@ fun ProfileScreen(
                     enabled = !isSaving,
                     onCheckedChange = {
                         save(UpdateProfileRequest(visibilityEnabled = it), context.getString(R.string.profile_visible_failed))
+                    }
+                )
+                var jamWarningEnabled by remember { mutableStateOf(JamAheadMonitor.isEnabled(context)) }
+                SettingSwitch(
+                    title = stringResource(R.string.jam_ahead_setting),
+                    text = stringResource(R.string.jam_ahead_setting_text),
+                    checked = jamWarningEnabled,
+                    enabled = true,
+                    onCheckedChange = {
+                        jamWarningEnabled = it
+                        JamAheadMonitor.setEnabled(context, it)
                     }
                 )
                 SettingSwitch(

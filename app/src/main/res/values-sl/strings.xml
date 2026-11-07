@@ -434,6 +434,10 @@
     <string name="routes_limit">Shraniš lahko največ 5 poti.</string>
     <string name="route_jam_title">Zastoj na tvoji poti</string>
     <string name="route_jam_notice">Zastoj na tvoji poti: %1$s</string>
+    <string name="jam_ahead_warning">Pozor: konec zastoja čez %1$s</string>
+    <string name="jam_ahead_setting">Opozorilo na konec zastoja</string>
+    <string name="jam_ahead_setting_text">Opozorilni zvok in velik napis, ko se hitro bližaš zastoju.</string>
+    <string name="jam_ahead_channel">Opozorilo na konec zastoja</string>
     <string name="jam_leave">Zapusti</string>
     <string name="jam_intro">Skupina zastoja: vozniki, ki tukaj stojijo s tabo in so se pridružili.</string>
     <string name="jam_auto_added_you">Samodejno si bil dodan, ker stojiš v tem zastoju.</string>

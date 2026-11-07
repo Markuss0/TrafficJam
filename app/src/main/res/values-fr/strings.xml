@@ -432,6 +432,10 @@
     <string name="routes_limit">Tu peux enregistrer 5 trajets au maximum.</string>
     <string name="route_jam_title">Bouchon sur ton trajet</string>
     <string name="route_jam_notice">Bouchon sur ton trajet : %1$s</string>
+    <string name="jam_ahead_warning">Attention : fin de bouchon dans %1$s</string>
+    <string name="jam_ahead_setting">Alerte de fin de bouchon</string>
+    <string name="jam_ahead_setting_text">Son et grand message quand tu approches vite d’un bouchon.</string>
+    <string name="jam_ahead_channel">Alerte de fin de bouchon</string>
     <string name="jam_leave">Quitter</string>
     <string name="jam_intro">Groupe de bouchon : les conducteurs coincés ici avec toi qui ont rejoint le groupe.</string>
     <string name="jam_auto_added_you">Tu as été ajouté automatiquement parce que tu es dans ce bouchon.</string>

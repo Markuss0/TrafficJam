@@ -432,6 +432,10 @@
     <string name="routes_limit">En fazla 5 rota kaydedebilirsin.</string>
     <string name="route_jam_title">Rotanda trafik var</string>
     <string name="route_jam_notice">Rotanda trafik var: %1$s</string>
+    <string name="jam_ahead_warning">Dikkat: trafik sonu %1$s ileride</string>
+    <string name="jam_ahead_setting">Trafik sonu uyarısı</string>
+    <string name="jam_ahead_setting_text">Trafiğe hızla yaklaşırken uyarı sesi ve büyük bildirim.</string>
+    <string name="jam_ahead_channel">Trafik sonu uyarısı</string>
     <string name="jam_leave">Ayrıl</string>
     <string name="jam_intro">Trafik grubu: burada seninle bekleyen ve gruba katılan sürücüler.</string>
     <string name="jam_auto_added_you">Bu trafikte olduğun için otomatik olarak eklendin.</string>

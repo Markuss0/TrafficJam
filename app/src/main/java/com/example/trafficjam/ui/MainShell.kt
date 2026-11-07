@@ -1,5 +1,7 @@
 package com.example.trafficjam.ui
 
+import com.example.trafficjam.service.location.JamAheadMonitor
+import com.example.trafficjam.ui.jam.JamAheadBanner
 import com.example.trafficjam.ui.jam.RescueLaneHint
 import com.example.trafficjam.ui.jam.JamInviteBanner
 import com.example.trafficjam.service.push.MessageNotifications
@@ -132,6 +134,25 @@ internal fun MainShell(
     // Rescue lane reminder: once per jam the driver is invited to or part of, also across restarts.
     val jamHintPreferences = remember(context) { context.getSharedPreferences("jam-hints", android.content.Context.MODE_PRIVATE) }
     var showRescueLaneHint by remember { mutableStateOf(false) }
+    var jamAheadMeters by remember { mutableStateOf<Int?>(null) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START) JamAheadMonitor.appVisible = true
+            if (event == Lifecycle.Event.ON_STOP) JamAheadMonitor.appVisible = false
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            JamAheadMonitor.appVisible = false
+        }
+    }
+    LaunchedEffect(Unit) { JamAheadMonitor.warnings.collect { jamAheadMeters = it.distanceMeters } }
+    LaunchedEffect(jamAheadMeters) {
+        if (jamAheadMeters != null) {
+            delay(JAM_AHEAD_VISIBLE_MILLIS)
+            jamAheadMeters = null
+        }
+    }
     var openJamGroupId by rememberSaveable { mutableStateOf<String?>(null) }
     var trafficReports by remember { mutableStateOf<List<TrafficReport>>(emptyList()) }
     var pois by remember { mutableStateOf<List<com.example.trafficjam.model.poi.Poi>>(emptyList()) }
@@ -572,6 +593,17 @@ internal fun MainShell(
             }
         }
 
+        jamAheadMeters?.let { meters ->
+            JamAheadBanner(
+                distanceMeters = meters,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 62.dp, start = 12.dp, end = 12.dp)
+                    .zIndex(4f)
+            )
+        }
+
         if (showRescueLaneHint) {
             RescueLaneHint(
                 onClose = { showRescueLaneHint = false },
@@ -728,3 +760,5 @@ private fun TabItem(label: String, @DrawableRes icon: Int, selected: Boolean, ba
         }
     }
 }
+
+private const val JAM_AHEAD_VISIBLE_MILLIS = 10_000L

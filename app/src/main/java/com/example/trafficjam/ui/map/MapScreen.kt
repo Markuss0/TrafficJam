@@ -1,5 +1,6 @@
 package com.example.trafficjam.ui.map
 
+import com.example.trafficjam.service.location.JamAheadMonitor
 import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.app.Activity
@@ -296,6 +297,7 @@ fun MapScreen(
         val listener = LocationListener { location ->
             if (latestDebugModeEnabled) return@LocationListener
             currentLocation = location
+            JamAheadMonitor.onLocation(context, location)
             val callback = latestUploadCallback
             val sample = DriverLocationSample(
                 latitude = location.latitude,
@@ -412,6 +414,7 @@ fun MapScreen(
                 time = now
             }
             currentLocation = location
+            JamAheadMonitor.onLocation(context, location)
             val sample = DriverLocationSample(
                 latitude = position.latitude,
                 longitude = position.longitude,
@@ -1255,7 +1258,10 @@ private fun DebugLocationControls(
                         Text(if (speed == 0f) "[Stillstand]" else "Stillstand")
                     }
                     OutlinedButton(onClick = { onSpeedChanged(8.33f) }, enabled = !running) {
-                        Text(if (speed > 0f) "[30 km/h]" else "30 km/h")
+                        Text(if (speed == 8.33f) "[30 km/h]" else "30 km/h")
+                    }
+                    OutlinedButton(onClick = { onSpeedChanged(27.8f) }, enabled = !running) {
+                        Text(if (speed == 27.8f) "[100 km/h]" else "100 km/h")
                     }
                 }
                 Text("GPS-Genauigkeit", style = MaterialTheme.typography.labelSmall)

@@ -70,6 +70,7 @@ interface GroupRow {
   active_members: number;
   invited: boolean;
   clearing_since: Date | null;
+  bearing_degrees: number | null;
   members: Array<{ id: string; username: string }> | null;
 }
 
@@ -91,7 +92,7 @@ const GROUP_SELECT = `
   SELECT g.id, g.name,
          ST_Y(g.center::geometry)::float8 AS center_latitude,
          ST_X(g.center::geometry)::float8 AS center_longitude,
-         g.path, g.member_count, g.length_meters, g.average_speed_kmh::float8 AS average_speed_kmh, g.lanes, g.road, g.place_name, g.trend_length_meters, g.started_at, g.below_threshold_since, g.clearing_since,
+         g.path, g.member_count, g.length_meters, g.average_speed_kmh::float8 AS average_speed_kmh, g.lanes, g.road, g.place_name, g.trend_length_meters, g.started_at, g.below_threshold_since, g.clearing_since, g.bearing_degrees::float8 AS bearing_degrees,
          (round(ST_Distance(g.center, own.position) / 100) * 100)::int AS distance_meters,
          CASE WHEN me.user_id IS NULL THEN 'none' WHEN me.left_at IS NULL THEN 'member' ELSE 'left' END AS membership,
          (SELECT count(*)::int FROM jam_group_members active WHERE active.group_id = g.id AND active.left_at IS NULL) AS active_members,
@@ -537,15 +538,16 @@ export class JamService implements JamOperations {
              trend_length_meters = CASE WHEN trend_at IS NULL OR trend_at <= now() - interval '5 minutes'
                THEN length_meters ELSE trend_length_meters END,
              trend_at = CASE WHEN trend_at IS NULL OR trend_at <= now() - interval '5 minutes' THEN now() ELSE trend_at END,
-             below_threshold_since = NULL
+             below_threshold_since = NULL,
+             bearing_degrees = COALESCE($8, bearing_degrees)
            WHERE id = $7 RETURNING id, name, road, place_name`,
-          [...values, existing.id]
+          [...values, existing.id, cluster.bearingDegrees]
         )
         : await client.query<StoredGroup>(
-          `INSERT INTO jam_groups (center, path, member_count, length_meters, average_speed_kmh, name)
-           VALUES (ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, $3, $4, $5, $6, $7)
+          `INSERT INTO jam_groups (center, path, member_count, length_meters, average_speed_kmh, name, bearing_degrees)
+           VALUES (ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, $3, $4, $5, $6, $7, $8)
            RETURNING id, name, road, place_name`,
-          [...values, jamName(cluster)]
+          [...values, jamName(cluster), cluster.bearingDegrees]
         );
       const group = stored.rows[0]!;
       invited.push(...await this.storeInvites(client, group, cluster.members.map((member) => member.userId)));
@@ -844,6 +846,7 @@ function toSummary(row: GroupRow, closeAfterHours: number): JamGroupSummary {
     distanceMeters: row.distance_meters,
     membership: row.membership,
     invited: row.invited,
+    bearingDegrees: row.bearing_degrees,
     clearing: row.clearing_since !== null,
     unreadCount: row.unread_count,
     members: row.members ?? []

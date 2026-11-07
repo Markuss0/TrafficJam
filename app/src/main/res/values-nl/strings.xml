@@ -432,6 +432,10 @@
     <string name="routes_limit">Je kunt maximaal 5 routes opslaan.</string>
     <string name="route_jam_title">File op je route</string>
     <string name="route_jam_notice">File op je route: %1$s</string>
+    <string name="jam_ahead_warning">Let op: einde file over %1$s</string>
+    <string name="jam_ahead_setting">Waarschuwing einde file</string>
+    <string name="jam_ahead_setting_text">Waarschuwingstoon en grote melding als je snel op een file afrijdt.</string>
+    <string name="jam_ahead_channel">Waarschuwing einde file</string>
     <string name="jam_leave">Verlaten</string>
     <string name="jam_intro">Filegroep: bestuurders die hier met jou vaststaan en lid zijn geworden.</string>
     <string name="jam_auto_added_you">Je bent automatisch toegevoegd omdat je in deze file staat.</string>

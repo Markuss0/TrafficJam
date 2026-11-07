@@ -47,6 +47,21 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+/** Large warning about a jam ahead: nothing to tap, it goes away by itself. */
+@Composable
+fun JamAheadBanner(distanceMeters: Int, modifier: Modifier = Modifier) {
+    val colors = TrafficJamTheme.colors
+    Surface(color = colors.danger, contentColor = Color.White, shape = RoundedCornerShape(20.dp), shadowElevation = 8.dp, modifier = modifier.fillMaxWidth()) {
+        Text(
+            stringResource(R.string.jam_ahead_warning, formatDistance(distanceMeters)),
+            fontWeight = FontWeight.Bold,
+            fontSize = 28.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 22.dp)
+        )
+    }
+}
+
 /** Invitation to the group of the jam the driver is in, answered with one tap. */
 @Composable
 fun JamInviteBanner(group: JamGroup, onJoin: () -> Unit, onDecline: () -> Unit, modifier: Modifier = Modifier) {

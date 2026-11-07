@@ -432,6 +432,10 @@
     <string name="routes_limit">Puoi salvare al massimo 5 percorsi.</string>
     <string name="route_jam_title">Coda sul tuo percorso</string>
     <string name="route_jam_notice">Coda sul tuo percorso: %1$s</string>
+    <string name="jam_ahead_warning">Attenzione: fine coda tra %1$s</string>
+    <string name="jam_ahead_setting">Avviso fine coda</string>
+    <string name="jam_ahead_setting_text">Suono e avviso grande quando ti avvicini velocemente a una coda.</string>
+    <string name="jam_ahead_channel">Avviso fine coda</string>
     <string name="jam_leave">Esci</string>
     <string name="jam_intro">Gruppo coda: chi è in coda qui con te e si è unito.</string>
     <string name="jam_auto_added_you">Sei stato aggiunto automaticamente perché sei in questa coda.</string>

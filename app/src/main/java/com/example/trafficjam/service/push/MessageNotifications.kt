@@ -1,5 +1,6 @@
 package com.example.trafficjam.service.push
 
+import com.example.trafficjam.ui.components.formatDistance
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -24,6 +25,8 @@ import com.example.trafficjam.R
 object MessageNotifications {
     private const val MESSAGES_CHANNEL = "messages"
     private const val NOTICES_CHANNEL = "notices"
+    private const val JAM_WARNING_CHANNEL = "jam_warnings"
+    private const val JAM_WARNING_ID = 4711
     private val self = Person.Builder().setName("Du").setKey("self").build()
 
     fun show(context: Context, payload: PushPayload) {
@@ -130,6 +133,30 @@ object MessageNotifications {
             .setShowsUserInterface(false)
             .build()
     }
+
+    /** Warning about a jam ahead while the app is not open; sound comes from the channel. */
+    fun showJamAhead(context: Context, distanceMeters: Int) {
+        if (!canNotify(context)) return
+        createChannels(context)
+        val open = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val notification = NotificationCompat.Builder(context, JAM_WARNING_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.jam_ahead_warning, formatDistance(distanceMeters)))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
+            .setTimeoutAfter(JAM_WARNING_VISIBLE_MILLIS)
+            .setAutoCancel(true)
+            .setContentIntent(
+                PendingIntent.getActivity(context, JAM_WARNING_ID, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            )
+            .build()
+        @Suppress("MissingPermission")
+        NotificationManagerCompat.from(context).notify(JAM_WARNING_ID, notification)
+    }
+
+    private const val JAM_WARNING_VISIBLE_MILLIS = 120_000L
 
     /** "auf A2 bei Graz" from a push about a jam, null while the server knows neither. */
     private fun jamWhere(context: Context, notice: PushPayload.Notice): String? {
@@ -251,6 +278,9 @@ object MessageNotifications {
         manager.createNotificationChannel(
             NotificationChannel(MESSAGES_CHANNEL, "Nachrichten", NotificationManager.IMPORTANCE_HIGH)
                 .apply { description = "Chats und Stau-Gruppen, auch in Android Auto" }
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(JAM_WARNING_CHANNEL, context.getString(R.string.jam_ahead_channel), NotificationManager.IMPORTANCE_HIGH)
         )
         manager.createNotificationChannel(
             NotificationChannel(NOTICES_CHANNEL, "Hinweise", NotificationManager.IMPORTANCE_DEFAULT)

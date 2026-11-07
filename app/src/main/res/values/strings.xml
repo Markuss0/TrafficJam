@@ -433,6 +433,10 @@
     <string name="routes_limit">Du kannst höchstens 5 Strecken speichern.</string>
     <string name="route_jam_title">Stau auf deiner Strecke</string>
     <string name="route_jam_notice">Stau auf deiner Strecke: %1$s</string>
+    <string name="jam_ahead_warning">Achtung: Stauende in %1$s</string>
+    <string name="jam_ahead_setting">Stauende-Warnung</string>
+    <string name="jam_ahead_setting_text">Warnton und großer Hinweis, wenn du schnell auf einen Stau zufährst.</string>
+    <string name="jam_ahead_channel">Stauende-Warnung</string>
     <string name="jam_leave">Verlassen</string>
     <string name="jam_intro">Stau-Gruppe: Fahrer, die hier mit dir im Stau stehen und beigetreten sind.</string>
     <string name="jam_auto_added_you">Du wurdest automatisch hinzugefügt, weil du hier im Stau stehst.</string>

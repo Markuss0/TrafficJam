@@ -432,6 +432,10 @@
     <string name="routes_limit">You can save at most 5 routes.</string>
     <string name="route_jam_title">Jam on your route</string>
     <string name="route_jam_notice">Jam on your route: %1$s</string>
+    <string name="jam_ahead_warning">Warning: jam ahead in %1$s</string>
+    <string name="jam_ahead_setting">Jam-ahead warning</string>
+    <string name="jam_ahead_setting_text">Warning sound and large note when you approach a jam at speed.</string>
+    <string name="jam_ahead_channel">Jam-ahead warning</string>
     <string name="jam_leave">Leave</string>
     <string name="jam_intro">Jam group: drivers stuck here with you who have joined.</string>
     <string name="jam_auto_added_you">You were added automatically because you are in this jam.</string>

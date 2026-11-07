@@ -14,6 +14,8 @@ export interface JamCluster {
   /** Largest distance between two members, in meters. */
   lengthMeters: number;
   averageSpeedKmh: number;
+  /** Direction the jam is heading, null when no member has a direction. */
+  bearingDegrees: number | null;
   /** Coarse member positions ordered along the jam, for drawing a line. */
   path: Array<[latitude: number, longitude: number]>;
 }
@@ -81,10 +83,21 @@ export function findJamClusters(drivers: SlowDriver[]): JamCluster[] {
       centerLongitude: center.longitude,
       lengthMeters: Math.round(lengthMeters / 100) * 100,
       averageSpeedKmh: Math.round(members.reduce((sum, member) => sum + member.speedKmh, 0) / members.length),
+      bearingDegrees: averageBearing(members.map((member) => member.bearingDegrees)),
       path: orderedPath(members)
     });
   }
   return clusters;
+}
+
+/** Average of compass directions; plain averaging would turn 350 and 10 degrees into south. */
+export function averageBearing(bearings: ReadonlyArray<number | null>): number | null {
+  const known = bearings.filter((bearing): bearing is number => bearing !== null);
+  if (known.length === 0) return null;
+  const radians = Math.PI / 180;
+  const x = known.reduce((sum, bearing) => sum + Math.sin(bearing * radians), 0);
+  const y = known.reduce((sum, bearing) => sum + Math.cos(bearing * radians), 0);
+  return (Math.atan2(x, y) / radians + 360) % 360;
 }
 
 function centerOf(members: SlowDriver[]) {

@@ -30,6 +30,8 @@ export interface JamGroupSummary {
   membership: JamMembership;
   /** The driver is in this jam and has an open invitation to the group. */
   invited: boolean;
+  /** Direction the jam is heading, null when unknown. */
+  bearingDegrees: number | null;
   /** "Stau löst sich auf": a member said so or drivers are getting faster. */
   clearing: boolean;
   /** Messages from others since the member last opened the chat (0 for non-members). */

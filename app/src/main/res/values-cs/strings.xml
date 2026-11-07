@@ -434,6 +434,10 @@
     <string name="routes_limit">Můžeš uložit nejvýše 5 tras.</string>
     <string name="route_jam_title">Kolona na tvé trase</string>
     <string name="route_jam_notice">Kolona na tvé trase: %1$s</string>
+    <string name="jam_ahead_warning">Pozor: konec kolony za %1$s</string>
+    <string name="jam_ahead_setting">Varování před koncem kolony</string>
+    <string name="jam_ahead_setting_text">Varovný tón a velké upozornění, když rychle přijíždíš ke koloně.</string>
+    <string name="jam_ahead_channel">Varování před koncem kolony</string>
     <string name="jam_leave">Opustit</string>
     <string name="jam_intro">Skupina kolony: řidiči, kteří tu s tebou stojí a připojili se.</string>
     <string name="jam_auto_added_you">Byl jsi přidán automaticky, protože stojíš v této koloně.</string>

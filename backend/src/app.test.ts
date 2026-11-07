@@ -287,6 +287,7 @@ const authHeaders = {
 const jamGroupId = "14141414-1414-4414-8414-141414141414";
 const jamCalls: Array<{ method: string; args: unknown[] }> = [];
 const sampleJam = {
+  bearingDegrees: null,
   invited: false,
   clearing: false,
   id: jamGroupId, name: "Stau bei Oberwart", centerLatitude: 47.29, centerLongitude: 16.2,

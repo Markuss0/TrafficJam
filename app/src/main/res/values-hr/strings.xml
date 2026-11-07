@@ -433,6 +433,10 @@
     <string name="routes_limit">Možeš spremiti najviše 5 ruta.</string>
     <string name="route_jam_title">Gužva na tvojoj ruti</string>
     <string name="route_jam_notice">Gužva na tvojoj ruti: %1$s</string>
+    <string name="jam_ahead_warning">Pažnja: kraj gužve za %1$s</string>
+    <string name="jam_ahead_setting">Upozorenje na kraj gužve</string>
+    <string name="jam_ahead_setting_text">Zvuk upozorenja i velika obavijest kad brzo prilaziš gužvi.</string>
+    <string name="jam_ahead_channel">Upozorenje na kraj gužve</string>
     <string name="jam_leave">Napusti</string>
     <string name="jam_intro">Grupa gužve: vozači koji ovdje stoje s tobom i pridružili su se.</string>
     <string name="jam_auto_added_you">Automatski si dodan jer stojiš u ovoj gužvi.</string>

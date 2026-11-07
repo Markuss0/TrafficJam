@@ -69,6 +69,7 @@ class DrivingLocationService : Service(), LocationListener {
     }
 
     override fun onLocationChanged(location: Location) {
+        JamAheadMonitor.onLocation(applicationContext, location)
         val timestamp = location.time.takeIf { it > 0 } ?: System.currentTimeMillis()
         val sample = DriverLocationSample(
             latitude = location.latitude,

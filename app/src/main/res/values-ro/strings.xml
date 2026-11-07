@@ -433,6 +433,10 @@
     <string name="routes_limit">Poți salva cel mult 5 trasee.</string>
     <string name="route_jam_title">Ambuteiaj pe traseul tău</string>
     <string name="route_jam_notice">Ambuteiaj pe traseul tău: %1$s</string>
+    <string name="jam_ahead_warning">Atenție: capătul ambuteiajului în %1$s</string>
+    <string name="jam_ahead_setting">Avertizare capăt de ambuteiaj</string>
+    <string name="jam_ahead_setting_text">Sunet și mesaj mare când te apropii repede de un ambuteiaj.</string>
+    <string name="jam_ahead_channel">Avertizare capăt de ambuteiaj</string>
     <string name="jam_leave">Ieși</string>
     <string name="jam_intro">Grup de ambuteiaj: șoferii blocați aici cu tine care s-au alăturat.</string>
     <string name="jam_auto_added_you">Ai fost adăugat automat pentru că ești în acest ambuteiaj.</string>

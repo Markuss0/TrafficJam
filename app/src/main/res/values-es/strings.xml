@@ -432,6 +432,10 @@
     <string name="routes_limit">Puedes guardar 5 rutas como máximo.</string>
     <string name="route_jam_title">Atasco en tu ruta</string>
     <string name="route_jam_notice">Atasco en tu ruta: %1$s</string>
+    <string name="jam_ahead_warning">Atención: final del atasco en %1$s</string>
+    <string name="jam_ahead_setting">Aviso de final de atasco</string>
+    <string name="jam_ahead_setting_text">Sonido y aviso grande cuando te acercas rápido a un atasco.</string>
+    <string name="jam_ahead_channel">Aviso de final de atasco</string>
     <string name="jam_leave">Salir</string>
     <string name="jam_intro">Grupo del atasco: conductores atascados aquí contigo que se han unido.</string>
     <string name="jam_auto_added_you">Se te ha añadido automáticamente porque estás en este atasco.</string>

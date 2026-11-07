@@ -434,6 +434,10 @@
     <string name="routes_limit">Możesz zapisać najwyżej 5 tras.</string>
     <string name="route_jam_title">Korek na twojej trasie</string>
     <string name="route_jam_notice">Korek na twojej trasie: %1$s</string>
+    <string name="jam_ahead_warning">Uwaga: koniec korka za %1$s</string>
+    <string name="jam_ahead_setting">Ostrzeżenie o końcu korka</string>
+    <string name="jam_ahead_setting_text">Dźwięk i duży komunikat, gdy szybko zbliżasz się do korka.</string>
+    <string name="jam_ahead_channel">Ostrzeżenie o końcu korka</string>
     <string name="jam_leave">Opuść</string>
     <string name="jam_intro">Grupa korka: kierowcy, którzy stoją tu z tobą i dołączyli.</string>
     <string name="jam_auto_added_you">Zostałeś dodany automatycznie, bo stoisz w tym korku.</string>

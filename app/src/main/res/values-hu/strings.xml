@@ -432,6 +432,10 @@
     <string name="routes_limit">Legfeljebb 5 útvonalat menthetsz.</string>
     <string name="route_jam_title">Dugó az útvonaladon</string>
     <string name="route_jam_notice">Dugó az útvonaladon: %1$s</string>
+    <string name="jam_ahead_warning">Figyelem: dugó vége %1$s múlva</string>
+    <string name="jam_ahead_setting">Dugóvég-figyelmeztetés</string>
+    <string name="jam_ahead_setting_text">Hangjelzés és nagy felirat, ha gyorsan közelítesz egy dugóhoz.</string>
+    <string name="jam_ahead_channel">Dugóvég-figyelmeztetés</string>
     <string name="jam_leave">Kilépés</string>
     <string name="jam_intro">Dugócsoport: a veled itt álló sofőrök, akik csatlakoztak.</string>
     <string name="jam_auto_added_you">Automatikusan hozzáadtunk, mert ebben a dugóban állsz.</string>

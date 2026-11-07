@@ -29,6 +29,8 @@ data class JamGroup(
     val membership: String?,
     /** The driver is in this jam and has an open invitation to the group. */
     val invited: Boolean = false,
+    /** Direction the jam is heading, null when unknown. */
+    val bearingDegrees: Double? = null,
     /** "Stau löst sich auf": a member said so or drivers are getting faster. */
     val clearing: Boolean = false,
     val unreadCount: Int = 0,

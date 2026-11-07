@@ -432,6 +432,10 @@
     <string name="routes_limit">Podes guardar no máximo 5 percursos.</string>
     <string name="route_jam_title">Trânsito no teu percurso</string>
     <string name="route_jam_notice">Trânsito no teu percurso: %1$s</string>
+    <string name="jam_ahead_warning">Atenção: fim do trânsito a %1$s</string>
+    <string name="jam_ahead_setting">Aviso de fim de trânsito</string>
+    <string name="jam_ahead_setting_text">Som e aviso grande quando te aproximas depressa de trânsito.</string>
+    <string name="jam_ahead_channel">Aviso de fim de trânsito</string>
     <string name="jam_leave">Sair</string>
     <string name="jam_intro">Grupo do engarrafamento: condutores parados aqui contigo que se juntaram.</string>
     <string name="jam_auto_added_you">Foste adicionado automaticamente porque estás nesta fila.</string>
