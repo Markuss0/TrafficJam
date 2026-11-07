@@ -148,6 +148,7 @@ private class FakeRemote(private val response: AuthResponse) : AuthRemoteDataSou
     override suspend fun joinJamGroup(accessToken: String, groupId: String) = error("unused")
     override suspend fun leaveJamGroup(accessToken: String, groupId: String) = Unit
     override suspend fun declineJamInvite(accessToken: String, groupId: String) = Unit
+    override suspend fun reportJamClearing(accessToken: String, groupId: String) = Unit
     override suspend fun getJamBets(accessToken: String, groupId: String) = error("unused")
     override suspend fun getSlfRound(accessToken: String, groupId: String) = error("unused")
     override suspend fun startSlfRound(accessToken: String, groupId: String) = error("unused")

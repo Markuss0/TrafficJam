@@ -185,6 +185,12 @@ internal interface TrafficJamApi {
         @Path("id") groupId: String
     )
 
+    @POST("jam-groups/{id}/clearing")
+    suspend fun reportJamClearing(
+        @Header("Authorization") authorization: String,
+        @Path("id") groupId: String
+    ): JamGroupResponse
+
     @POST("jam-groups/{id}/decline")
     suspend fun declineJamInvite(
         @Header("Authorization") authorization: String,

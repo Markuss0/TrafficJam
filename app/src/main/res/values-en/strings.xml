@@ -387,6 +387,10 @@
     <string name="jam_invite_decline">No thanks</string>
     <string name="rescue_lane_title">Form an emergency lane</string>
     <string name="rescue_lane_text">Left lane far left, all others far right.</string>
+    <string name="jam_clearing">Jam is clearing</string>
+    <string name="jam_clearing_button">Traffic is moving</string>
+    <string name="jam_clearing_failed">That did not work just now.</string>
+    <string name="sys_jam_clearing_report">%1$s reports: traffic is moving.</string>
     <string name="jam_leave">Leave</string>
     <string name="jam_intro">Jam group: drivers stuck here with you who have joined.</string>
     <string name="jam_auto_added_you">You were added automatically because you are in this jam.</string>

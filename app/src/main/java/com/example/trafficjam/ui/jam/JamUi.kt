@@ -131,7 +131,8 @@ fun jamStats(resources: Resources, group: JamGroup): String =
 fun jamEstimate(group: JamGroup): String? = jamEstimate(LocalContext.current.resources, group)
 
 fun jamEstimate(resources: Resources, group: JamGroup): String? {
-    if (group.isOver || group.estimatedCars <= 0) return null
+    if (group.isOver) return null
+    if (group.estimatedCars <= 0) return if (group.clearing) resources.getString(R.string.jam_clearing) else null
     val parts = mutableListOf(
         resources.getString(
             R.string.jam_estimate_cars,
@@ -140,9 +141,10 @@ fun jamEstimate(resources: Resources, group: JamGroup): String? {
         if (group.minutesToEnd >= MAX_MINUTES_TO_END) resources.getString(R.string.jam_estimate_long)
         else resources.getString(R.string.jam_estimate_minutes, group.minutesToEnd.coerceAtLeast(1))
     )
-    when (group.trend) {
-        "growing" -> parts += resources.getString(R.string.jam_trend_growing)
-        "shrinking" -> parts += resources.getString(R.string.jam_trend_shrinking)
+    when {
+        group.clearing -> parts.add(0, resources.getString(R.string.jam_clearing))
+        group.trend == "growing" -> parts += resources.getString(R.string.jam_trend_growing)
+        group.trend == "shrinking" -> parts += resources.getString(R.string.jam_trend_shrinking)
     }
     return parts.joinToString(" · ")
 }

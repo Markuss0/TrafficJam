@@ -387,6 +387,10 @@
     <string name="jam_invite_decline">Não, obrigado</string>
     <string name="rescue_lane_title">Forma um corredor de emergência</string>
     <string name="rescue_lane_text">Faixa da esquerda toda à esquerda, as outras toda à direita.</string>
+    <string name="jam_clearing">O engarrafamento está a dissolver-se</string>
+    <string name="jam_clearing_button">Já anda</string>
+    <string name="jam_clearing_failed">Não resultou agora.</string>
+    <string name="sys_jam_clearing_report">%1$s informa: já anda.</string>
     <string name="jam_leave">Sair</string>
     <string name="jam_intro">Grupo do engarrafamento: condutores parados aqui contigo que se juntaram.</string>
     <string name="jam_auto_added_you">Foste adicionado automaticamente porque estás nesta fila.</string>

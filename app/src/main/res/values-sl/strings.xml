@@ -389,6 +389,10 @@
     <string name="jam_invite_decline">Ne, hvala</string>
     <string name="rescue_lane_title">Naredi reševalni pas</string>
     <string name="rescue_lane_text">Levi pas čisto levo, vsi drugi čisto desno.</string>
+    <string name="jam_clearing">Zastoj se razblinja</string>
+    <string name="jam_clearing_button">Spet teče</string>
+    <string name="jam_clearing_failed">To trenutno ni uspelo.</string>
+    <string name="sys_jam_clearing_report">%1$s sporoča: spet teče.</string>
     <string name="jam_leave">Zapusti</string>
     <string name="jam_intro">Skupina zastoja: vozniki, ki tukaj stojijo s tabo in so se pridružili.</string>
     <string name="jam_auto_added_you">Samodejno si bil dodan, ker stojiš v tem zastoju.</string>

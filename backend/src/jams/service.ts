@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import { resolveBets } from "./bets.js";
+import { CLEARING_RESET_AFTER, isJamClearing } from "./clearing.js";
 import { isReportInviteCandidate, REPORT_GROUP_INTERVAL, REPORT_INVITE_RADIUS_METERS } from "./report-groups.js";
 import { normalizeSlfAnswers, pickSlfLetter, scoreSlf, SLF_ROUND_SECONDS, type SlfAnswers } from "./slf.js";
 import { estimateJam } from "./estimates.js";
@@ -68,6 +69,7 @@ interface GroupRow {
   unread_count: number;
   active_members: number;
   invited: boolean;
+  clearing_since: Date | null;
   members: Array<{ id: string; username: string }> | null;
 }
 
@@ -89,7 +91,7 @@ const GROUP_SELECT = `
   SELECT g.id, g.name,
          ST_Y(g.center::geometry)::float8 AS center_latitude,
          ST_X(g.center::geometry)::float8 AS center_longitude,
-         g.path, g.member_count, g.length_meters, g.average_speed_kmh::float8 AS average_speed_kmh, g.lanes, g.road, g.place_name, g.trend_length_meters, g.started_at, g.below_threshold_since,
+         g.path, g.member_count, g.length_meters, g.average_speed_kmh::float8 AS average_speed_kmh, g.lanes, g.road, g.place_name, g.trend_length_meters, g.started_at, g.below_threshold_since, g.clearing_since,
          (round(ST_Distance(g.center, own.position) / 100) * 100)::int AS distance_meters,
          CASE WHEN me.user_id IS NULL THEN 'none' WHEN me.left_at IS NULL THEN 'member' ELSE 'left' END AS membership,
          (SELECT count(*)::int FROM jam_group_members active WHERE active.group_id = g.id AND active.left_at IS NULL) AS active_members,
@@ -162,6 +164,57 @@ export class JamService implements JamOperations {
     );
     if (result.rowCount === 0) throw new NotJamMemberError("Not a member");
     await this.insertSystemMessage(this.pool, groupId, user.id, `${user.displayName} hat die Gruppe verlassen.`, "jam_left");
+  }
+
+  async reportClearing(accessToken: string, groupId: string): Promise<JamGroupSummary> {
+    const user = await this.auth.getProfile(accessToken);
+    await this.requireMember(user.id, groupId);
+    const reported = await this.pool.query(
+      "INSERT INTO jam_clearing_reports (group_id, user_id) VALUES ($1, $2) ON CONFLICT (group_id, user_id) DO NOTHING",
+      [groupId, user.id]
+    );
+    if (reported.rowCount) {
+      await this.pool.query("UPDATE jam_groups SET clearing_since = COALESCE(clearing_since, now()) WHERE id = $1", [groupId]);
+      await this.insertMessage(this.pool, groupId, user.id, user.displayName, `${user.displayName} meldet: Es geht wieder.`, "system", undefined,
+        { code: "jam_clearing_report", args: { name: user.displayName } });
+    }
+    return this.findGroup(user.id, groupId);
+  }
+
+  /** Marks jams whose known drivers got fast again and takes the mark back when nothing confirms it. */
+  private async updateClearing(): Promise<void> {
+    const drivers = await this.pool.query<{
+      group_id: string; user_id: string; speed_kmh: number; clearing_since: Date | null;
+    }>(
+      `SELECT g.id AS group_id, l.user_id, (COALESCE(l.speed_meters_per_second, 0) * 3.6)::float8 AS speed_kmh, g.clearing_since
+       FROM jam_groups g
+       JOIN (
+         SELECT group_id, user_id FROM jam_group_members WHERE left_at IS NULL
+         UNION SELECT group_id, user_id FROM jam_group_invites
+       ) known ON known.group_id = g.id
+       JOIN current_driver_locations l ON l.user_id = known.user_id AND l.updated_at >= now() - interval '90 seconds'
+       WHERE g.dissolved_at IS NULL AND ${JAM_ACTIVE_SQL}`
+    );
+    const clearing = new Set<string>();
+    const byGroup = new Map<string, typeof drivers.rows>();
+    for (const row of drivers.rows) byGroup.set(row.group_id, [...(byGroup.get(row.group_id) ?? []), row]);
+    for (const [groupId, rows] of byGroup) {
+      if (!isJamClearing(rows.map((row) => row.speed_kmh))) continue;
+      clearing.add(groupId);
+      if (rows[0]!.clearing_since) continue;
+      await this.pool.query("UPDATE jam_groups SET clearing_since = now() WHERE id = $1", [groupId]);
+      await this.insertMessage(this.pool, groupId, rows[0]!.user_id, "Traffic Jam", "Stau löst sich auf.", "system", undefined,
+        { code: "jam_clearing", args: {} });
+    }
+    await this.pool.query(
+      `WITH reset AS (
+         UPDATE jam_groups g SET clearing_since = NULL
+         WHERE g.clearing_since <= now() - interval '${CLEARING_RESET_AFTER}' AND NOT (g.id = ANY($1::uuid[]))
+         RETURNING g.id
+       )
+       DELETE FROM jam_clearing_reports r USING reset WHERE r.group_id = reset.id`,
+      [[...clearing]]
+    );
   }
 
   async declineJamInvite(accessToken: string, groupId: string): Promise<void> {
@@ -443,6 +496,7 @@ export class JamService implements JamOperations {
       );
       await this.resolveBets(group.id);
     }
+    await this.updateClearing();
     await this.finishDueSlfRounds();
     await this.closeEndedGroups();
   }
@@ -790,6 +844,7 @@ function toSummary(row: GroupRow, closeAfterHours: number): JamGroupSummary {
     distanceMeters: row.distance_meters,
     membership: row.membership,
     invited: row.invited,
+    clearing: row.clearing_since !== null,
     unreadCount: row.unread_count,
     members: row.members ?? []
   };

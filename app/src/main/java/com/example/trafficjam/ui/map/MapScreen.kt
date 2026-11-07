@@ -848,7 +848,8 @@ fun MapScreen(
                 // Only a jam nearby is worth a banner; a clear road keeps the map free.
                 nextJam != null -> JamPill(
                     text = stringResource(R.string.map_jam_pill, rememberJamName(nextJam), nextJam.memberCount) +
-                        (nextJam.distanceMeters?.let { stringResource(R.string.map_next_jam_distance, formatDistance(it)) } ?: ""),
+                        (nextJam.distanceMeters?.let { stringResource(R.string.map_next_jam_distance, formatDistance(it)) } ?: "") +
+                        (if (nextJam.clearing) " · " + stringResource(R.string.jam_clearing) else ""),
                     onClick = { selectedJamId = nextJam.id }
                 )
                 else -> Unit

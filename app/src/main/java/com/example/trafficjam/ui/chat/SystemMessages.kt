@@ -26,6 +26,8 @@ fun systemMessageText(resources: Resources, code: String?, args: Map<String, Str
         "jam_bet_result" -> resources.getString(R.string.sys_jam_bet_result, name, values["minutes"].orEmpty(), values["actual"].orEmpty())
         "jam_slf_started" -> resources.getString(R.string.sys_jam_slf_started, name, values["letter"].orEmpty())
         "jam_slf_result" -> resources.getString(R.string.sys_jam_slf_result, values["letter"].orEmpty(), values["scores"].orEmpty())
+        "jam_clearing" -> resources.getString(R.string.jam_clearing)
+        "jam_clearing_report" -> resources.getString(R.string.sys_jam_clearing_report, name)
         "game_won", "game_draw" -> {
             val game = GameType.entries.firstOrNull { it.apiValue == values["game"] }?.let { resources.getString(it.labelRes) }
                 ?: return body

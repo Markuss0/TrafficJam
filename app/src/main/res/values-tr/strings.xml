@@ -387,6 +387,10 @@
     <string name="jam_invite_decline">Hayır, teşekkürler</string>
     <string name="rescue_lane_title">Emniyet koridoru oluştur</string>
     <string name="rescue_lane_text">Sol şerit tamamen sola, diğerleri tamamen sağa.</string>
+    <string name="jam_clearing">Trafik açılıyor</string>
+    <string name="jam_clearing_button">Trafik açıldı</string>
+    <string name="jam_clearing_failed">Bu şu anda yapılamadı.</string>
+    <string name="sys_jam_clearing_report">%1$s bildiriyor: trafik açıldı.</string>
     <string name="jam_leave">Ayrıl</string>
     <string name="jam_intro">Trafik grubu: burada seninle bekleyen ve gruba katılan sürücüler.</string>
     <string name="jam_auto_added_you">Bu trafikte olduğun için otomatik olarak eklendin.</string>

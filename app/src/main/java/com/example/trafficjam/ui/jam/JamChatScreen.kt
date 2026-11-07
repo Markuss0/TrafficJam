@@ -1,5 +1,6 @@
 package com.example.trafficjam.ui.jam
 
+import androidx.compose.foundation.layout.height
 import com.example.trafficjam.service.radio.RadioModeration
 import com.example.trafficjam.ui.chat.systemMessageText
 import androidx.compose.ui.platform.LocalContext
@@ -107,6 +108,7 @@ fun JamChatScreen(
     var confirmLeave by remember { mutableStateOf(false) }
     var openGame by remember { mutableStateOf<JamGame?>(null) }
     var showGamePicker by remember { mutableStateOf(false) }
+    var reportedClearing by remember(group.id) { mutableStateOf(false) }
     var safetyTarget by remember { mutableStateOf<ChatUser?>(null) }
     var blockTarget by remember { mutableStateOf<ChatUser?>(null) }
     var reportTarget by remember { mutableStateOf<ChatUser?>(null) }
@@ -297,6 +299,32 @@ fun JamChatScreen(
                     }
                 }
                 SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
+            }
+            if (!group.isOver) {
+                if (group.clearing || reportedClearing) {
+                    Text(
+                        stringResource(R.string.jam_clearing),
+                        color = colors.online,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                } else {
+                    // One large tap, so it also works without looking for long.
+                    androidx.compose.material3.Button(
+                        onClick = {
+                            reportedClearing = true
+                            scope.launch {
+                                runCatching { authRepository.reportJamClearing(group.id) }.onFailure {
+                                    reportedClearing = false
+                                    snackbarHostState.showSnackbar(resources.getString(R.string.jam_clearing_failed))
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = colors.online),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).height(56.dp)
+                    ) { Text(stringResource(R.string.jam_clearing_button)) }
+                }
             }
             // Group radio works while driving too: hold one button and speak.
             GroupRadioBar(groupId = group.id, sending = sending, onTransmit = ::sendGroupRadio)

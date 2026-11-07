@@ -387,6 +387,10 @@
     <string name="jam_invite_decline">Non merci</string>
     <string name="rescue_lane_title">Forme un couloir de secours</string>
     <string name="rescue_lane_text">Voie de gauche tout à gauche, les autres tout à droite.</string>
+    <string name="jam_clearing">Le bouchon se résorbe</string>
+    <string name="jam_clearing_button">Ça repart</string>
+    <string name="jam_clearing_failed">Cela n\'a pas marché.</string>
+    <string name="sys_jam_clearing_report">%1$s signale : ça repart.</string>
     <string name="jam_leave">Quitter</string>
     <string name="jam_intro">Groupe de bouchon : les conducteurs coincés ici avec toi qui ont rejoint le groupe.</string>
     <string name="jam_auto_added_you">Tu as été ajouté automatiquement parce que tu es dans ce bouchon.</string>

@@ -387,6 +387,10 @@
     <string name="jam_invite_decline">No, grazie</string>
     <string name="rescue_lane_title">Forma il corridoio di emergenza</string>
     <string name="rescue_lane_text">Corsia di sinistra tutta a sinistra, le altre tutte a destra.</string>
+    <string name="jam_clearing">La coda si sta sciogliendo</string>
+    <string name="jam_clearing_button">Si riparte</string>
+    <string name="jam_clearing_failed">Non ha funzionato.</string>
+    <string name="sys_jam_clearing_report">%1$s segnala: si riparte.</string>
     <string name="jam_leave">Esci</string>
     <string name="jam_intro">Gruppo coda: chi è in coda qui con te e si è unito.</string>
     <string name="jam_auto_added_you">Sei stato aggiunto automaticamente perché sei in questa coda.</string>

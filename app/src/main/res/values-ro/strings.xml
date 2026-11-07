@@ -388,6 +388,10 @@
     <string name="jam_invite_decline">Nu, mulțumesc</string>
     <string name="rescue_lane_title">Formează culoarul de salvare</string>
     <string name="rescue_lane_text">Banda din stânga complet la stânga, celelalte complet la dreapta.</string>
+    <string name="jam_clearing">Ambuteiajul se dizolvă</string>
+    <string name="jam_clearing_button">Se circulă din nou</string>
+    <string name="jam_clearing_failed">Nu a reușit acum.</string>
+    <string name="sys_jam_clearing_report">%1$s anunță: se circulă din nou.</string>
     <string name="jam_leave">Ieși</string>
     <string name="jam_intro">Grup de ambuteiaj: șoferii blocați aici cu tine care s-au alăturat.</string>
     <string name="jam_auto_added_you">Ai fost adăugat automat pentru că ești în acest ambuteiaj.</string>

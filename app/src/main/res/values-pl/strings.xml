@@ -389,6 +389,10 @@
     <string name="jam_invite_decline">Nie, dziękuję</string>
     <string name="rescue_lane_title">Utwórz korytarz życia</string>
     <string name="rescue_lane_text">Lewy pas maksymalnie w lewo, pozostałe maksymalnie w prawo.</string>
+    <string name="jam_clearing">Korek się rozładowuje</string>
+    <string name="jam_clearing_button">Znów jedziemy</string>
+    <string name="jam_clearing_failed">Teraz się nie udało.</string>
+    <string name="sys_jam_clearing_report">%1$s zgłasza: znów jedziemy.</string>
     <string name="jam_leave">Opuść</string>
     <string name="jam_intro">Grupa korka: kierowcy, którzy stoją tu z tobą i dołączyli.</string>
     <string name="jam_auto_added_you">Zostałeś dodany automatycznie, bo stoisz w tym korku.</string>

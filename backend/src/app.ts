@@ -651,13 +651,15 @@ async function routeChatRequest(
     return true;
   }
 
-  const jamActionMatch = path.match(/^\/jam-groups\/([^/]+)\/(join|leave|decline)$/);
+  const jamActionMatch = path.match(/^\/jam-groups\/([^/]+)\/(join|leave|decline|clearing)$/);
   if (request.method === "POST" && jamActionMatch) {
     const token = requireAccessToken(request);
     const groupId = requireUuid(jamActionMatch[1], "groupId");
     const jams = requireJamService(dependencies);
     if (jamActionMatch[2] === "join") {
       sendJson(response, 200, { group: await jams.joinJamGroup(token, groupId) }, true);
+    } else if (jamActionMatch[2] === "clearing") {
+      sendJson(response, 200, { group: await jams.reportClearing(token, groupId) }, true);
     } else {
       if (jamActionMatch[2] === "leave") await jams.leaveJamGroup(token, groupId);
       else await jams.declineJamInvite(token, groupId);

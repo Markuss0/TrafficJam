@@ -30,6 +30,8 @@ export interface JamGroupSummary {
   membership: JamMembership;
   /** The driver is in this jam and has an open invitation to the group. */
   invited: boolean;
+  /** "Stau löst sich auf": a member said so or drivers are getting faster. */
+  clearing: boolean;
   /** Messages from others since the member last opened the chat (0 for non-members). */
   unreadCount: number;
   /** Visible members (blocked users removed). */
@@ -64,6 +66,8 @@ export interface JamOperations {
   leaveJamGroup(accessToken: string, groupId: string): Promise<void>;
   /** "Nein danke": no further invitation to this jam. */
   declineJamInvite(accessToken: string, groupId: string): Promise<void>;
+  /** "Es geht wieder": announced in the group once per member. */
+  reportClearing(accessToken: string, groupId: string): Promise<JamGroupSummary>;
   getJamMessages(accessToken: string, groupId: string, options: { before?: string; limit: number }): Promise<JamMessagePage>;
   sendJamMessage(accessToken: string, groupId: string, body: string): Promise<JamMessage>;
   markJamGroupRead(accessToken: string, groupId: string): Promise<void>;

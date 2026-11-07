@@ -387,6 +387,10 @@
     <string name="jam_invite_decline">Nee, bedankt</string>
     <string name="rescue_lane_title">Vorm een reddingsstrook</string>
     <string name="rescue_lane_text">Linkerrijstrook helemaal links, alle andere helemaal rechts.</string>
+    <string name="jam_clearing">File lost op</string>
+    <string name="jam_clearing_button">Het rijdt weer</string>
+    <string name="jam_clearing_failed">Dat is nu niet gelukt.</string>
+    <string name="sys_jam_clearing_report">%1$s meldt: het rijdt weer.</string>
     <string name="jam_leave">Verlaten</string>
     <string name="jam_intro">Filegroep: bestuurders die hier met jou vaststaan en lid zijn geworden.</string>
     <string name="jam_auto_added_you">Je bent automatisch toegevoegd omdat je in deze file staat.</string>

@@ -387,6 +387,10 @@
     <string name="jam_invite_decline">Köszönöm, nem</string>
     <string name="rescue_lane_title">Alakíts mentési folyosót!</string>
     <string name="rescue_lane_text">A bal sáv balra, az összes többi jobbra.</string>
+    <string name="jam_clearing">A dugó oszlik</string>
+    <string name="jam_clearing_button">Újra halad</string>
+    <string name="jam_clearing_failed">Ez most nem sikerült.</string>
+    <string name="sys_jam_clearing_report">%1$s jelenti: újra halad.</string>
     <string name="jam_leave">Kilépés</string>
     <string name="jam_intro">Dugócsoport: a veled itt álló sofőrök, akik csatlakoztak.</string>
     <string name="jam_auto_added_you">Automatikusan hozzáadtunk, mert ebben a dugóban állsz.</string>
