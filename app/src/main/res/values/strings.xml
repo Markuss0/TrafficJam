@@ -386,6 +386,8 @@
     <string name="jam_invite_question_generic">Stau erkannt – Stau-Gruppe beitreten?</string>
     <string name="jam_invite_join">Beitreten</string>
     <string name="jam_invite_decline">Nein danke</string>
+    <string name="rescue_lane_title">Rettungsgasse bilden</string>
+    <string name="rescue_lane_text">Linke Spur ganz nach links, alle anderen ganz nach rechts.</string>
     <string name="jam_leave">Verlassen</string>
     <string name="jam_intro">Stau-Gruppe: Fahrer, die hier mit dir im Stau stehen und beigetreten sind.</string>
     <string name="jam_auto_added_you">Du wurdest automatisch hinzugefügt, weil du hier im Stau stehst.</string>

@@ -387,6 +387,8 @@
     <string name="jam_invite_question_generic">Zjištěna kolona – připojit se ke skupině?</string>
     <string name="jam_invite_join">Připojit se</string>
     <string name="jam_invite_decline">Ne, děkuji</string>
+    <string name="rescue_lane_title">Vytvoř záchrannou uličku</string>
+    <string name="rescue_lane_text">Levý pruh úplně vlevo, ostatní úplně vpravo.</string>
     <string name="jam_leave">Opustit</string>
     <string name="jam_intro">Skupina kolony: řidiči, kteří tu s tebou stojí a připojili se.</string>
     <string name="jam_auto_added_you">Byl jsi přidán automaticky, protože stojíš v této koloně.</string>

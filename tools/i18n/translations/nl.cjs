@@ -384,6 +384,8 @@ module.exports = {
   jam_invite_question_generic: "File gedetecteerd – lid worden van de groep?",
   jam_invite_join: "Deelnemen",
   jam_invite_decline: "Nee, bedankt",
+  rescue_lane_title: "Vorm een reddingsstrook",
+  rescue_lane_text: "Linkerrijstrook helemaal links, alle andere helemaal rechts.",
   jam_leave: "Verlaten",
   jam_intro: "Filegroep: bestuurders die hier met jou vaststaan en lid zijn geworden.",
   jam_auto_added_you: "Je bent automatisch toegevoegd omdat je in deze file staat.",

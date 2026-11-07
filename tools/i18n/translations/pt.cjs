@@ -384,6 +384,8 @@ module.exports = {
   jam_invite_question_generic: "Engarrafamento detetado – juntar-te ao grupo?",
   jam_invite_join: "Juntar-me",
   jam_invite_decline: "Não, obrigado",
+  rescue_lane_title: "Forma um corredor de emergência",
+  rescue_lane_text: "Faixa da esquerda toda à esquerda, as outras toda à direita.",
   jam_leave: "Sair",
   jam_intro: "Grupo do engarrafamento: condutores parados aqui contigo que se juntaram.",
   jam_auto_added_you: "Foste adicionado automaticamente porque estás nesta fila.",

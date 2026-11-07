@@ -384,6 +384,8 @@ module.exports = {
   jam_invite_question_generic: "Bouchon détecté – rejoindre le groupe ?",
   jam_invite_join: "Rejoindre",
   jam_invite_decline: "Non merci",
+  rescue_lane_title: "Forme un couloir de secours",
+  rescue_lane_text: "Voie de gauche tout à gauche, les autres tout à droite.",
   jam_leave: "Quitter",
   jam_intro: "Groupe de bouchon : les conducteurs coincés ici avec toi qui ont rejoint le groupe.",
   jam_auto_added_you: "Tu as été ajouté automatiquement parce que tu es dans ce bouchon.",

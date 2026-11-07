@@ -385,6 +385,8 @@
     <string name="jam_invite_question_generic">Dugót észleltünk – csatlakozol a csoporthoz?</string>
     <string name="jam_invite_join">Csatlakozás</string>
     <string name="jam_invite_decline">Köszönöm, nem</string>
+    <string name="rescue_lane_title">Alakíts mentési folyosót!</string>
+    <string name="rescue_lane_text">A bal sáv balra, az összes többi jobbra.</string>
     <string name="jam_leave">Kilépés</string>
     <string name="jam_intro">Dugócsoport: a veled itt álló sofőrök, akik csatlakoztak.</string>
     <string name="jam_auto_added_you">Automatikusan hozzáadtunk, mert ebben a dugóban állsz.</string>

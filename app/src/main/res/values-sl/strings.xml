@@ -387,6 +387,8 @@
     <string name="jam_invite_question_generic">Zaznan zastoj – se pridružiš skupini?</string>
     <string name="jam_invite_join">Pridruži se</string>
     <string name="jam_invite_decline">Ne, hvala</string>
+    <string name="rescue_lane_title">Naredi reševalni pas</string>
+    <string name="rescue_lane_text">Levi pas čisto levo, vsi drugi čisto desno.</string>
     <string name="jam_leave">Zapusti</string>
     <string name="jam_intro">Skupina zastoja: vozniki, ki tukaj stojijo s tabo in so se pridružili.</string>
     <string name="jam_auto_added_you">Samodejno si bil dodan, ker stojiš v tem zastoju.</string>

@@ -387,6 +387,8 @@
     <string name="jam_invite_question_generic">Wykryto korek – dołączyć do grupy?</string>
     <string name="jam_invite_join">Dołącz</string>
     <string name="jam_invite_decline">Nie, dziękuję</string>
+    <string name="rescue_lane_title">Utwórz korytarz życia</string>
+    <string name="rescue_lane_text">Lewy pas maksymalnie w lewo, pozostałe maksymalnie w prawo.</string>
     <string name="jam_leave">Opuść</string>
     <string name="jam_intro">Grupa korka: kierowcy, którzy stoją tu z tobą i dołączyli.</string>
     <string name="jam_auto_added_you">Zostałeś dodany automatycznie, bo stoisz w tym korku.</string>

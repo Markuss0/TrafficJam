@@ -384,6 +384,8 @@ module.exports = {
   jam_invite_question_generic: "Atasco detectado: ¿unirte al grupo?",
   jam_invite_join: "Unirse",
   jam_invite_decline: "No, gracias",
+  rescue_lane_title: "Forma un carril de emergencia",
+  rescue_lane_text: "Carril izquierdo a la izquierda, los demás a la derecha.",
   jam_leave: "Salir",
   jam_intro: "Grupo del atasco: conductores atascados aquí contigo que se han unido.",
   jam_auto_added_you: "Se te ha añadido automáticamente porque estás en este atasco.",

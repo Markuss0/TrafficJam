@@ -386,6 +386,8 @@
     <string name="jam_invite_question_generic">Otkrivena gužva – pridružiti se grupi?</string>
     <string name="jam_invite_join">Pridruži se</string>
     <string name="jam_invite_decline">Ne, hvala</string>
+    <string name="rescue_lane_title">Napravi koridor za hitne službe</string>
+    <string name="rescue_lane_text">Lijevi trak skroz lijevo, svi ostali skroz desno.</string>
     <string name="jam_leave">Napusti</string>
     <string name="jam_intro">Grupa gužve: vozači koji ovdje stoje s tobom i pridružili su se.</string>
     <string name="jam_auto_added_you">Automatski si dodan jer stojiš u ovoj gužvi.</string>

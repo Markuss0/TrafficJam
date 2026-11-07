@@ -385,6 +385,8 @@ module.exports = {
   jam_invite_question_generic: "Ambuteiaj detectat – te alături grupului?",
   jam_invite_join: "Alătură-te",
   jam_invite_decline: "Nu, mulțumesc",
+  rescue_lane_title: "Formează culoarul de salvare",
+  rescue_lane_text: "Banda din stânga complet la stânga, celelalte complet la dreapta.",
   jam_leave: "Ieși",
   jam_intro: "Grup de ambuteiaj: șoferii blocați aici cu tine care s-au alăturat.",
   jam_auto_added_you: "Ai fost adăugat automat pentru că ești în acest ambuteiaj.",

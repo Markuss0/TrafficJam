@@ -385,6 +385,8 @@
     <string name="jam_invite_question_generic">Traffic jam detected – join the jam group?</string>
     <string name="jam_invite_join">Join</string>
     <string name="jam_invite_decline">No thanks</string>
+    <string name="rescue_lane_title">Form an emergency lane</string>
+    <string name="rescue_lane_text">Left lane far left, all others far right.</string>
     <string name="jam_leave">Leave</string>
     <string name="jam_intro">Jam group: drivers stuck here with you who have joined.</string>
     <string name="jam_auto_added_you">You were added automatically because you are in this jam.</string>

@@ -385,6 +385,8 @@
     <string name="jam_invite_question_generic">File gedetecteerd – lid worden van de groep?</string>
     <string name="jam_invite_join">Deelnemen</string>
     <string name="jam_invite_decline">Nee, bedankt</string>
+    <string name="rescue_lane_title">Vorm een reddingsstrook</string>
+    <string name="rescue_lane_text">Linkerrijstrook helemaal links, alle andere helemaal rechts.</string>
     <string name="jam_leave">Verlaten</string>
     <string name="jam_intro">Filegroep: bestuurders die hier met jou vaststaan en lid zijn geworden.</string>
     <string name="jam_auto_added_you">Je bent automatisch toegevoegd omdat je in deze file staat.</string>

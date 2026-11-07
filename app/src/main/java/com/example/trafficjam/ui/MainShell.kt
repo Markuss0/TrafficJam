@@ -1,5 +1,6 @@
 package com.example.trafficjam.ui
 
+import com.example.trafficjam.ui.jam.RescueLaneHint
 import com.example.trafficjam.ui.jam.JamInviteBanner
 import com.example.trafficjam.service.push.MessageNotifications
 import com.example.trafficjam.service.radio.RadioModeration
@@ -128,6 +129,9 @@ internal fun MainShell(
     var jamReloadKey by remember { mutableIntStateOf(0) }
     // Hidden right away; the server answer only arrives with the next reload.
     var declinedJamIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // Rescue lane reminder: once per jam the driver is invited to or part of, also across restarts.
+    val jamHintPreferences = remember(context) { context.getSharedPreferences("jam-hints", android.content.Context.MODE_PRIVATE) }
+    var showRescueLaneHint by remember { mutableStateOf(false) }
     var openJamGroupId by rememberSaveable { mutableStateOf<String?>(null) }
     var trafficReports by remember { mutableStateOf<List<TrafficReport>>(emptyList()) }
     var pois by remember { mutableStateOf<List<com.example.trafficjam.model.poi.Poi>>(emptyList()) }
@@ -323,6 +327,16 @@ internal fun MainShell(
             } catch (_: Exception) {
                 snackbarHostState.showSnackbar(resources.getString(R.string.jam_join_failed))
             }
+        }
+    }
+
+    LaunchedEffect(jamGroups) {
+        val seen = jamHintPreferences.getStringSet("rescueLaneSeen", emptySet()).orEmpty()
+        val current = jamGroups.filter { (it.isMember || it.invited) && !it.isOver }.map { it.id }.toSet()
+        if ((current - seen).isNotEmpty()) {
+            showRescueLaneHint = true
+            // Groups that are gone are dropped, so the stored list does not keep growing.
+            jamHintPreferences.edit().putStringSet("rescueLaneSeen", current).apply()
         }
     }
 
@@ -550,6 +564,16 @@ internal fun MainShell(
                         .zIndex(2f)
                 )
             }
+        }
+
+        if (showRescueLaneHint) {
+            RescueLaneHint(
+                onClose = { showRescueLaneHint = false },
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 20.dp)
+                    .zIndex(3f)
+            )
         }
 
         RadioNowPlayingBanner(
