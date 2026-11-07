@@ -56,6 +56,8 @@ Stand: 31.10.2026. Neue Ideen bitte einfach unten anhängen. Erledigtes mit `[x]
 - [ ] Live-Funk: Die anderen hören schon während des Sprechens mit (viel Arbeit, Filter schwieriger).
 - [ ] Funk über Android Auto (erst prüfen, ob Google das für diese App-Art erlaubt).
 - [ ] Funk direkt von Handy zu Handy ohne Internet (nur ca. 100 m, zwischen fahrenden Autos unzuverlässig; nicht empfohlen).
+- [ ] Frage nach dem Sprachpaket (62 MB) nach einem Funkspruch entfernen? Sie kann auch beim Fahren aufgehen.
+      Ohne das Paket prüft der Filter den Funk nicht.
 
 ### Verständigung neben dem Funk
 Nur Ideen, noch nichts davon ist entschieden.
@@ -72,6 +74,7 @@ Nur Ideen, noch nichts davon ist entschieden.
 - [ ] Stau-Pinnwand: kurze Tipps oben in der Gruppe („Ausfahrt 12 ist frei“).
 
 ### Stau
+- [ ] Gruppe durch Stau-Meldung: Anfangswerte wie „100 m“ und „ca. 1 Autos“ ausblenden, bis echte Daten da sind.
 - [ ] **Wie lange dauert der Stau?** Geschätzte Zeit bis zum Stauende anzeigen (z. B. „ca. 12 Min.“),
       aus Staulänge und Tempo der Fahrer in der Stau-Gruppe; später auch, ob sich der Stau auflöst.
 - [ ] **Wie viele Autos stehen im Stau?** Schätzung aus Staulänge und Fahrstreifen (ca. 7–8 m pro Auto
