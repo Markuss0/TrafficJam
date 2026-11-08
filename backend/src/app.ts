@@ -40,6 +40,8 @@ import {
   NotAdminError,
   type ReportResolution
 } from "./moderation/service.js";
+import { InvalidRatingCommentError, RatingLimitError, RatingNotAllowedError, type RatingService } from "./ratings/service.js";
+import { isRatingReason } from "./ratings/rules.js";
 import {
   InvalidChannelError,
   MAX_RANGE_KM,
@@ -93,6 +95,7 @@ export interface AppDependencies {
   privacy?: PrivacyOperations;
   radio?: RadioService;
   moderation?: ModerationService;
+  ratings?: RatingService;
   testData?: TestDataService;
   pois?: PoiService;
   roadNames?: RoadNameService;
@@ -186,6 +189,12 @@ export function createApp(dependencies: AppDependencies = {}): Server {
         sendJson(response, 403, { error: "Admin only", code: "not_admin" });
       } else if (error instanceof OutdatedConsentVersionError) {
         sendJson(response, 409, { error: error.message, code: "outdated_privacy_version" });
+      } else if (error instanceof RatingNotAllowedError) {
+        sendJson(response, 403, { error: error.message, code: "rating_not_allowed" });
+      } else if (error instanceof RatingLimitError) {
+        sendJson(response, 429, { error: error.message, code: "rating_limit" });
+      } else if (error instanceof InvalidRatingCommentError) {
+        sendJson(response, 400, { error: error.message, code: "invalid_comment" });
       } else if (error instanceof GameStateError) {
         sendJson(response, 409, { error: error.message });
       } else {
@@ -296,6 +305,10 @@ async function routeRequest(
       : await dependencies.testData.remove(token);
     sendJson(response, 200, { summary }, true);
     return;
+  }
+
+  if (request.url?.startsWith("/ratings/") || request.url?.startsWith("/me/ratings") || request.url?.startsWith("/admin/ratings")) {
+    if (await routeRatingRequest(request, response, dependencies)) return;
   }
 
   if (request.url === "/admin/reports" && request.method === "GET") {
@@ -1025,6 +1038,56 @@ function clientIdentifier(request: IncomingMessage): string {
 }
 
 /** The app shows the report review only to admins. */
+/** Thumbs up/down between drivers; comments and reasons only reach the admin. */
+async function routeRatingRequest(request: IncomingMessage, response: ServerResponse, dependencies: AppDependencies): Promise<boolean> {
+  const ratings = dependencies.ratings;
+  if (!ratings) throw new RequestError(503, "Ratings are not available");
+  const token = requireAccessToken(request);
+  const url = request.url ?? "";
+  if (url === "/me/ratings/received" && request.method === "GET") {
+    sendJson(response, 200, { ratings: await ratings.listReceivedDowns(token) }, true);
+    return true;
+  }
+  const disputeMatch = url.match(/^\/me\/ratings\/([^/]+)\/dispute$/);
+  if (disputeMatch && request.method === "POST") {
+    await ratings.dispute(token, requireUuid(disputeMatch[1], "ratingId"));
+    sendJson(response, 200, { ok: true });
+    return true;
+  }
+  if (url === "/admin/ratings" && request.method === "GET") {
+    sendJson(response, 200, { ratings: await ratings.listForReview(token) }, true);
+    return true;
+  }
+  const reviewMatch = url.match(/^\/admin\/ratings\/([^/]+)\/(keep|delete)$/);
+  if (reviewMatch && request.method === "POST") {
+    await ratings.resolveReview(token, requireUuid(reviewMatch[1], "ratingId"), reviewMatch[2] === "keep");
+    sendJson(response, 200, { ok: true });
+    return true;
+  }
+  const driverMatch = url.match(/^\/ratings\/([^/]+)$/);
+  if (!driverMatch) return false;
+  const userId = driverMatch[1] === "me" ? null : requireUuid(driverMatch[1], "userId");
+  if (request.method === "GET") {
+    sendJson(response, 200, { rating: await ratings.getSummary(token, userId) }, true);
+    return true;
+  }
+  if (!userId) throw new RequestError(400, "You cannot rate yourself");
+  if (request.method === "PUT") {
+    const body = requireObject(await readJsonBody(request));
+    const value = body.value;
+    if (value !== 1 && value !== -1) throw new RequestError(400, "value must be 1 or -1");
+    if (value === -1 && !isRatingReason(body.reason)) throw new RequestError(400, "A thumbs down needs a reason");
+    const reason = value === -1 && isRatingReason(body.reason) ? body.reason : null;
+    sendJson(response, 200, { rating: await ratings.rate(token, userId, value, reason, body.comment) }, true);
+    return true;
+  }
+  if (request.method === "DELETE") {
+    sendJson(response, 200, { rating: await ratings.removeRating(token, userId) }, true);
+    return true;
+  }
+  return false;
+}
+
 async function withAdminFlag<T extends { email: string }>(dependencies: AppDependencies, user: T): Promise<T & { isAdmin: boolean }> {
   return { ...user, isAdmin: dependencies.moderation?.isAdmin(user) ?? false };
 }

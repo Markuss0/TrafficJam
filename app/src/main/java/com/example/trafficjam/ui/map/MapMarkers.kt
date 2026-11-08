@@ -35,7 +35,10 @@ internal data class CarMarkerStyle(
     val unread: Int,
     val body: Color,
     val offline: Color,
-    val jam: Color
+    val jam: Color,
+    /** "trusted" (✔), "warning" (!) or null; small sign at the bottom left. */
+    val ratingBadge: String? = null,
+    val trusted: Color = Color.Unspecified
 )
 
 /** Draws the markers with android.graphics because Google Maps needs bitmaps. */
@@ -160,6 +163,20 @@ internal class MapMarkerFactory(private val context: Context) {
             canvas.drawCircle(badgeX, badgeY, dp(6.5f), paint)
             paint.color = android.graphics.Color.WHITE
             canvas.drawText(label, badgeX, badgeY - (paint.descent() + paint.ascent()) / 2, paint)
+        }
+        if (style.ratingBadge == "trusted" || style.ratingBadge == "warning") {
+            val trusted = style.ratingBadge == "trusted"
+            paint.typeface = boldFont
+            paint.textAlign = Paint.Align.CENTER
+            paint.textSize = dp(9f)
+            val badgeX = center - dp(12f)
+            val badgeY = center + dp(12f)
+            paint.color = android.graphics.Color.WHITE
+            canvas.drawCircle(badgeX, badgeY, dp(7.5f), paint)
+            paint.color = (if (trusted) style.trusted else style.jam).toArgb()
+            canvas.drawCircle(badgeX, badgeY, dp(6f), paint)
+            paint.color = android.graphics.Color.WHITE
+            canvas.drawText(if (trusted) "✔" else "!", badgeX, badgeY - (paint.descent() + paint.ascent()) / 2, paint)
         }
         BitmapDescriptorFactory.fromBitmap(bitmap)
     }

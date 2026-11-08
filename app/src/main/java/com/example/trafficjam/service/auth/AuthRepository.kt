@@ -119,6 +119,23 @@ class AuthRepository(
     suspend fun getDriverStats(userId: String? = null) =
         withStoredToken { token -> remote.getDriverStats(token, userId) }
 
+    /** Null means the own thumbs. */
+    suspend fun getRating(userId: String? = null) = withStoredToken { token -> remote.getRating(token, userId) }
+
+    suspend fun rateDriver(userId: String, value: Int, reason: String?, comment: String) =
+        withStoredToken { token -> remote.rateDriver(token, userId, com.example.trafficjam.model.rating.RateRequest(value, reason, comment)) }
+
+    suspend fun removeRating(userId: String) = withStoredToken { token -> remote.removeRating(token, userId) }
+
+    suspend fun getReceivedDowns() = withStoredToken { token -> remote.getReceivedDowns(token) }
+
+    suspend fun disputeRating(ratingId: String) = withStoredToken { token -> remote.disputeRating(token, ratingId) }
+
+    suspend fun getRatingsForReview() = withStoredToken { token -> remote.getRatingsForReview(token) }
+
+    suspend fun resolveRatingReview(ratingId: String, keep: Boolean) =
+        withStoredToken { token -> remote.resolveRatingReview(token, ratingId, keep) }
+
     suspend fun getRoutes() = withStoredToken { token -> remote.getRoutes(token) }
 
     suspend fun createRoute(route: com.example.trafficjam.model.route.RouteInput) =

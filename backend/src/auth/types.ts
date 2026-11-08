@@ -83,6 +83,8 @@ export interface NearbyDriver {
   statusText: string | null;
   spokenLanguages: string[];
   updatedAt: string;
+  /** Small mark on the map, from ten ratings on. */
+  ratingBadge?: "trusted" | "warning" | null;
 }
 
 export interface MessageRequest {

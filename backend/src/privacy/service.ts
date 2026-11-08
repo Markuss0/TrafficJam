@@ -124,6 +124,15 @@ export class PrivacyService implements PrivacyOperations {
          FROM user_reports r JOIN profiles p ON p.user_id = r.reported_user_id
          WHERE r.reporter_user_id = $1 ORDER BY r.created_at`
       ),
+      ratingsGiven: await query(
+        `SELECT p.username AS rated_user, r.value, r.reason, r.comment, r.created_at, r.updated_at
+         FROM driver_ratings r JOIN profiles p ON p.user_id = r.rated_user_id
+         WHERE r.rater_user_id = $1 ORDER BY r.created_at`
+      ),
+      // Who rated stays hidden, as in the app.
+      ratingsReceived: await query(
+        "SELECT value, updated_at, disputed_at FROM driver_ratings WHERE rated_user_id = $1 ORDER BY updated_at"
+      ),
       devices: await query(
         "SELECT platform, created_at, last_seen_at FROM device_push_tokens WHERE user_id = $1"
       )

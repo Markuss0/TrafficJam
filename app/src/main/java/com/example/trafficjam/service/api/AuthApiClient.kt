@@ -104,6 +104,13 @@ interface AuthRemoteDataSource {
     ): com.example.trafficjam.model.radio.RadioSendResult
     suspend fun getVoiceAudio(accessToken: String, messageId: String): ByteArray
     suspend fun getDriverStats(accessToken: String, userId: String?): com.example.trafficjam.model.report.DriverStats
+    suspend fun getRating(accessToken: String, userId: String?): com.example.trafficjam.model.rating.RatingSummary
+    suspend fun rateDriver(accessToken: String, userId: String, request: com.example.trafficjam.model.rating.RateRequest): com.example.trafficjam.model.rating.RatingSummary
+    suspend fun removeRating(accessToken: String, userId: String): com.example.trafficjam.model.rating.RatingSummary
+    suspend fun getReceivedDowns(accessToken: String): List<com.example.trafficjam.model.rating.ReceivedDownRating>
+    suspend fun disputeRating(accessToken: String, ratingId: String)
+    suspend fun getRatingsForReview(accessToken: String): List<com.example.trafficjam.model.rating.RatingForReview>
+    suspend fun resolveRatingReview(accessToken: String, ratingId: String, keep: Boolean)
     suspend fun getRoutes(accessToken: String): List<com.example.trafficjam.model.route.SavedRoute>
     suspend fun createRoute(accessToken: String, route: com.example.trafficjam.model.route.RouteInput): List<com.example.trafficjam.model.route.SavedRoute>
     suspend fun deleteRoute(accessToken: String, routeId: String)
@@ -352,6 +359,29 @@ class AuthApiClient private constructor(
 
     override suspend fun getDriverStats(accessToken: String, userId: String?) =
         api.getDriverStats(authorizationHeader(accessToken), userId ?: "me")
+
+    override suspend fun getRating(accessToken: String, userId: String?) =
+        api.getRating(authorizationHeader(accessToken), userId ?: "me").rating
+
+    override suspend fun rateDriver(accessToken: String, userId: String, request: com.example.trafficjam.model.rating.RateRequest) =
+        api.rateDriver(authorizationHeader(accessToken), userId, request).rating
+
+    override suspend fun removeRating(accessToken: String, userId: String) =
+        api.removeRating(authorizationHeader(accessToken), userId).rating
+
+    override suspend fun getReceivedDowns(accessToken: String) =
+        api.getReceivedDowns(authorizationHeader(accessToken)).ratings
+
+    override suspend fun disputeRating(accessToken: String, ratingId: String) {
+        api.disputeRating(authorizationHeader(accessToken), ratingId).close()
+    }
+
+    override suspend fun getRatingsForReview(accessToken: String) =
+        api.getRatingsForReview(authorizationHeader(accessToken)).ratings
+
+    override suspend fun resolveRatingReview(accessToken: String, ratingId: String, keep: Boolean) {
+        api.resolveRatingReview(authorizationHeader(accessToken), ratingId, if (keep) "keep" else "delete").close()
+    }
 
     override suspend fun getRoutes(accessToken: String) = api.getRoutes(authorizationHeader(accessToken)).routes
 

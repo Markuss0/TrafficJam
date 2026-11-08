@@ -6,6 +6,7 @@ import { RetentionJob } from "./db/retention-job.js";
 import { JamLanesJob, JamLanesService } from "./jams/lanes.js";
 import { TestDataService } from "./admin/test-data.js";
 import { PoiService, PoiTileJob } from "./pois/service.js";
+import { RatingService } from "./ratings/service.js";
 import { RoadNameService } from "./places/names.js";
 import { AuthService } from "./auth/service.js";
 import { ChatService } from "./chat/service.js";
@@ -49,9 +50,12 @@ console.log(process.env.ANTHROPIC_API_KEY?.trim()
   ? "Chat filter: word list and AI check (Claude Haiku)"
   : "Chat filter: word list only (no ANTHROPIC_API_KEY)");
 const poiService = new PoiService(pool, authService);
+const ratingService = new RatingService(pool, authService, (user) => moderationService.isAdmin(user),
+  (token, text) => moderationService.checkMessage(token, text));
 const server = createApp({
   radio: radioService,
   moderation: moderationService,
+  ratings: ratingService,
   pois: poiService,
   roadNames: new RoadNameService(pool, authService),
   testData: new TestDataService(pool, authService, moderationService.adminEmailList, voiceStore, reportPhotoStore),

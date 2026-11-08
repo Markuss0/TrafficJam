@@ -74,6 +74,7 @@ fun AdminReportsScreen(authRepository: AuthRepository, onBack: () -> Unit) {
     var cases by remember { mutableStateOf<List<ReportedCase>?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableIntStateOf(0) }
+    var showRatings by remember { mutableStateOf(false) }
     val resources = LocalContext.current.resources
 
     LaunchedEffect(reloadKey) {
@@ -111,8 +112,18 @@ fun AdminReportsScreen(authRepository: AuthRepository, onBack: () -> Unit) {
             }
             message?.let { Text(it, color = colors.muted, modifier = Modifier.padding(horizontal = 16.dp)) }
             TestDataCard(authRepository, onMessage = { message = it })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                listOf(false to R.string.admin_tab_reports, true to R.string.admin_tab_ratings).forEach { (ratings, label) ->
+                    if (showRatings == ratings) {
+                        Button(onClick = {}) { Text(stringResource(label)) }
+                    } else {
+                        OutlinedButton(onClick = { showRatings = ratings }) { Text(stringResource(label)) }
+                    }
+                }
+            }
             val loaded = cases
             when {
+                showRatings -> RatingReviewList(authRepository, onMessage = { message = it })
                 loaded == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 loaded.isEmpty() -> Text(
                     stringResource(R.string.admin_none),

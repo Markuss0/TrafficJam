@@ -65,7 +65,9 @@ internal fun DriverSheet(
     onStartGame: () -> Unit,
     onBlock: (() -> Unit)?,
     onReport: (() -> Unit)?,
-    loadStats: suspend (String) -> DriverStats
+    loadStats: suspend (String) -> DriverStats,
+    ratingActions: com.example.trafficjam.ui.components.RatingActions? = null,
+    canType: Boolean = true
 ) {
     val colors = TrafficJamTheme.colors
     var stats by remember(driver.id) { mutableStateOf<DriverStats?>(null) }
@@ -94,6 +96,9 @@ internal fun DriverSheet(
                 style = MaterialTheme.typography.bodyMedium
             )
             stats?.takeIf { it.points > 0 }?.let { DriverBadges(it, Modifier.padding(top = 10.dp)) }
+            ratingActions?.let {
+                com.example.trafficjam.ui.components.DriverRatingSection(driver.id, it, canType, Modifier.padding(top = 10.dp))
+            }
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

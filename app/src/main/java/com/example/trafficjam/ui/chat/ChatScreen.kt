@@ -63,6 +63,7 @@ import com.example.trafficjam.service.location.DrivingModeController
 import com.example.trafficjam.service.realtime.TrafficJamRealtimeClient
 import com.example.trafficjam.service.voice.VoiceRecording
 import com.example.trafficjam.ui.components.Avatar
+import com.example.trafficjam.ui.components.ratingActions
 import com.example.trafficjam.ui.moderation.moderationRejection
 import com.example.trafficjam.ui.moderation.moderationRejectionText
 import com.example.trafficjam.ui.components.DrivingVoiceBar
@@ -106,6 +107,7 @@ fun ChatScreen(
     var menuOpen by remember { mutableStateOf(false) }
     var confirmBlock by remember { mutableStateOf(false) }
     var showReport by remember { mutableStateOf(false) }
+    var showRating by remember { mutableStateOf(false) }
     val lastDrivingAtMillis by DrivingModeController.lastDrivingAtMillis.collectAsState()
     val passengerMode by DrivingModeController.passengerMode.collectAsState()
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -287,6 +289,7 @@ fun ChatScreen(
                 menuOpen = menuOpen,
                 onMenuOpenChange = { menuOpen = it },
                 onReport = { menuOpen = false; showReport = true },
+                onRate = { menuOpen = false; showRating = true },
                 onBlock = { menuOpen = false; confirmBlock = true }
             )
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -478,6 +481,15 @@ fun ChatScreen(
             }
         )
     }
+    if (showRating) {
+        com.example.trafficjam.ui.components.RateDriverDialog(
+            userId = otherUser.id,
+            name = otherUser.username,
+            actions = remember(authRepository) { authRepository.ratingActions() },
+            canType = canType,
+            onDismiss = { showRating = false }
+        )
+    }
     if (showReport) {
         ReportUserDialog(
             username = otherUser.username,
@@ -509,6 +521,7 @@ private fun ChatHeader(
     menuOpen: Boolean,
     onMenuOpenChange: (Boolean) -> Unit,
     onReport: () -> Unit,
+    onRate: () -> Unit,
     onBlock: () -> Unit
 ) {
     val colors = TrafficJamTheme.colors
@@ -555,6 +568,7 @@ private fun ChatHeader(
                     TjIcon(R.drawable.ic_more, colors.muted, modifier = Modifier.padding(10.dp))
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpenChange(false) }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.rating_menu)) }, onClick = onRate)
                     DropdownMenuItem(text = { Text(stringResource(R.string.common_report)) }, onClick = onReport)
                     DropdownMenuItem(text = { Text(stringResource(R.string.common_block), color = colors.danger) }, onClick = onBlock)
                 }

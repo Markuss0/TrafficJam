@@ -144,6 +144,7 @@ fun MapScreen(
     onOpenJam: (JamGroup) -> Unit = {},
     onJoinJam: (JamGroup) -> Unit = {},
     loadDriverStats: suspend (String) -> com.example.trafficjam.model.report.DriverStats = { com.example.trafficjam.model.report.DriverStats(0, 0, emptyList()) },
+    ratingActions: com.example.trafficjam.ui.components.RatingActions? = null,
     drivingModeActive: Boolean = false,
     onStartDriving: (() -> Unit)? = null,
     onStopDriving: (() -> Unit)? = null,
@@ -733,7 +734,9 @@ fun MapScreen(
                             unread = conversation?.unreadCount ?: 0,
                             body = colors.accent,
                             offline = colors.offline,
-                            jam = colors.danger
+                            jam = colors.danger,
+                            ratingBadge = driver.ratingBadge,
+                            trusted = colors.online
                         )
                     ),
                     rotation = driver.bearingDegrees?.toFloat() ?: 0f,
@@ -1173,7 +1176,9 @@ fun MapScreen(
             onStartGame = { conversation?.let(onStartGame); selectedDriverId = null },
             onBlock = onBlockUser?.let { { blockCandidate = driver } },
             onReport = onReportUser?.let { { reportCandidate = driver } },
-            loadStats = loadDriverStats
+            loadStats = loadDriverStats,
+            ratingActions = ratingActions,
+            canType = canInteract
         )
     }
 

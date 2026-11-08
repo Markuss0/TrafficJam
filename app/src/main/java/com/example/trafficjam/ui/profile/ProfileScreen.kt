@@ -359,6 +359,10 @@ fun ProfileScreen(
         }
 
         PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) { com.example.trafficjam.ui.moderation.OwnRatingSection(authRepository) }
+        }
+
+        PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) { RoutesSection(authRepository) }
         }
 

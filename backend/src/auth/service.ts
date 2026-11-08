@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { DatabaseError, type Pool, type PoolClient } from "pg";
 import { hashPassword, verifyPassword } from "./password.js";
+import { ratingCountsSql } from "../ratings/service.js";
+import { ratingBadge } from "../ratings/rules.js";
 import {
   type AuthOperations,
   type AuthResult,
@@ -269,6 +271,8 @@ export class AuthService implements AuthOperations {
       status_text: string | null;
       spoken_languages: string[];
       updated_at: Date;
+      rating_counts: { up: number; total: number };
+      banned: boolean;
     }>(
       `SELECT p.user_id AS id,
               COALESCE(p.nickname, p.username) AS username,
@@ -289,7 +293,9 @@ export class AuthService implements AuthOperations {
               l.motion_state,
               l.updated_at >= now() - interval '90 seconds' AS online,
               p.chat_requests_enabled, p.car, p.plate_district, p.status_text, p.spoken_languages,
-              l.updated_at
+              l.updated_at,
+              ${ratingCountsSql("p.user_id")} AS rating_counts,
+              (SELECT banned_at IS NOT NULL FROM users WHERE id = p.user_id) AS banned
        FROM current_driver_locations own
        JOIN profiles own_profile ON own_profile.user_id = own.user_id
        JOIN current_driver_locations l ON l.user_id <> own.user_id
@@ -334,7 +340,8 @@ export class AuthService implements AuthOperations {
       plateDistrict: row.plate_district,
       statusText: row.status_text,
       spokenLanguages: row.spoken_languages ?? [],
-      updatedAt: row.updated_at.toISOString()
+      updatedAt: row.updated_at.toISOString(),
+      ratingBadge: ratingBadge(row.rating_counts?.up ?? 0, row.rating_counts?.total ?? 0, row.banned ?? false)
     }));
   }
 

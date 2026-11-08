@@ -216,6 +216,46 @@ internal interface TrafficJamApi {
         @Path("user") user: String
     ): com.example.trafficjam.model.report.DriverStats
 
+    /** `user` is a driver's id or "me". */
+    @GET("ratings/{user}")
+    suspend fun getRating(
+        @Header("Authorization") authorization: String,
+        @Path("user") user: String
+    ): com.example.trafficjam.model.rating.RatingResponse
+
+    @PUT("ratings/{user}")
+    suspend fun rateDriver(
+        @Header("Authorization") authorization: String,
+        @Path("user") userId: String,
+        @Body request: com.example.trafficjam.model.rating.RateRequest
+    ): com.example.trafficjam.model.rating.RatingResponse
+
+    @DELETE("ratings/{user}")
+    suspend fun removeRating(
+        @Header("Authorization") authorization: String,
+        @Path("user") userId: String
+    ): com.example.trafficjam.model.rating.RatingResponse
+
+    @GET("me/ratings/received")
+    suspend fun getReceivedDowns(@Header("Authorization") authorization: String): com.example.trafficjam.model.rating.ReceivedDownsResponse
+
+    @POST("me/ratings/{id}/dispute")
+    suspend fun disputeRating(
+        @Header("Authorization") authorization: String,
+        @Path("id") ratingId: String
+    ): ResponseBody
+
+    @GET("admin/ratings")
+    suspend fun getRatingsForReview(@Header("Authorization") authorization: String): com.example.trafficjam.model.rating.RatingsForReviewResponse
+
+    /** `action` is "keep" or "delete". */
+    @POST("admin/ratings/{id}/{action}")
+    suspend fun resolveRatingReview(
+        @Header("Authorization") authorization: String,
+        @Path("id") ratingId: String,
+        @Path("action") action: String
+    ): ResponseBody
+
     @GET("me/routes")
     suspend fun getRoutes(@Header("Authorization") authorization: String): com.example.trafficjam.model.route.RoutesResponse
 
