@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import com.example.trafficjam.ui.components.keyboardAwareDialog
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -232,9 +233,11 @@ private fun DeleteAccountDialog(
 
     AlertDialog(
         onDismissRequest = { if (!deleting) onDismiss() },
+        properties = com.example.trafficjam.ui.components.KeyboardDialogProperties,
+        modifier = Modifier.keyboardAwareDialog(),
         title = { Text(stringResource(R.string.privacy_delete_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.privacy_delete_text))
                 OutlinedTextField(
                     value = password,

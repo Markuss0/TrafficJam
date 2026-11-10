@@ -209,6 +209,8 @@ fun RateDialog(value: Int, onSend: (String?, String) -> Unit, onDismiss: () -> U
     val ready = isValidRatingComment(comment) && (value == 1 || reason != null)
     AlertDialog(
         onDismissRequest = onDismiss,
+        properties = KeyboardDialogProperties,
+        modifier = Modifier.keyboardAwareDialog(),
         title = { Text(stringResource(if (value == 1) R.string.rating_up_title else R.string.rating_reason_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {

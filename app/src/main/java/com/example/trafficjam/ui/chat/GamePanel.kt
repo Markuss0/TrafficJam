@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.example.trafficjam.ui.components.keyboardAwareDialog
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -573,9 +574,11 @@ fun HangmanWordDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var word by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
+        properties = com.example.trafficjam.ui.components.KeyboardDialogProperties,
+        modifier = Modifier.keyboardAwareDialog(),
         title = { Text(stringResource(R.string.hangman_choose_word)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.hangman_word_hint), style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(
                     value = word,
