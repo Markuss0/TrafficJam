@@ -222,6 +222,14 @@ fun ProfileScreen(
 
         PanelCard(shadow = 3.dp, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.vehicle_title), style = MaterialTheme.typography.titleMedium)
+                com.example.trafficjam.ui.components.VehicleTypePicker(
+                    selected = com.example.trafficjam.ui.components.VehicleType.from(profile.vehicleType),
+                    onSelect = { type ->
+                        save(UpdateProfileRequest(vehicleType = type.apiValue), context.getString(R.string.vehicle_save_failed))
+                    },
+                    modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
+                )
                 Text(stringResource(R.string.profile_my_car), style = MaterialTheme.typography.titleMedium)
                 Text(
                     stringResource(R.string.profile_optional_hint),

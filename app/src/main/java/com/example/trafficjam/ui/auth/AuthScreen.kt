@@ -66,6 +66,7 @@ fun AuthScreen(
     var password by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var ageConfirmed by rememberSaveable { mutableStateOf(false) }
+    var vehicleType by rememberSaveable { mutableStateOf(com.example.trafficjam.ui.components.VehicleType.CAR) }
     var isLoading by rememberSaveable { mutableStateOf(false) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -193,6 +194,15 @@ fun AuthScreen(
         )
 
         if (mode == AuthMode.REGISTER) {
+            Text(
+                stringResource(R.string.vehicle_title),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp)
+            )
+            com.example.trafficjam.ui.components.VehicleTypePicker(vehicleType, onSelect = { vehicleType = it })
+        }
+
+        if (mode == AuthMode.REGISTER) {
             // Minimum age 16 (privacy policy); required for new accounts, checked by the server too.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -229,7 +239,7 @@ fun AuthScreen(
                             authRepository.login(LoginRequest(email.trim(), password))
                         } else {
                             authRepository.register(
-                                RegisterRequest(email.trim(), username.trim(), password, ageConfirmed = true)
+                                RegisterRequest(email.trim(), username.trim(), password, ageConfirmed = true, vehicleType = vehicleType.apiValue)
                             )
                         }
                     } catch (error: Exception) {

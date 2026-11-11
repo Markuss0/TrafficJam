@@ -87,7 +87,8 @@ const auth: AuthOperations = {
       plateDistrict: input.plateDistrict ?? null,
       statusText: input.statusText ?? null,
       mutedUntil: null,
-      spokenLanguages: input.spokenLanguages ?? []
+      spokenLanguages: input.spokenLanguages ?? [],
+      vehicleType: input.vehicleType ?? "car"
     };
   },
   async getProfileImage() {
@@ -434,6 +435,16 @@ test("POST /auth/register validates and forwards registration data", async () =>
   assert.equal(body.accessToken, "test-token");
 });
 
+test("POST /auth/register only takes car, truck or motorcycle", async () => {
+  // Invalid input is rejected before the registration rate limit counts it.
+  const response = await fetch(`${baseUrl}/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "trucker@example.com", username: "Trucker", password: "secure12", ageConfirmed: true, vehicleType: "bus" })
+  });
+  assert.equal(response.status, 400);
+});
+
 test("POST /auth/register requires the age confirmation (16+)", async () => {
   for (const ageConfirmed of [undefined, false, "true"]) {
     const response = await fetch(`${baseUrl}/auth/register`, {
@@ -599,6 +610,18 @@ test("PATCH /me cleans the nickname, empty clears it and all car fields may stay
   assert.equal(clearedBody.user.plateDistrict, null);
 
   for (const nickname of ["L", "x".repeat(21), 42]) assert.equal((await patch({ nickname })).status, 400);
+});
+
+test("PATCH /me sets the vehicle type", async () => {
+  const patch = (vehicleType: unknown) => fetch(`${baseUrl}/me`, {
+    method: "PATCH",
+    headers: { authorization: `Bearer ${"a".repeat(43)}`, "content-type": "application/json" },
+    body: JSON.stringify({ vehicleType })
+  });
+  const ok = await patch("motorcycle");
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json() as { user: { vehicleType: string } }).user.vehicleType, "motorcycle");
+  for (const wrong of ["bus", "", 1, null]) assert.equal((await patch(wrong)).status, 400);
 });
 
 test("PATCH /me stores up to six spoken languages as lower-case codes", async () => {

@@ -196,6 +196,9 @@ fun MapScreen(
     var onlyOnline by rememberSaveable { mutableStateOf(true) }
     var onlyStationary by rememberSaveable { mutableStateOf(false) }
     var onlyChats by rememberSaveable { mutableStateOf(false) }
+    // All vehicle types by default; saved as a list of names.
+    var shownVehicleNames by rememberSaveable { mutableStateOf(com.example.trafficjam.ui.components.VehicleType.entries.map { it.name }) }
+    val shownVehicles = shownVehicleNames.map { com.example.trafficjam.ui.components.VehicleType.valueOf(it) }.toSet()
     var selectedJamId by rememberSaveable { mutableStateOf<String?>(null) }
     var showReports by rememberSaveable { mutableStateOf(true) }
     var showFilters by remember { mutableStateOf(false) }
@@ -471,7 +474,8 @@ fun MapScreen(
     val displayedDrivers = allDrivers.filter { driver ->
         (!onlyOnline || driver.online) &&
             (!onlyStationary || driver.stationary || driver.id in jamMemberIds) &&
-            (!onlyChats || overview.conversationWith(driver.id) != null)
+            (!onlyChats || overview.conversationWith(driver.id) != null) &&
+            com.example.trafficjam.ui.components.VehicleType.from(driver.vehicleType) in shownVehicles
     }
     val markerFactory = remember(context) { MapMarkerFactory(context) }
     val selectedDriver = allDrivers.firstOrNull { it.id == selectedDriverId }
@@ -736,6 +740,7 @@ fun MapScreen(
                             offline = colors.offline,
                             jam = colors.danger,
                             ratingBadge = driver.ratingBadge,
+                            vehicleType = driver.vehicleType,
                             trusted = colors.online
                         )
                     ),
@@ -1008,6 +1013,10 @@ fun MapScreen(
             onToggleTraffic = {
                 showTraffic = !showTraffic
                 mapPrefs.edit().putBoolean("traffic", showTraffic).apply()
+            },
+            shownVehicles = shownVehicles,
+            onToggleVehicle = { type ->
+                shownVehicleNames = if (type in shownVehicles) shownVehicleNames - type.name else shownVehicleNames + type.name
             },
             radiusKm = radiusKm,
             onlineCount = allDrivers.count { it.online },

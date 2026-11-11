@@ -50,7 +50,7 @@ export class PrivacyService implements PrivacyOperations {
     const [account] = await query(
       `SELECT u.email, u.created_at, u.privacy_consent_version, u.privacy_consent_at,
               p.username, p.nickname, p.spoken_languages, p.visibility_enabled, p.nearby_radius_meters, p.chat_requests_enabled,
-              p.car, p.plate_district, p.status_text, p.profile_image IS NOT NULL AS has_profile_image
+              p.car, p.vehicle_type, p.plate_district, p.status_text, p.profile_image IS NOT NULL AS has_profile_image
        FROM users u JOIN profiles p ON p.user_id = u.id WHERE u.id = $1`
     );
     return {

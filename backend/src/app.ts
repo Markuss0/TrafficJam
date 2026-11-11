@@ -8,6 +8,8 @@ import {
   type AuthOperations,
   type LoginInput,
   type RegisterInput,
+  VEHICLE_TYPES,
+  type VehicleType,
   type UpdateProfileInput,
   type DriverLocationInput,
   AccountBannedError,
@@ -1218,7 +1220,16 @@ function validateRegisterInput(value: unknown): RegisterInput {
   if (body.ageConfirmed !== true) {
     throw new RequestError(400, "ageConfirmed must be true (minimum age 16)");
   }
-  return { email, username, password, ageConfirmed: true };
+  const input: RegisterInput = { email, username, password, ageConfirmed: true };
+  if (body.vehicleType !== undefined) input.vehicleType = validateVehicleType(body.vehicleType);
+  return input;
+}
+
+function validateVehicleType(value: unknown): VehicleType {
+  if (typeof value !== "string" || !(VEHICLE_TYPES as readonly string[]).includes(value)) {
+    throw new RequestError(400, "vehicleType must be car, truck or motorcycle");
+  }
+  return value as VehicleType;
 }
 
 function validateLoginInput(value: unknown): LoginInput {
@@ -1243,6 +1254,7 @@ function validateUpdateProfileInput(value: unknown): UpdateProfileInput {
 
   if (body.nickname !== undefined) input.nickname = validateNickname(body.nickname);
   if (body.spokenLanguages !== undefined) input.spokenLanguages = validateSpokenLanguages(body.spokenLanguages);
+  if (body.vehicleType !== undefined) input.vehicleType = validateVehicleType(body.vehicleType);
 
   if (body.visibilityEnabled !== undefined) {
     if (typeof body.visibilityEnabled !== "boolean") {

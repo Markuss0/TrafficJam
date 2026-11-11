@@ -38,6 +38,8 @@ internal data class CarMarkerStyle(
     val jam: Color,
     /** "trusted" (✔), "warning" (!) or null; small sign at the bottom left. */
     val ratingBadge: String? = null,
+    /** "car", "truck" or "motorcycle": changes the shape. */
+    val vehicleType: String = "car",
     val trusted: Color = Color.Unspecified
 )
 
@@ -122,10 +124,12 @@ internal class MapMarkerFactory(private val context: Context) {
         val canvas = Canvas(bitmap)
         val center = size / 2
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val width = dp(16f)
-        val height = dp(26f)
+        val truck = style.vehicleType == "truck"
+        val motorcycle = style.vehicleType == "motorcycle"
+        val width = dp(if (truck) 18f else if (motorcycle) 9f else 16f)
+        val height = dp(if (truck) 34f else if (motorcycle) 22f else 26f)
         val body = RectF(center - width / 2, center - height / 2, center + width / 2, center + height / 2)
-        val corner = dp(6f)
+        val corner = dp(if (truck) 4f else if (motorcycle) 4.5f else 6f)
 
         if (style.hasChat) {
             paint.style = Paint.Style.STROKE
@@ -144,11 +148,27 @@ internal class MapMarkerFactory(private val context: Context) {
         canvas.drawRoundRect(RectF(body.left - edge, body.top - edge, body.right + edge, body.bottom + edge), corner + edge, corner + edge, paint)
         paint.color = (if (style.online) style.body else style.offline).toArgb()
         canvas.drawRoundRect(body, corner, corner, paint)
-        // Windscreen (front) and rear window in a lighter tone.
-        paint.color = android.graphics.Color.argb(170, 255, 255, 255)
-        canvas.drawRoundRect(RectF(body.left + dp(3f), body.top + dp(5f), body.right - dp(3f), body.top + dp(10f)), dp(2f), dp(2f), paint)
-        paint.color = android.graphics.Color.argb(110, 255, 255, 255)
-        canvas.drawRoundRect(RectF(body.left + dp(3.5f), body.bottom - dp(7f), body.right - dp(3.5f), body.bottom - dp(4f)), dp(1.5f), dp(1.5f), paint)
+        when {
+            truck -> {
+                // Cab with windscreen in front, a gap, then the long trailer.
+                paint.color = android.graphics.Color.argb(170, 255, 255, 255)
+                canvas.drawRoundRect(RectF(body.left + dp(3f), body.top + dp(3f), body.right - dp(3f), body.top + dp(7f)), dp(1.5f), dp(1.5f), paint)
+                paint.color = android.graphics.Color.argb(200, 255, 255, 255)
+                canvas.drawRect(RectF(body.left, body.top + dp(10f), body.right, body.top + dp(11.5f)), paint)
+            }
+            motorcycle -> {
+                // Rider's helmet in the middle.
+                paint.color = android.graphics.Color.argb(200, 255, 255, 255)
+                canvas.drawCircle(center, center, dp(3.2f), paint)
+            }
+            else -> {
+                // Windscreen (front) and rear window in a lighter tone.
+                paint.color = android.graphics.Color.argb(170, 255, 255, 255)
+                canvas.drawRoundRect(RectF(body.left + dp(3f), body.top + dp(5f), body.right - dp(3f), body.top + dp(10f)), dp(2f), dp(2f), paint)
+                paint.color = android.graphics.Color.argb(110, 255, 255, 255)
+                canvas.drawRoundRect(RectF(body.left + dp(3.5f), body.bottom - dp(7f), body.right - dp(3.5f), body.bottom - dp(4f)), dp(1.5f), dp(1.5f), paint)
+            }
+        }
 
         if (style.unread > 0) {
             val label = if (style.unread > 9) "9+" else style.unread.toString()

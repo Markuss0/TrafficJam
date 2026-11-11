@@ -5,7 +5,9 @@ data class RegisterRequest(
     val username: String,
     val password: String,
     /** "I am at least 16 years old" (required by the server for new accounts). */
-    val ageConfirmed: Boolean = false
+    val ageConfirmed: Boolean = false,
+    /** "car", "truck" or "motorcycle". */
+    val vehicleType: String = "car"
 )
 
 data class PasswordResetRequest(val email: String)
@@ -22,6 +24,7 @@ data class UpdateProfileRequest(
     val username: String? = null,
     val nickname: String? = null,
     val spokenLanguages: List<String>? = null,
+    val vehicleType: String? = null,
     val visibilityEnabled: Boolean? = null,
     val nearbyRadiusMeters: Int? = null,
     val chatRequestsEnabled: Boolean? = null,
@@ -47,7 +50,9 @@ data class UserProfile(
     /** Admins review reported drivers. */
     val isAdmin: Boolean = false,
     /** "Ich spreche": ISO 639-1 codes. */
-    val spokenLanguages: List<String>? = null
+    val spokenLanguages: List<String>? = null,
+    /** "car", "truck" or "motorcycle"; null on old servers means car. */
+    val vehicleType: String? = null
 )
 
 /** Nickname if set, otherwise the username. */

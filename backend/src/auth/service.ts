@@ -21,7 +21,8 @@ import {
   DriverNotAvailableError,
   ChatRequestsDisabledError,
   RegistrationConflictError,
-  UnauthorizedError
+  UnauthorizedError,
+  type VehicleType
 } from "./types.js";
 import type { RealtimeEventBus } from "../realtime/events.js";
 
@@ -36,6 +37,7 @@ interface UserRow {
   username: string;
   nickname: string | null;
   spoken_languages: string[];
+  vehicle_type: VehicleType;
   visibility_enabled: boolean;
   nearby_radius_meters: number;
   chat_requests_enabled: boolean;
@@ -46,7 +48,7 @@ interface UserRow {
   banned_at: Date | null;
 }
 
-const PROFILE_COLUMNS = `p.username, p.nickname, p.spoken_languages, p.visibility_enabled, p.nearby_radius_meters,
+const PROFILE_COLUMNS = `p.username, p.nickname, p.spoken_languages, p.vehicle_type, p.visibility_enabled, p.nearby_radius_meters,
   p.chat_requests_enabled, p.car, p.plate_district, p.status_text,
   (SELECT mu.muted_until FROM users mu WHERE mu.id = p.user_id) AS muted_until,
   (SELECT bu.banned_at FROM users bu WHERE bu.id = p.user_id) AS banned_at`;
@@ -75,10 +77,10 @@ export class AuthService implements AuthOperations {
       if (!user) throw new Error("User insert returned no row");
 
       const profileResult = await client.query<Omit<UserRow, "id" | "email" | "password_hash">>(
-        `INSERT INTO profiles AS p (user_id, username)
-         VALUES ($1, $2)
+        `INSERT INTO profiles AS p (user_id, username, vehicle_type)
+         VALUES ($1, $2, $3)
          RETURNING ${PROFILE_COLUMNS}`,
-        [user.id, username]
+        [user.id, username, input.vehicleType ?? "car"]
       );
       const profile = profileResult.rows[0];
       if (!profile) throw new Error("Profile insert returned no row");
@@ -146,6 +148,7 @@ export class AuthService implements AuthOperations {
              status_text = CASE WHEN $10::boolean THEN $11 ELSE p.status_text END,
              nickname = CASE WHEN $12::boolean THEN $13 ELSE p.nickname END,
              spoken_languages = COALESCE($14::varchar(2)[], p.spoken_languages),
+             vehicle_type = COALESCE($15, p.vehicle_type),
              updated_at = now()
          FROM users u
          WHERE p.user_id = $1 AND u.id = p.user_id
@@ -157,7 +160,8 @@ export class AuthService implements AuthOperations {
           input.plateDistrict !== undefined, input.plateDistrict ?? null,
           input.statusText !== undefined, input.statusText ?? null,
           input.nickname !== undefined, input.nickname ?? null,
-          input.spokenLanguages ?? null
+          input.spokenLanguages ?? null,
+          input.vehicleType ?? null
         ]
       );
       const updated = result.rows[0];
@@ -270,6 +274,7 @@ export class AuthService implements AuthOperations {
       plate_district: string | null;
       status_text: string | null;
       spoken_languages: string[];
+      vehicle_type: VehicleType;
       updated_at: Date;
       rating_counts: { up: number; total: number };
       banned: boolean;
@@ -292,7 +297,7 @@ export class AuthService implements AuthOperations {
               l.bearing_degrees::float8 AS bearing_degrees,
               l.motion_state,
               l.updated_at >= now() - interval '90 seconds' AS online,
-              p.chat_requests_enabled, p.car, p.plate_district, p.status_text, p.spoken_languages,
+              p.chat_requests_enabled, p.car, p.plate_district, p.status_text, p.spoken_languages, p.vehicle_type,
               l.updated_at,
               ${ratingCountsSql("p.user_id")} AS rating_counts,
               (SELECT banned_at IS NOT NULL FROM users WHERE id = p.user_id) AS banned
@@ -340,6 +345,7 @@ export class AuthService implements AuthOperations {
       plateDistrict: row.plate_district,
       statusText: row.status_text,
       spokenLanguages: row.spoken_languages ?? [],
+      vehicleType: row.vehicle_type ?? "car",
       updatedAt: row.updated_at.toISOString(),
       ratingBadge: ratingBadge(row.rating_counts?.up ?? 0, row.rating_counts?.total ?? 0, row.banned ?? false)
     }));
@@ -492,6 +498,7 @@ function toAuthenticatedUser(user: UserRow): AuthenticatedUser {
     nickname: user.nickname,
     displayName: user.nickname ?? user.username,
     spokenLanguages: user.spoken_languages ?? [],
+    vehicleType: user.vehicle_type ?? "car",
     visibilityEnabled: user.visibility_enabled,
     nearbyRadiusMeters: user.nearby_radius_meters,
     chatRequestsEnabled: user.chat_requests_enabled,

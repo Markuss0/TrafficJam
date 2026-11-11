@@ -22,6 +22,7 @@ data class NearbyDriverDto(
     val statusText: String? = null,
     val spokenLanguages: List<String>? = null,
     val ratingBadge: String? = null,
+    val vehicleType: String? = null,
     val updatedAt: String
 ) {
     fun toNearbyDriver(): NearbyDriver = NearbyDriver(
@@ -37,6 +38,7 @@ data class NearbyDriverDto(
         plateDistrict = plateDistrict,
         statusText = statusText,
         spokenLanguages = spokenLanguages.orEmpty(),
-        ratingBadge = ratingBadge
+        ratingBadge = ratingBadge,
+        vehicleType = vehicleType ?: "car"
     )
 }

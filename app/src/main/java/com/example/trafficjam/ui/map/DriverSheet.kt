@@ -95,6 +95,9 @@ internal fun DriverSheet(
                 color = if (driver.online) colors.online else colors.muted,
                 style = MaterialTheme.typography.bodyMedium
             )
+            com.example.trafficjam.ui.components.VehicleType.from(driver.vehicleType).let { type ->
+                Text("${type.emoji} " + stringResource(type.labelRes), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
+            }
             stats?.takeIf { it.points > 0 }?.let { DriverBadges(it, Modifier.padding(top = 10.dp)) }
             ratingActions?.let {
                 com.example.trafficjam.ui.components.DriverRatingSection(driver.id, it, canType, Modifier.padding(top = 10.dp))

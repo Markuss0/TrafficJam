@@ -381,6 +381,8 @@ internal fun FilterSheet(
     onToggleFuel: () -> Unit,
     showTraffic: Boolean,
     onToggleTraffic: () -> Unit,
+    shownVehicles: Set<com.example.trafficjam.ui.components.VehicleType>,
+    onToggleVehicle: (com.example.trafficjam.ui.components.VehicleType) -> Unit,
     radiusKm: Float,
     onlineCount: Int,
     offlineCount: Int,
@@ -409,6 +411,12 @@ internal fun FilterSheet(
                 onToggleChats = onToggleChats,
                 onToggleReports = onToggleReports
             )
+            Text(stringResource(R.string.filter_vehicles), style = MaterialTheme.typography.labelLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.example.trafficjam.ui.components.VehicleType.entries.forEach { type ->
+                    MapChip(type.emoji + " " + stringResource(type.labelRes), type in shownVehicles) { onToggleVehicle(type) }
+                }
+            }
             Text(stringResource(R.string.filter_places), style = MaterialTheme.typography.labelLarge)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

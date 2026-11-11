@@ -1,7 +1,12 @@
+export type VehicleType = "car" | "truck" | "motorcycle";
+export const VEHICLE_TYPES: readonly VehicleType[] = ["car", "truck", "motorcycle"];
+
 export interface RegisterInput {
   email: string;
   username: string;
   password: string;
+  /** Defaults to "car". */
+  vehicleType?: VehicleType;
   /** "I am at least 16 years old" – required for new accounts. */
   ageConfirmed: true;
 }
@@ -30,6 +35,8 @@ export interface AuthenticatedUser {
   mutedUntil: string | null;
   /** ISO 639-1 codes, at most 6 ("Ich spreche"). */
   spokenLanguages: string[];
+  /** PKW, LKW or Motorrad; "car" when not set. */
+  vehicleType?: VehicleType;
 }
 
 export interface AuthResult {
@@ -43,6 +50,7 @@ export interface UpdateProfileInput {
   /** null clears the nickname. */
   nickname?: string | null;
   spokenLanguages?: string[];
+  vehicleType?: VehicleType;
   visibilityEnabled?: boolean;
   nearbyRadiusMeters?: number;
   chatRequestsEnabled?: boolean;
@@ -83,6 +91,7 @@ export interface NearbyDriver {
   statusText: string | null;
   spokenLanguages: string[];
   updatedAt: string;
+  vehicleType?: VehicleType;
   /** Small mark on the map, from ten ratings on. */
   ratingBadge?: "trusted" | "warning" | null;
 }

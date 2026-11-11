@@ -678,4 +678,10 @@
     <string name="rating_review_delete">Izbriši</string>
     <string name="rating_review_kept">Ocena ostane.</string>
     <string name="rating_review_deleted">Ocena izbrisana.</string>
+    <string name="vehicle_title">Vozim</string>
+    <string name="vehicle_car">Avto</string>
+    <string name="vehicle_truck">Tovornjak</string>
+    <string name="vehicle_motorcycle">Motor</string>
+    <string name="vehicle_save_failed">Vrste vozila ni bilo mogoče shraniti.</string>
+    <string name="filter_vehicles">Vozila</string>
 </resources>

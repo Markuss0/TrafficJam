@@ -18,5 +18,7 @@ data class NearbyDriver(
     /** "Ich spreche": ISO 639-1 codes. */
     val spokenLanguages: List<String> = emptyList(),
     /** "trusted", "warning" or null; from ten ratings on. */
-    val ratingBadge: String? = null
+    val ratingBadge: String? = null,
+    /** "car", "truck" or "motorcycle". */
+    val vehicleType: String = "car"
 )
