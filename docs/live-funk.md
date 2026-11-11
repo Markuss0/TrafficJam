@@ -32,10 +32,29 @@ LiveKit bringt STUN und einen eingebauten TURN-Server mit. Für Handys hinter st
 (manche Mobilfunk-Anbieter) später einen eigenen TURN-Server (coturn) auf Hetzner aufsetzen und
 in der LiveKit-Konfiguration unter `rtc.turn_servers` eintragen. Zugangsdaten nur auf dem Server.
 
+## App
+
+- „🎙 Live beitreten“ in der Stau-Gruppe und im Funk-Fenster (gewählter Kanal). Danach ist das
+  Mikrofon offen wie bei einem Telefonat; großer Knopf zum Stummschalten, „Verlassen“.
+- Oben sieht man, wer im Raum ist; wer gerade spricht, hat 🔊. Antippen: „Für mich stumm“,
+  Melden, Blockieren.
+- Läuft im Hintergrund weiter (Benachrichtigung „Live-Funk aktiv“ mit „Verlassen“).
+  Bluetooth/Freisprechen und Echo-Unterdrückung übernimmt LiveKit/WebRTC.
+- Die Bibliothek `io.livekit:livekit-android` kommt auf diesem PC über `tools/fetch-maven.cjs`
+  in den Ordner `.local-maven/` (nicht in Git), weil Avast die HTTPS-Verbindungen von Gradle prüft.
+  Auf anderen Rechnern lädt Gradle sie normal.
+
+## Lokal testen
+
+1. `tools/livekit/bin/` mit dem offiziellen LiveKit-Server und `lk` (GitHub-Releases, Prüfsummen
+   geprüft) – nicht in Git. `tools/livekit/start-dev.cmd` startet den Server nur auf 127.0.0.1.
+2. In `backend/.env` die Test-Werte aus `tools/livekit/livekit-dev.yaml` eintragen
+   (`LIVEKIT_URL=ws://127.0.0.1:7880`, Schlüssel `local-test`). Nur für diesen PC.
+3. Handy per USB: `adb reverse tcp:7880 tcp:7880` und `adb reverse tcp:7881 tcp:7881`.
+4. `tools/livekit/test-bot.cmd jam-<Gruppen-ID>` schickt Test-Ton in den Raum.
+
 ## Offen
 
-- LiveKit-Server lokal bzw. auf Hetzner aufsetzen (erst nach Zustimmung).
-- App: LiveKit-Android-SDK, „Live beitreten“, Stumm, Verlassen, Anzeige wer spricht,
-  Foreground-Service „Live-Funk aktiv“, Bluetooth/Freisprechen.
-- Hinweis: Gradle kann auf diesem PC keine neuen Bibliotheken laden (Zertifikatsprüfung schlägt
-  fehl, Builds laufen deshalb `--offline`). Vor dem App-Teil muss das gelöst werden.
+- LiveKit-Server auf Hetzner mit eigenem Schlüssel und TLS (wss://), später coturn.
+- Release: App Bundle, damit jedes Handy nur seine Prozessor-Variante der Sprach-Bibliothek lädt
+  (die Debug-APK enthält alle und ist dadurch ca. 73 MB groß).

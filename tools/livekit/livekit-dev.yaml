@@ -1,0 +1,18 @@
+# Local LiveKit server for testing live radio on this PC only (not for the real server).
+# Start: tools/livekit/start-dev.cmd. The phone connects over USB (adb reverse tcp:7880, tcp:7881).
+# Listens only on 127.0.0.1, so nothing is reachable from the network.
+port: 7880
+bind_addresses:
+  - 127.0.0.1
+rtc:
+  # Media over TCP 7881 (works through adb reverse); UDP stays on this PC.
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 50100
+  use_external_ip: false
+  node_ip: 127.0.0.1
+keys:
+  # Test-only key for this local server; never use it on a real server.
+  local-test: local-test-secret-only-for-this-pc-0001
+logging:
+  level: info
