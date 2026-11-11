@@ -682,4 +682,10 @@
     <string name="vehicle_motorcycle">Motor</string>
     <string name="vehicle_save_failed">Het voertuigtype kon niet worden opgeslagen.</string>
     <string name="filter_vehicles">Voertuigen</string>
+    <string name="jam_summary_button">✨ Wat is er aan de hand?</string>
+    <string name="jam_summary_empty">Nog geen berichten in het afgelopen uur.</string>
+    <string name="jam_summary_unavailable">De samenvatting is nog niet beschikbaar.</string>
+    <string name="jam_summary_wait">Wacht even en vraag het opnieuw.</string>
+    <string name="jam_summary_failed">De samenvatting is mislukt.</string>
+    <string name="jam_summary_ai_hint">AI-samenvatting van recente berichten, kan fouten bevatten.</string>
 </resources>

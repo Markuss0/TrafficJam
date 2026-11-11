@@ -267,6 +267,8 @@ fun JamChatScreen(
                     }
                 }
             }
+            val appLanguage = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+            JamSummaryBar(group.id, load = { authRepository.getJamSummary(group.id, appLanguage) })
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (!loaded) {
                     CircularProgressIndicator(Modifier.align(Alignment.Center))

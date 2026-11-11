@@ -91,3 +91,6 @@ data class SlfRound(
 data class SlfRoundResponse(val round: SlfRound?)
 
 data class SlfAnswersRequest(val city: String, val country: String, val river: String)
+
+/** "✨ Was ist los?": summary is null when the group has no recent text messages. */
+data class JamSummary(val summary: String? = null, val messageCount: Int = 0, val generatedAt: String? = null)

@@ -684,4 +684,10 @@
     <string name="vehicle_motorcycle">Motor</string>
     <string name="vehicle_save_failed">Vrste vozila ni bilo mogoče shraniti.</string>
     <string name="filter_vehicles">Vozila</string>
+    <string name="jam_summary_button">✨ Kaj se dogaja?</string>
+    <string name="jam_summary_empty">V zadnji uri še ni sporočil.</string>
+    <string name="jam_summary_unavailable">Povzetek še ni na voljo.</string>
+    <string name="jam_summary_wait">Počakaj trenutek in vprašaj znova.</string>
+    <string name="jam_summary_failed">Povzetek ni uspel.</string>
+    <string name="jam_summary_ai_hint">Povzetek UI zadnjih sporočil, lahko vsebuje napake.</string>
 </resources>

@@ -31,6 +31,7 @@ import {
 } from "./chat/types.js";
 import { InvalidWordError } from "./games/words.js";
 import { isValidBet } from "./jams/bets.js";
+import { isSummaryLanguage, type JamSummaryService, SummaryRateLimitError, SummaryUnavailableError } from "./jams/summary.js";
 import { GAME_TYPES, InvalidMoveError, isGameType } from "./games/logic.js";
 import { type Game, type GameOperations, GameStateError } from "./games/types.js";
 import { type JamOperations, JamBetClosedError, JamSlfStateError, NotJamMemberError } from "./jams/types.js";
@@ -98,6 +99,7 @@ export interface AppDependencies {
   radio?: RadioService;
   moderation?: ModerationService;
   ratings?: RatingService;
+  jamSummary?: JamSummaryService;
   testData?: TestDataService;
   pois?: PoiService;
   roadNames?: RoadNameService;
@@ -191,6 +193,11 @@ export function createApp(dependencies: AppDependencies = {}): Server {
         sendJson(response, 403, { error: "Admin only", code: "not_admin" });
       } else if (error instanceof OutdatedConsentVersionError) {
         sendJson(response, 409, { error: error.message, code: "outdated_privacy_version" });
+      } else if (error instanceof SummaryUnavailableError) {
+        sendJson(response, 503, { error: "Summary not available", code: "summary_unavailable" });
+      } else if (error instanceof SummaryRateLimitError) {
+        response.setHeader("retry-after", error.retryAfterSeconds.toString());
+        sendJson(response, 429, { error: "Too many summaries", code: "summary_rate_limit", retryAfterSeconds: error.retryAfterSeconds });
       } else if (error instanceof RatingNotAllowedError) {
         sendJson(response, 403, { error: error.message, code: "rating_not_allowed" });
       } else if (error instanceof RatingLimitError) {
@@ -730,6 +737,16 @@ async function routeChatRequest(
       response.writeHead(204, { "cache-control": "no-store" });
       response.end();
     }
+    return true;
+  }
+
+  const jamSummaryMatch = path.match(/^\/jam-groups\/([^/]+)\/summary$/);
+  if (jamSummaryMatch && request.method === "GET") {
+    const token = requireAccessToken(request);
+    const groupId = requireUuid(jamSummaryMatch[1], "groupId");
+    if (!dependencies.jamSummary) throw new SummaryUnavailableError("Summary service missing");
+    const lang = url.searchParams.get("lang");
+    sendJson(response, 200, await dependencies.jamSummary.summarize(token, groupId, isSummaryLanguage(lang) ? lang : "de"), true);
     return true;
   }
 

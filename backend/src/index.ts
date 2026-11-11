@@ -7,6 +7,7 @@ import { JamLanesJob, JamLanesService } from "./jams/lanes.js";
 import { TestDataService } from "./admin/test-data.js";
 import { PoiService, PoiTileJob } from "./pois/service.js";
 import { RatingService } from "./ratings/service.js";
+import { JamSummaryService } from "./jams/summary.js";
 import { RoadNameService } from "./places/names.js";
 import { AuthService } from "./auth/service.js";
 import { ChatService } from "./chat/service.js";
@@ -56,6 +57,7 @@ const server = createApp({
   radio: radioService,
   moderation: moderationService,
   ratings: ratingService,
+  jamSummary: new JamSummaryService(pool, authService),
   pois: poiService,
   roadNames: new RoadNameService(pool, authService),
   testData: new TestDataService(pool, authService, moderationService.adminEmailList, voiceStore, reportPhotoStore),

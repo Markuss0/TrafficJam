@@ -143,6 +143,10 @@ class AuthRepository(
 
     suspend fun deleteRoute(routeId: String) = withStoredToken { token -> remote.deleteRoute(token, routeId) }
 
+    /** "✨ Was ist los?": AI summary of the group chat in the app language. */
+    suspend fun getJamSummary(groupId: String, lang: String) =
+        withStoredToken { token -> remote.getJamSummary(token, groupId, lang) }
+
     suspend fun getJamBets(groupId: String) =
         withStoredToken { token -> remote.getJamBets(token, groupId) }
 
