@@ -59,6 +59,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.maps.compose)
+    // Live radio (WebRTC voice through a self-hosted LiveKit server).
+    implementation(libs.livekit.android)
     implementation(libs.retrofit.core)
     implementation(libs.retrofit.converter.gson)
     implementation(libs.socket.io.client) {

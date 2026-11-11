@@ -26,3 +26,8 @@ local.properties
 
 # Android Auto Desktop Head Unit (local download, not in Git)
 /tools/desktop-head-unit/
+
+# Libraries fetched by tools/fetch-maven.cjs
+/.local-maven/
+# Local LiveKit server for testing (tools/livekit)
+/tools/livekit/bin/
