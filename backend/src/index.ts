@@ -8,6 +8,7 @@ import { TestDataService } from "./admin/test-data.js";
 import { PoiService, PoiTileJob } from "./pois/service.js";
 import { RatingService } from "./ratings/service.js";
 import { JamSummaryService } from "./jams/summary.js";
+import { LiveService } from "./live/service.js";
 import { RoadNameService } from "./places/names.js";
 import { AuthService } from "./auth/service.js";
 import { ChatService } from "./chat/service.js";
@@ -58,6 +59,7 @@ const server = createApp({
   moderation: moderationService,
   ratings: ratingService,
   jamSummary: new JamSummaryService(pool, authService),
+  live: new LiveService(pool, authService),
   pois: poiService,
   roadNames: new RoadNameService(pool, authService),
   testData: new TestDataService(pool, authService, moderationService.adminEmailList, voiceStore, reportPhotoStore),

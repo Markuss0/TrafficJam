@@ -31,6 +31,7 @@ import {
 } from "./chat/types.js";
 import { InvalidWordError } from "./games/words.js";
 import { isValidBet } from "./jams/bets.js";
+import { type LiveService, LiveUnavailableError } from "./live/service.js";
 import { isSummaryLanguage, type JamSummaryService, SummaryRateLimitError, SummaryUnavailableError } from "./jams/summary.js";
 import { GAME_TYPES, InvalidMoveError, isGameType } from "./games/logic.js";
 import { type Game, type GameOperations, GameStateError } from "./games/types.js";
@@ -100,6 +101,7 @@ export interface AppDependencies {
   moderation?: ModerationService;
   ratings?: RatingService;
   jamSummary?: JamSummaryService;
+  live?: LiveService;
   testData?: TestDataService;
   pois?: PoiService;
   roadNames?: RoadNameService;
@@ -193,6 +195,8 @@ export function createApp(dependencies: AppDependencies = {}): Server {
         sendJson(response, 403, { error: "Admin only", code: "not_admin" });
       } else if (error instanceof OutdatedConsentVersionError) {
         sendJson(response, 409, { error: error.message, code: "outdated_privacy_version" });
+      } else if (error instanceof LiveUnavailableError) {
+        sendJson(response, 503, { error: "Live radio not available", code: "live_unavailable" });
       } else if (error instanceof SummaryUnavailableError) {
         sendJson(response, 503, { error: "Summary not available", code: "summary_unavailable" });
       } else if (error instanceof SummaryRateLimitError) {
@@ -505,6 +509,23 @@ async function routeRequest(
 
   if (await routeChatRequest(request, response, dependencies)) return;
   if (await routeTrafficReportRequest(request, response, dependencies)) return;
+  if (request.method === "POST" && request.url === "/live/token") {
+    if (!dependencies.live) throw new LiveUnavailableError("Live radio service missing");
+    const body = requireObject(await readJsonBody(request));
+    const token = requireAccessToken(request);
+    let target: { groupId: string } | { channel: string };
+    if (body.groupId !== undefined) target = { groupId: requireUuid(body.groupId, "groupId") };
+    else if (typeof body.channel === "string") target = { channel: body.channel };
+    else throw new RequestError(400, "groupId or channel required");
+    try {
+      sendJson(response, 200, await dependencies.live.access(token, target), true);
+    } catch (error) {
+      if (error instanceof InvalidChannelError) throw new RequestError(400, error.message);
+      throw error;
+    }
+    return;
+  }
+
   if (await routeRadioRequest(request, response, dependencies)) return;
 
   sendJson(response, 404, { error: "Not found" });
