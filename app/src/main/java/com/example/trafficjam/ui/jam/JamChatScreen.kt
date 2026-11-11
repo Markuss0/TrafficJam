@@ -269,6 +269,14 @@ fun JamChatScreen(
             }
             val appLanguage = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
             JamSummaryBar(group.id, load = { authRepository.getJamSummary(group.id, appLanguage) })
+            com.example.trafficjam.ui.live.LivePanel(
+                key = "group:${group.id}",
+                label = name,
+                requestAccess = { authRepository.getLiveAccess(groupId = group.id) },
+                onReport = { id, peerName -> safetyTarget = ChatUser(id, peerName) },
+                onBlock = { id, peerName -> safetyTarget = ChatUser(id, peerName) },
+                modifier = Modifier.padding(horizontal = 12.dp)
+            )
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (!loaded) {
                     CircularProgressIndicator(Modifier.align(Alignment.Center))

@@ -688,4 +688,23 @@
     <string name="jam_summary_wait">Please wait a moment and ask again.</string>
     <string name="jam_summary_failed">The summary did not work.</string>
     <string name="jam_summary_ai_hint">AI summary of recent messages, may contain mistakes.</string>
+    <string name="live_join">🎙 Join live</string>
+    <string name="live_switch">🎙 Switch here</string>
+    <string name="live_connecting">Connecting …</string>
+    <string name="live_in_room">Live · %1$d in the room</string>
+    <string name="live_mic_on">🎙 Mic on – tap to mute</string>
+    <string name="live_mic_off">🔇 Muted – tap to talk</string>
+    <string name="live_leave">Leave</string>
+    <string name="live_listen_only">You can only listen right now.</string>
+    <string name="live_unavailable">Live radio is not available yet.</string>
+    <string name="live_location_needed">Live radio on a channel needs your current location.</string>
+    <string name="live_not_allowed">You cannot join live here.</string>
+    <string name="live_failed">Live radio did not work.</string>
+    <string name="live_mic_needed">Live radio needs the microphone.</string>
+    <string name="live_not_recorded">Live radio is not recorded.</string>
+    <string name="live_me">Me</string>
+    <string name="live_mute_peer">Mute for me</string>
+    <string name="live_unmute_peer">Hear again</string>
+    <string name="live_channel_name">Live radio</string>
+    <string name="live_notification_title">Live radio active</string>
 </resources>

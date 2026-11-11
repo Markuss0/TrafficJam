@@ -690,4 +690,23 @@
     <string name="jam_summary_wait">Chvíli počkej a zeptej se znovu.</string>
     <string name="jam_summary_failed">Shrnutí se nepovedlo.</string>
     <string name="jam_summary_ai_hint">Shrnutí posledních zpráv pomocí AI, může obsahovat chyby.</string>
+    <string name="live_join">🎙 Připojit se živě</string>
+    <string name="live_switch">🎙 Přepnout sem</string>
+    <string name="live_connecting">Připojování …</string>
+    <string name="live_in_room">Živě · %1$d v místnosti</string>
+    <string name="live_mic_on">🎙 Mikrofon zapnutý – klepni pro ztlumení</string>
+    <string name="live_mic_off">🔇 Ztlumeno – klepni pro mluvení</string>
+    <string name="live_leave">Odejít</string>
+    <string name="live_listen_only">Teď můžeš jen poslouchat.</string>
+    <string name="live_unavailable">Živé vysílání zatím není k dispozici.</string>
+    <string name="live_location_needed">Pro živé vysílání v kanálu potřebuješ aktuální polohu.</string>
+    <string name="live_not_allowed">Tady se nemůžeš připojit živě.</string>
+    <string name="live_failed">Živé vysílání se nepovedlo.</string>
+    <string name="live_mic_needed">Živé vysílání potřebuje mikrofon.</string>
+    <string name="live_not_recorded">Živé vysílání se nenahrává.</string>
+    <string name="live_me">Já</string>
+    <string name="live_mute_peer">Ztlumit pro mě</string>
+    <string name="live_unmute_peer">Znovu poslouchat</string>
+    <string name="live_channel_name">Živé vysílání</string>
+    <string name="live_notification_title">Živé vysílání aktivní</string>
 </resources>

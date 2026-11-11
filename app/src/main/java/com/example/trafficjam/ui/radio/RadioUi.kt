@@ -70,7 +70,9 @@ fun RadioSheet(
     onTransmit: (VoiceRecording) -> Unit,
     onReport: (ChatUser) -> Unit,
     onBlock: (ChatUser) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** Live radio for the selected channel: talk like on the phone instead of holding the button. */
+    livePanel: (@Composable (channel: String) -> Unit)? = null
 ) {
     val colors = TrafficJamTheme.colors
     val resources = LocalContext.current.resources
@@ -129,6 +131,7 @@ fun RadioSheet(
                 TextButton(onClick = { onSelectChannel(null) }, modifier = Modifier.align(Alignment.End)) {
                     Text(stringResource(R.string.radio_switch_off), color = colors.muted)
                 }
+                livePanel?.invoke(channel)
             }
 
             var range by remember(status?.rangeKm) { mutableStateOf((status?.rangeKm ?: DEFAULT_RANGE_KM).toFloat()) }

@@ -688,4 +688,23 @@
     <string name="jam_summary_wait">Wacht even en vraag het opnieuw.</string>
     <string name="jam_summary_failed">De samenvatting is mislukt.</string>
     <string name="jam_summary_ai_hint">AI-samenvatting van recente berichten, kan fouten bevatten.</string>
+    <string name="live_join">🎙 Live meedoen</string>
+    <string name="live_switch">🎙 Hierheen wisselen</string>
+    <string name="live_connecting">Verbinden …</string>
+    <string name="live_in_room">Live · %1$d in de ruimte</string>
+    <string name="live_mic_on">🎙 Microfoon aan – tik om te dempen</string>
+    <string name="live_mic_off">🔇 Gedempt – tik om te praten</string>
+    <string name="live_leave">Verlaten</string>
+    <string name="live_listen_only">Je kunt nu alleen luisteren.</string>
+    <string name="live_unavailable">Live-radio is nog niet beschikbaar.</string>
+    <string name="live_location_needed">Voor live-radio op een kanaal is je huidige locatie nodig.</string>
+    <string name="live_not_allowed">Hier kun je niet live meedoen.</string>
+    <string name="live_failed">Live-radio is mislukt.</string>
+    <string name="live_mic_needed">Live-radio heeft de microfoon nodig.</string>
+    <string name="live_not_recorded">Live-radio wordt niet opgenomen.</string>
+    <string name="live_me">Ik</string>
+    <string name="live_mute_peer">Dempen voor mij</string>
+    <string name="live_unmute_peer">Weer horen</string>
+    <string name="live_channel_name">Live-radio</string>
+    <string name="live_notification_title">Live-radio actief</string>
 </resources>

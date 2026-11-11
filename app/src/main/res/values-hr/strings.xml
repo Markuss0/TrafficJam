@@ -689,4 +689,23 @@
     <string name="jam_summary_wait">Pričekaj trenutak pa pitaj ponovno.</string>
     <string name="jam_summary_failed">Sažetak nije uspio.</string>
     <string name="jam_summary_ai_hint">AI sažetak zadnjih poruka, može sadržavati pogreške.</string>
+    <string name="live_join">🎙 Pridruži se uživo</string>
+    <string name="live_switch">🎙 Prebaci ovamo</string>
+    <string name="live_connecting">Povezivanje …</string>
+    <string name="live_in_room">Uživo · %1$d u sobi</string>
+    <string name="live_mic_on">🎙 Mikrofon uključen – dodirni za isključivanje</string>
+    <string name="live_mic_off">🔇 Isključeno – dodirni za govor</string>
+    <string name="live_leave">Napusti</string>
+    <string name="live_listen_only">Trenutno možeš samo slušati.</string>
+    <string name="live_unavailable">Radio uživo još nije dostupan.</string>
+    <string name="live_location_needed">Za radio uživo na kanalu treba ti trenutna lokacija.</string>
+    <string name="live_not_allowed">Ovdje se ne možeš pridružiti uživo.</string>
+    <string name="live_failed">Radio uživo nije uspio.</string>
+    <string name="live_mic_needed">Radiju uživo treba mikrofon.</string>
+    <string name="live_not_recorded">Radio uživo se ne snima.</string>
+    <string name="live_me">Ja</string>
+    <string name="live_mute_peer">Utišaj za mene</string>
+    <string name="live_unmute_peer">Ponovno slušaj</string>
+    <string name="live_channel_name">Radio uživo</string>
+    <string name="live_notification_title">Radio uživo aktivan</string>
 </resources>

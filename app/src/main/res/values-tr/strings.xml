@@ -688,4 +688,23 @@
     <string name="jam_summary_wait">Biraz bekleyip tekrar sor.</string>
     <string name="jam_summary_failed">Özet oluşturulamadı.</string>
     <string name="jam_summary_ai_hint">Son mesajların yapay zekâ özeti, hata içerebilir.</string>
+    <string name="live_join">🎙 Canlı katıl</string>
+    <string name="live_switch">🎙 Buraya geç</string>
+    <string name="live_connecting">Bağlanıyor …</string>
+    <string name="live_in_room">Canlı · odada %1$d kişi</string>
+    <string name="live_mic_on">🎙 Mikrofon açık – sessize almak için dokun</string>
+    <string name="live_mic_off">🔇 Sessiz – konuşmak için dokun</string>
+    <string name="live_leave">Ayrıl</string>
+    <string name="live_listen_only">Şu anda sadece dinleyebilirsin.</string>
+    <string name="live_unavailable">Canlı telsiz henüz kullanılamıyor.</string>
+    <string name="live_location_needed">Kanalda canlı telsiz için güncel konumun gerekli.</string>
+    <string name="live_not_allowed">Burada canlı katılamazsın.</string>
+    <string name="live_failed">Canlı telsiz çalışmadı.</string>
+    <string name="live_mic_needed">Canlı telsiz için mikrofon gerekli.</string>
+    <string name="live_not_recorded">Canlı telsiz kaydedilmez.</string>
+    <string name="live_me">Ben</string>
+    <string name="live_mute_peer">Benim için sessize al</string>
+    <string name="live_unmute_peer">Tekrar duy</string>
+    <string name="live_channel_name">Canlı telsiz</string>
+    <string name="live_notification_title">Canlı telsiz açık</string>
 </resources>

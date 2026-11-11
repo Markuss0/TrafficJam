@@ -268,6 +268,12 @@ internal interface TrafficJamApi {
     @retrofit2.http.DELETE("me/routes/{id}")
     suspend fun deleteRoute(@Header("Authorization") authorization: String, @Path("id") routeId: String)
 
+    @POST("live/token")
+    suspend fun getLiveAccess(
+        @Header("Authorization") authorization: String,
+        @Body request: com.example.trafficjam.model.live.LiveTokenRequest
+    ): com.example.trafficjam.model.live.LiveAccess
+
     /** `lang`: two-letter code of the app language. */
     @GET("jam-groups/{id}/summary")
     suspend fun getJamSummary(

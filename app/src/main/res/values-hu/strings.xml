@@ -688,4 +688,23 @@
     <string name="jam_summary_wait">Várj egy kicsit, majd kérdezz újra.</string>
     <string name="jam_summary_failed">Az összefoglaló nem sikerült.</string>
     <string name="jam_summary_ai_hint">MI-összefoglaló a legutóbbi üzenetekről, tartalmazhat hibákat.</string>
+    <string name="live_join">🎙 Csatlakozás élőben</string>
+    <string name="live_switch">🎙 Váltás ide</string>
+    <string name="live_connecting">Csatlakozás …</string>
+    <string name="live_in_room">Élő · %1$d a szobában</string>
+    <string name="live_mic_on">🎙 Mikrofon be – koppints a némításhoz</string>
+    <string name="live_mic_off">🔇 Némítva – koppints a beszédhez</string>
+    <string name="live_leave">Kilépés</string>
+    <string name="live_listen_only">Jelenleg csak hallgathatsz.</string>
+    <string name="live_unavailable">Az élő rádió még nem érhető el.</string>
+    <string name="live_location_needed">A csatornán élő rádióhoz az aktuális helyzeted kell.</string>
+    <string name="live_not_allowed">Itt nem csatlakozhatsz élőben.</string>
+    <string name="live_failed">Az élő rádió nem sikerült.</string>
+    <string name="live_mic_needed">Az élő rádióhoz mikrofon kell.</string>
+    <string name="live_not_recorded">Az élő rádiót nem rögzítjük.</string>
+    <string name="live_me">Én</string>
+    <string name="live_mute_peer">Némítás nálam</string>
+    <string name="live_unmute_peer">Újra hallom</string>
+    <string name="live_channel_name">Élő rádió</string>
+    <string name="live_notification_title">Élő rádió aktív</string>
 </resources>

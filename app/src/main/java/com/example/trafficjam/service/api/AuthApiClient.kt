@@ -116,6 +116,7 @@ interface AuthRemoteDataSource {
     suspend fun deleteRoute(accessToken: String, routeId: String)
     suspend fun getJamBets(accessToken: String, groupId: String): com.example.trafficjam.model.jam.JamBets
     suspend fun getJamSummary(accessToken: String, groupId: String, lang: String): com.example.trafficjam.model.jam.JamSummary
+    suspend fun getLiveAccess(accessToken: String, request: com.example.trafficjam.model.live.LiveTokenRequest): com.example.trafficjam.model.live.LiveAccess
     suspend fun placeJamBet(accessToken: String, groupId: String, minutes: Int): com.example.trafficjam.model.jam.JamBets
     suspend fun getSlfRound(accessToken: String, groupId: String): com.example.trafficjam.model.jam.SlfRound?
     suspend fun startSlfRound(accessToken: String, groupId: String): com.example.trafficjam.model.jam.SlfRound?
@@ -398,6 +399,9 @@ class AuthApiClient private constructor(
 
     override suspend fun getJamSummary(accessToken: String, groupId: String, lang: String) =
         api.getJamSummary(authorizationHeader(accessToken), groupId, lang)
+
+    override suspend fun getLiveAccess(accessToken: String, request: com.example.trafficjam.model.live.LiveTokenRequest) =
+        api.getLiveAccess(authorizationHeader(accessToken), request)
 
     override suspend fun placeJamBet(accessToken: String, groupId: String, minutes: Int) =
         api.placeJamBet(authorizationHeader(accessToken), groupId, com.example.trafficjam.model.jam.PlaceJamBetRequest(minutes))

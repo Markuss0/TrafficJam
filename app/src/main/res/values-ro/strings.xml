@@ -689,4 +689,23 @@
     <string name="jam_summary_wait">Așteaptă puțin și întreabă din nou.</string>
     <string name="jam_summary_failed">Rezumatul nu a reușit.</string>
     <string name="jam_summary_ai_hint">Rezumat AI al ultimelor mesaje, poate conține erori.</string>
+    <string name="live_join">🎙 Intră live</string>
+    <string name="live_switch">🎙 Comută aici</string>
+    <string name="live_connecting">Se conectează …</string>
+    <string name="live_in_room">Live · %1$d în cameră</string>
+    <string name="live_mic_on">🎙 Microfon pornit – atinge pentru a opri</string>
+    <string name="live_mic_off">🔇 Oprit – atinge pentru a vorbi</string>
+    <string name="live_leave">Ieși</string>
+    <string name="live_listen_only">Momentan poți doar să asculți.</string>
+    <string name="live_unavailable">Radioul live nu este încă disponibil.</string>
+    <string name="live_location_needed">Pentru radio live pe canal ai nevoie de locația actuală.</string>
+    <string name="live_not_allowed">Aici nu poți intra live.</string>
+    <string name="live_failed">Radioul live nu a funcționat.</string>
+    <string name="live_mic_needed">Radioul live are nevoie de microfon.</string>
+    <string name="live_not_recorded">Radioul live nu este înregistrat.</string>
+    <string name="live_me">Eu</string>
+    <string name="live_mute_peer">Oprește pentru mine</string>
+    <string name="live_unmute_peer">Ascultă din nou</string>
+    <string name="live_channel_name">Radio live</string>
+    <string name="live_notification_title">Radio live activ</string>
 </resources>

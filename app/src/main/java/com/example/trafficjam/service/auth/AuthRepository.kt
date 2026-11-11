@@ -143,6 +143,10 @@ class AuthRepository(
 
     suspend fun deleteRoute(routeId: String) = withStoredToken { token -> remote.deleteRoute(token, routeId) }
 
+    /** Live radio: access to the LiveKit room of a jam group or a radio channel. */
+    suspend fun getLiveAccess(groupId: String? = null, channel: String? = null) =
+        withStoredToken { token -> remote.getLiveAccess(token, com.example.trafficjam.model.live.LiveTokenRequest(groupId, channel)) }
+
     /** "✨ Was ist los?": AI summary of the group chat in the app language. */
     suspend fun getJamSummary(groupId: String, lang: String) =
         withStoredToken { token -> remote.getJamSummary(token, groupId, lang) }

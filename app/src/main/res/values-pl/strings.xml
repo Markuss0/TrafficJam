@@ -690,4 +690,23 @@
     <string name="jam_summary_wait">Poczekaj chwilę i zapytaj ponownie.</string>
     <string name="jam_summary_failed">Podsumowanie się nie udało.</string>
     <string name="jam_summary_ai_hint">Podsumowanie AI ostatnich wiadomości, może zawierać błędy.</string>
+    <string name="live_join">🎙 Dołącz na żywo</string>
+    <string name="live_switch">🎙 Przełącz tutaj</string>
+    <string name="live_connecting">Łączenie …</string>
+    <string name="live_in_room">Na żywo · %1$d w pokoju</string>
+    <string name="live_mic_on">🎙 Mikrofon włączony – dotknij, aby wyciszyć</string>
+    <string name="live_mic_off">🔇 Wyciszony – dotknij, aby mówić</string>
+    <string name="live_leave">Opuść</string>
+    <string name="live_listen_only">Teraz możesz tylko słuchać.</string>
+    <string name="live_unavailable">Radio na żywo nie jest jeszcze dostępne.</string>
+    <string name="live_location_needed">Do radia na żywo na kanale potrzebna jest Twoja aktualna lokalizacja.</string>
+    <string name="live_not_allowed">Tutaj nie możesz dołączyć na żywo.</string>
+    <string name="live_failed">Radio na żywo nie zadziałało.</string>
+    <string name="live_mic_needed">Radio na żywo potrzebuje mikrofonu.</string>
+    <string name="live_not_recorded">Radio na żywo nie jest nagrywane.</string>
+    <string name="live_me">Ja</string>
+    <string name="live_mute_peer">Wycisz dla mnie</string>
+    <string name="live_unmute_peer">Słuchaj ponownie</string>
+    <string name="live_channel_name">Radio na żywo</string>
+    <string name="live_notification_title">Radio na żywo aktywne</string>
 </resources>

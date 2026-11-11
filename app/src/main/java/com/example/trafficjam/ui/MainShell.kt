@@ -655,6 +655,15 @@ internal fun MainShell(
                 onTransmit = ::sendChannelRadio,
                 onReport = { radioReportCandidate = it },
                 onBlock = { radioBlockCandidate = it },
+                livePanel = { channel ->
+                    com.example.trafficjam.ui.live.LivePanel(
+                        key = "channel:$channel",
+                        label = com.example.trafficjam.model.radio.radioChannelLabel(LocalContext.current.resources, channel),
+                        requestAccess = { authRepository.getLiveAccess(channel = channel) },
+                        onReport = { id, name -> radioReportCandidate = ChatUser(id, name) },
+                        onBlock = { id, name -> radioBlockCandidate = ChatUser(id, name) }
+                    )
+                },
                 onDismiss = { showRadio = false }
             )
         }

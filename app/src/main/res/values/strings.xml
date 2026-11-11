@@ -689,4 +689,23 @@
     <string name="jam_summary_wait">Bitte kurz warten und dann nochmal fragen.</string>
     <string name="jam_summary_failed">Die Zusammenfassung hat nicht geklappt.</string>
     <string name="jam_summary_ai_hint">KI-Zusammenfassung der letzten Nachrichten, kann Fehler enthalten.</string>
+    <string name="live_join">🎙 Live beitreten</string>
+    <string name="live_switch">🎙 Hierher wechseln</string>
+    <string name="live_connecting">Verbinde …</string>
+    <string name="live_in_room">Live · %1$d im Raum</string>
+    <string name="live_mic_on">🎙 Mikro an – tippen zum Stummschalten</string>
+    <string name="live_mic_off">🔇 Stumm – tippen zum Reden</string>
+    <string name="live_leave">Verlassen</string>
+    <string name="live_listen_only">Du kannst gerade nur zuhören.</string>
+    <string name="live_unavailable">Live-Funk ist noch nicht verfügbar.</string>
+    <string name="live_location_needed">Für Live-Funk im Kanal brauchst du einen aktuellen Standort.</string>
+    <string name="live_not_allowed">Hier kannst du nicht live beitreten.</string>
+    <string name="live_failed">Live-Funk hat nicht geklappt.</string>
+    <string name="live_mic_needed">Für Live-Funk braucht die App das Mikrofon.</string>
+    <string name="live_not_recorded">Live-Funk wird nicht aufgezeichnet.</string>
+    <string name="live_me">Ich</string>
+    <string name="live_mute_peer">Für mich stumm</string>
+    <string name="live_unmute_peer">Wieder hören</string>
+    <string name="live_channel_name">Live-Funk</string>
+    <string name="live_notification_title">Live-Funk aktiv</string>
 </resources>

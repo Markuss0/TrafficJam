@@ -690,4 +690,23 @@
     <string name="jam_summary_wait">Počakaj trenutek in vprašaj znova.</string>
     <string name="jam_summary_failed">Povzetek ni uspel.</string>
     <string name="jam_summary_ai_hint">Povzetek UI zadnjih sporočil, lahko vsebuje napake.</string>
+    <string name="live_join">🎙 Pridruži se v živo</string>
+    <string name="live_switch">🎙 Preklopi sem</string>
+    <string name="live_connecting">Povezujem …</string>
+    <string name="live_in_room">V živo · %1$d v sobi</string>
+    <string name="live_mic_on">🎙 Mikrofon vklopljen – tapni za utišanje</string>
+    <string name="live_mic_off">🔇 Utišano – tapni za govor</string>
+    <string name="live_leave">Zapusti</string>
+    <string name="live_listen_only">Trenutno lahko samo poslušaš.</string>
+    <string name="live_unavailable">Radio v živo še ni na voljo.</string>
+    <string name="live_location_needed">Za radio v živo na kanalu potrebuješ trenutno lokacijo.</string>
+    <string name="live_not_allowed">Tukaj se ne moreš pridružiti v živo.</string>
+    <string name="live_failed">Radio v živo ni uspel.</string>
+    <string name="live_mic_needed">Radio v živo potrebuje mikrofon.</string>
+    <string name="live_not_recorded">Radio v živo se ne snema.</string>
+    <string name="live_me">Jaz</string>
+    <string name="live_mute_peer">Utišaj zame</string>
+    <string name="live_unmute_peer">Ponovno poslušaj</string>
+    <string name="live_channel_name">Radio v živo</string>
+    <string name="live_notification_title">Radio v živo aktiven</string>
 </resources>

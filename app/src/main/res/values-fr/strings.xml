@@ -688,4 +688,23 @@
     <string name="jam_summary_wait">Attends un instant et redemande.</string>
     <string name="jam_summary_failed">Le résumé n\'a pas fonctionné.</string>
     <string name="jam_summary_ai_hint">Résumé IA des derniers messages, peut contenir des erreurs.</string>
+    <string name="live_join">🎙 Rejoindre en direct</string>
+    <string name="live_switch">🎙 Passer ici</string>
+    <string name="live_connecting">Connexion …</string>
+    <string name="live_in_room">En direct · %1$d dans le salon</string>
+    <string name="live_mic_on">🎙 Micro activé – touche pour couper</string>
+    <string name="live_mic_off">🔇 Coupé – touche pour parler</string>
+    <string name="live_leave">Quitter</string>
+    <string name="live_listen_only">Pour l\'instant, tu peux seulement écouter.</string>
+    <string name="live_unavailable">La radio en direct n\'est pas encore disponible.</string>
+    <string name="live_location_needed">La radio en direct sur un canal nécessite ta position actuelle.</string>
+    <string name="live_not_allowed">Tu ne peux pas rejoindre en direct ici.</string>
+    <string name="live_failed">La radio en direct n\'a pas fonctionné.</string>
+    <string name="live_mic_needed">La radio en direct a besoin du micro.</string>
+    <string name="live_not_recorded">La radio en direct n\'est pas enregistrée.</string>
+    <string name="live_me">Moi</string>
+    <string name="live_mute_peer">Couper pour moi</string>
+    <string name="live_unmute_peer">Réécouter</string>
+    <string name="live_channel_name">Radio en direct</string>
+    <string name="live_notification_title">Radio en direct active</string>
 </resources>
