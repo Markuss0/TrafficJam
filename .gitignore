@@ -1,12 +1,8 @@
 *.iml
 .gradle
 /local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+/.idea/
+/.kotlin/
 .DS_Store
 /build
 /captures
@@ -26,3 +22,21 @@ local.properties
 
 # Android Auto Desktop Head Unit (local download, not in Git)
 /tools/desktop-head-unit/
+
+# Local document generation and review workspaces
+/tmp/
+/output/
+
+# Local credentials and signing material (keep sanitized examples)
+.env
+.env.*
+!.env.example
+**/firebase-service-account*.json
+**/service-account*.json
+**/*firebase-adminsdk*.json
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key

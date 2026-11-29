@@ -1,6 +1,10 @@
 # Traffic Jam Backend
 
-Minimaler Node.js-/TypeScript-Startpunkt für Phase 2.
+Node.js-/TypeScript-Backend für die native Android-App Traffic Jam: Authentifizierung,
+Profile und ungefähre Nearby-Positionen, private Chats, Staugruppen, Mini-Spiele,
+Verkehrsmeldungen, Sprachnachrichten und Datenschutzfunktionen. REST und Socket.IO teilen
+sich den HTTP-Server; PostgreSQL mit PostGIS speichert den Zustand, Firebase versendet Push.
+Eine Übersicht zu Produkt und Architektur steht in der [Projekt-README](../README.md).
 
 ## Lokale Verwendung
 

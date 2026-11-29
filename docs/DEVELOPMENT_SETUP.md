@@ -7,7 +7,7 @@ Socket.IO und Firebase Cloud Messaging ein. Secrets und lokale Konfigurationen w
 ## 1. Voraussetzungen
 
 - Git
-- Android Studio mit Android SDK und einem JDK 21
+- Android Studio mit Android SDK 37 und JDK 25 (siehe `gradle/gradle-daemon-jvm.properties`)
 - Node.js 22 oder neuer
 - PostgreSQL mit PostGIS
 - Ein Android-Gerät mit aktiviertem USB-Debugging oder ein Emulator
